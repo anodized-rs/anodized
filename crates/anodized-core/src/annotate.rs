@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream;
 use syn::{
     Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg,
-    ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, TraitItemFn,
+    ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, Pat, TraitItemFn,
     parse::Result, parse_quote, spanned::Spanned,
 };
 
@@ -85,6 +85,17 @@ impl Specified for TraitItemFn {
     }
 
     fn parse_spec_from_fields(&mut self, fields: SpecFields) -> Result<Self::Spec> {
+        for input in &self.sig.inputs {
+            if let FnArg::Typed(input) = input
+                && matches!(&*input.pat, Pat::Wild(_))
+            {
+                return Err(Error::new_spanned(
+                    &input.pat,
+                    "Trait function inputs must be named.\n\
+                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
+                ));
+            }
+        }
         FnSpec::from_spec_and_signature(fields, &mut self.sig)
     }
 }
@@ -179,12 +190,21 @@ impl FnSpec {
 
         let mut id_gen = IdentGenerator::new();
         for input in &mut signature.inputs {
+            validate_input_pattern(input)?;
             let (ty, pat) = match input {
                 FnArg::Receiver(receiver) => (&mut receiver.ty, parse_quote!(self)),
                 FnArg::Typed(pat_type) => (&mut pat_type.ty, (*pat_type.pat).clone()),
             };
 
-            let input_spec = match extract_spec_marker(ty)? {
+            let spec_marker = extract_spec_marker(ty)?;
+            if spec_marker.is_some() && matches!(pat, Pat::Wild(_)) {
+                return Err(Error::new_spanned(
+                    &pat,
+                    "Inputs annotated with `Spec!` must be named.\n\
+                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
+                ));
+            }
+            let input_spec = match spec_marker {
                 None => InputSpecFlags::Neither,
                 Some(spec_marker) => match spec_marker.args.mode {
                     None => InputSpecFlags::In(pat),
@@ -355,6 +375,32 @@ impl FnSpec {
             span,
         })
     }
+}
+
+fn validate_input_pattern(input: &FnArg) -> Result<()> {
+    let mutability = match input {
+        FnArg::Receiver(receiver) => receiver.mutability.filter(|_| receiver.reference.is_none()),
+        FnArg::Typed(input) => match &*input.pat {
+            Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => pat.mutability,
+            Pat::Wild(_) => None,
+            pat => {
+                return Err(Error::new_spanned(
+                    pat,
+                    "Input patterns are not supported in `fn` signatures.\n\
+                     Instead, use a plain identifier and introduce the pattern\n\
+                     with a `let` binding in the body.",
+                ));
+            }
+        },
+    };
+    if let Some(mutability) = mutability {
+        return Err(Error::new_spanned(
+            mutability,
+            "Mutable bindings are not supported in `fn` signatures.\n\
+             Instead, remove this `mut` and introduce it with a `let` binding in the body.",
+        ));
+    }
+    Ok(())
 }
 
 impl TypeSpec {
