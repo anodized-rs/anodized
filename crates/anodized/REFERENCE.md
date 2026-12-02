@@ -275,10 +275,10 @@ A `fn` with a `#[spec]` must conform to the following additional constraints.
 - Bind inputs to plain immutable identifiers, such as `input: T` or `items: &mut Vec<T>`.
 - Use immutable receiver bindings, such as `self`, `&self`, or `&mut self`. In `&mut self`, the
   reference is mutable; the binding itself is not.
-- An ignored input may use `_` only if it has no `Spec!` marker and is not declared in a trait.
-- Give every trait-declared input and every input with a `Spec!` marker a name. Use a name such
-  as `_input` if the implementation does not use it; the leading underscore avoids unused-variable
-  warnings when instrumentation is disabled.
+- An ignored input may use `_` in any `fn` signature if its type has no `Spec!` marker.
+- Give every input with a `Spec!` marker a name. Use a name such as `_input` if the implementation
+  does not use it; the leading underscore avoids unused-variable warnings when instrumentation
+  is disabled.
 
 Input patterns and binding mutability are implementation details: a trait implementation can
 choose different patterns from its trait declaration. Specifications should describe named whole
