@@ -4,8 +4,7 @@ mod fns_tests;
 
 use quote::ToTokens;
 use syn::{
-    Attribute, Block, Expr, FnArg, Ident, Meta, Pat, Path, ReturnType, Signature, Stmt, Token,
-    Type,
+    Attribute, Block, Expr, Ident, Meta, Pat, Path, ReturnType, Signature, Stmt, Type,
     parse::{Parse, Result},
     parse_quote, parse_quote_spanned,
     spanned::Spanned,
@@ -142,15 +141,19 @@ impl Mode {
         }
     }
 
-    pub fn build_precondition_fn_body<'a, 'b>(
-        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
+    pub fn build_precondition_fn_body(
+        input_spec_flags: &[InputSpecFlags],
         requires: &[Condition],
         maintains: &[Condition],
     ) -> Block {
         let mut stmts: Vec<Stmt> = vec![];
-        emit_precondition_checks(inputs, requires, maintains, &mut stmts, |eval, _, _, _| {
-            eval.clone()
-        });
+        emit_precondition_checks(
+            input_spec_flags,
+            requires,
+            maintains,
+            &mut stmts,
+            |eval, _, _, _| eval.clone(),
+        );
         parse_quote! {
             {
                 #(#stmts)*
@@ -159,8 +162,8 @@ impl Mode {
         }
     }
 
-    pub fn build_postcondition_fn_body<'a, 'b>(
-        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
+    pub fn build_postcondition_fn_body(
+        input_spec_flags: &[InputSpecFlags],
         output_spec: Option<&ReturnType>,
         maintains: &[Condition],
         captures: &[Capture],
@@ -172,7 +175,7 @@ impl Mode {
         };
         emit_captures_and_output_binding(captures, output_eval, &mut stmts);
         emit_postcondition_checks(
-            inputs,
+            input_spec_flags,
             output_spec,
             maintains,
             ensures,
@@ -195,8 +198,6 @@ impl CheckSettings {
         sig: &Signature,
         body: &mut Block,
     ) -> Result<()> {
-        let inputs = sig.inputs.iter().zip(&spec.input_spec_flags);
-
         let (output_expr, precond_fail_action, postcond_fail_action) =
             if let Some(ref panic_settings) = self.does_panic
                 && panic_settings.has_try_fn
@@ -218,7 +219,7 @@ impl CheckSettings {
 
         // Generate precondition checks.
         emit_precondition_checks(
-            inputs.clone(),
+            &spec.input_spec_flags,
             &spec.requires,
             &spec.maintains,
             &mut stmts,
@@ -245,7 +246,7 @@ impl CheckSettings {
 
         // Generate postcondition checks.
         emit_postcondition_checks(
-            inputs,
+            &spec.input_spec_flags,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
             &spec.ensures,
@@ -310,8 +311,8 @@ impl CheckSettings {
 trait FnInstrumentEval: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr {}
 impl<F: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr> FnInstrumentEval for F {}
 
-fn emit_precondition_checks<'a, 'b>(
-    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
+fn emit_precondition_checks(
+    input_spec_flags: &[InputSpecFlags],
     requires: &[Condition],
     maintains: &[Condition],
     statements: &mut Vec<Stmt>,
@@ -323,31 +324,12 @@ fn emit_precondition_checks<'a, 'b>(
 
     // Enforce type specs of inputs.
 
-    for (input, flags) in inputs {
-        let Some(ident) = flags.on_entry() else {
-            continue;
+    for ident in input_spec_flags.iter().filter_map(InputSpecFlags::on_entry) {
+        let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
+        let expr = parse_quote! {
+            ::anodized::__::eval_type_spec(&#ident)
         };
-        let instrumented_eval = match input {
-            FnArg::Receiver(receiver) => {
-                let message = "precondition failed: type spec of `self`, `{}`";
-                let self_token = &receiver.self_token;
-                let and_token: Option<Token![&]> = match receiver.reference {
-                    Some(_) => None,
-                    None => Some(Default::default()),
-                };
-                let expr = parse_quote! {
-                    ::anodized::__::eval_type_spec(#and_token #self_token)
-                };
-                instrument_eval(&expr, &None, message, &expr)
-            }
-            FnArg::Typed(_) => {
-                let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
-                let expr = parse_quote! {
-                    ::anodized::__::eval_type_spec(&#ident)
-                };
-                instrument_eval(&expr, &None, &message, &expr)
-            }
-        };
+        let instrumented_eval = instrument_eval(&expr, &None, &message, &expr);
         let check = build_precond_check(&instrumented_eval);
         statements.push(check);
     }
@@ -404,8 +386,8 @@ fn emit_captures_and_output_binding(
     statements.push(binding);
 }
 
-fn emit_postcondition_checks<'a, 'b>(
-    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
+fn emit_postcondition_checks(
+    input_spec_flags: &[InputSpecFlags],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
     ensures: &[PostCondition],
@@ -431,31 +413,12 @@ fn emit_postcondition_checks<'a, 'b>(
 
     // Enforce type specs of inputs on exit.
 
-    for (input, flags) in inputs {
-        let Some(ident) = flags.on_exit() else {
-            continue;
+    for ident in input_spec_flags.iter().filter_map(InputSpecFlags::on_exit) {
+        let message = format!("postcondition failed: type spec of `{ident}`, `{{}}`");
+        let expr = parse_quote! {
+            ::anodized::__::eval_type_spec(&#ident)
         };
-        let instrumented_eval = match input {
-            FnArg::Receiver(receiver) => {
-                let message = "postcondition failed: type spec of `self`, `{}`";
-                let self_token = &receiver.self_token;
-                let and_token: Option<Token![&]> = match receiver.reference {
-                    Some(_) => None,
-                    None => Some(Default::default()),
-                };
-                let expr = parse_quote! {
-                    ::anodized::__::eval_type_spec(#and_token #self_token)
-                };
-                instrument_eval(&expr, &None, message, &expr)
-            }
-            FnArg::Typed(_) => {
-                let message = format!("postcondition failed: type spec of `{ident}`, `{{}}`");
-                let expr = parse_quote! {
-                    ::anodized::__::eval_type_spec(&#ident)
-                };
-                instrument_eval(&expr, &None, &message, &expr)
-            }
-        };
+        let instrumented_eval = instrument_eval(&expr, &None, &message, &expr);
         let check = build_postcond_check(&None, &instrumented_eval);
         statements.push(check);
     }
