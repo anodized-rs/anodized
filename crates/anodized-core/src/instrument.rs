@@ -225,7 +225,7 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 &item_fn.sig,
             );
             let spec_requires_body = Self::build_precondition_fn_body(
-                &spec.input_spec_flags,
+                &spec.input_specs,
                 &spec.requires,
                 &spec.maintains,
             );
@@ -242,7 +242,7 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 &item_fn.sig,
             );
             let spec_ensures_body = Self::build_postcondition_fn_body(
-                &spec.input_spec_flags,
+                &spec.input_specs,
                 spec.output_spec_flag.then_some(&item_fn.sig.output),
                 &spec.maintains,
                 &spec.captures,

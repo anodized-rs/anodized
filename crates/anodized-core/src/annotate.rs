@@ -6,8 +6,8 @@ use syn::{
 };
 
 use crate::{
-    Capture, Condition, EmptySpec, FnSpec, InputSpecFlags, LoopSpec, LoopVariant, PostCondition,
-    TypeSpec,
+    Capture, Condition, EmptySpec, FnSpec, InputSpec, InputSpecFlags, LoopSpec, LoopVariant,
+    PostCondition, TypeSpec,
     instrument::patterns::{IdentGenerator, tame_pattern},
     qualifiers::FnQualifiers,
     syntax::{
@@ -183,34 +183,36 @@ impl FnSpec {
         Self::from_spec_and_spec_marker_info(raw_spec, input_specs, output_spec_on_exit)
     }
 
-    fn extract_spec_marker_info(
-        signature: &mut syn::Signature,
-    ) -> Result<(Vec<InputSpecFlags>, bool)> {
+    fn extract_spec_marker_info(signature: &mut syn::Signature) -> Result<(Vec<InputSpec>, bool)> {
         let mut input_specs = Vec::with_capacity(signature.inputs.len());
 
-        for input in &mut signature.inputs {
+        for (index, input) in signature.inputs.iter_mut().enumerate() {
             let ident = validate_input_pattern(input)?;
             let (ty, span) = match input {
                 FnArg::Receiver(receiver) => (&mut receiver.ty, receiver.self_token.span()),
                 FnArg::Typed(input) => (&mut input.ty, input.pat.span()),
             };
 
-            let input_spec = match extract_spec_marker(ty)? {
+            let flags = match extract_spec_marker(ty)? {
                 None => InputSpecFlags::Neither,
                 Some(spec_marker) => {
-                    let ident = ident.ok_or_else(|| Error::new(
+                    ident.as_ref().ok_or_else(|| Error::new(
                         span,
                         "Inputs annotated with `Spec!` must be named.\n\
                          Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
                     ))?;
                     match spec_marker.args.mode {
-                        None => InputSpecFlags::In(ident),
-                        Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out(ident),
-                        Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both(ident),
+                        None => InputSpecFlags::In,
+                        Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out,
+                        Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both,
                     }
                 }
             };
-            input_specs.push(input_spec);
+            input_specs.push(InputSpec {
+                name: ident
+                    .unwrap_or_else(|| Ident::new(&format!("__anodized_input_{index}"), span)),
+                flags,
+            });
         }
 
         let output_spec_on_exit = match &mut signature.output {
@@ -241,7 +243,7 @@ impl FnSpec {
 
     fn from_spec_and_spec_marker_info(
         raw_spec: SpecFields,
-        input_specs: Vec<InputSpecFlags>,
+        input_specs: Vec<InputSpec>,
         output_spec_on_exit: bool,
     ) -> Result<FnSpec> {
         let span = raw_spec.span();
@@ -360,7 +362,7 @@ impl FnSpec {
 
         Ok(Self {
             qualifiers,
-            input_spec_flags: input_specs,
+            input_specs,
             output_spec_flag: output_spec_on_exit,
             requires,
             maintains,

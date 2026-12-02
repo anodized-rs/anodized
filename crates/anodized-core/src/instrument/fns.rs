@@ -11,7 +11,7 @@ use syn::{
 };
 
 use crate::{
-    Capture, Condition, FnSpec, InputSpecFlags, PostCondition,
+    Capture, Condition, FnSpec, InputSpec, PostCondition,
     instrument::{CheckSettings, Mode, SpecEncoding, patterns::TamePat},
     qualifiers::FnQualifiers,
 };
@@ -142,13 +142,13 @@ impl Mode {
     }
 
     pub fn build_precondition_fn_body(
-        input_spec_flags: &[InputSpecFlags],
+        input_specs: &[InputSpec],
         requires: &[Condition],
         maintains: &[Condition],
     ) -> Block {
         let mut stmts: Vec<Stmt> = vec![];
         emit_precondition_checks(
-            input_spec_flags,
+            input_specs,
             requires,
             maintains,
             &mut stmts,
@@ -163,7 +163,7 @@ impl Mode {
     }
 
     pub fn build_postcondition_fn_body(
-        input_spec_flags: &[InputSpecFlags],
+        input_specs: &[InputSpec],
         output_spec: Option<&ReturnType>,
         maintains: &[Condition],
         captures: &[Capture],
@@ -175,7 +175,7 @@ impl Mode {
         };
         emit_captures_and_output_binding(captures, output_eval, &mut stmts);
         emit_postcondition_checks(
-            input_spec_flags,
+            input_specs,
             output_spec,
             maintains,
             ensures,
@@ -219,7 +219,7 @@ impl CheckSettings {
 
         // Generate precondition checks.
         emit_precondition_checks(
-            &spec.input_spec_flags,
+            &spec.input_specs,
             &spec.requires,
             &spec.maintains,
             &mut stmts,
@@ -246,7 +246,7 @@ impl CheckSettings {
 
         // Generate postcondition checks.
         emit_postcondition_checks(
-            &spec.input_spec_flags,
+            &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
             &spec.ensures,
@@ -312,7 +312,7 @@ trait FnInstrumentEval: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr {}
 impl<F: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr> FnInstrumentEval for F {}
 
 fn emit_precondition_checks(
-    input_spec_flags: &[InputSpecFlags],
+    input_specs: &[InputSpec],
     requires: &[Condition],
     maintains: &[Condition],
     statements: &mut Vec<Stmt>,
@@ -324,7 +324,8 @@ fn emit_precondition_checks(
 
     // Enforce type specs of inputs.
 
-    for ident in input_spec_flags.iter().filter_map(InputSpecFlags::on_entry) {
+    for input in input_specs.iter().filter(|input| input.flags.on_entry()) {
+        let ident = &input.name;
         let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
         let expr = parse_quote! {
             ::anodized::__::eval_type_spec(&#ident)
@@ -387,7 +388,7 @@ fn emit_captures_and_output_binding(
 }
 
 fn emit_postcondition_checks(
-    input_spec_flags: &[InputSpecFlags],
+    input_specs: &[InputSpec],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
     ensures: &[PostCondition],
@@ -413,7 +414,8 @@ fn emit_postcondition_checks(
 
     // Enforce type specs of inputs on exit.
 
-    for ident in input_spec_flags.iter().filter_map(InputSpecFlags::on_exit) {
+    for input in input_specs.iter().filter(|input| input.flags.on_exit()) {
+        let ident = &input.name;
         let message = format!("postcondition failed: type spec of `{ident}`, `{{}}`");
         let expr = parse_quote! {
             ::anodized::__::eval_type_spec(&#ident)
