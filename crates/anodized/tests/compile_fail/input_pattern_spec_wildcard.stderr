@@ -1,20 +1,20 @@
 error: Inputs annotated with `Spec!` must be named.
        Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
- --> tests/compile_fail/input_pattern_spec_wildcard.rs:7:22
+ --> tests/compile_fail/input_pattern_spec_wildcard.rs:7:30
   |
-7 | fn on_entry<T: Spec>(_: Spec!(T)) {}
-  |                      ^
+7 | fn on_entry<T: Spec>(_: u32, _: Spec!(T), _: u32) {}
+  |                              ^
 
 error: Inputs annotated with `Spec!` must be named.
        Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
-  --> tests/compile_fail/input_pattern_spec_wildcard.rs:10:21
+  --> tests/compile_fail/input_pattern_spec_wildcard.rs:10:29
    |
-10 | fn on_exit<T: Spec>(_: Spec!(&mut T, out)) {}
-   |                     ^
+10 | fn on_exit<T: Spec>(_: u32, _: Spec!(&mut T, out), _: u32) {}
+   |                             ^
 
 error: Inputs annotated with `Spec!` must be named.
        Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
-  --> tests/compile_fail/input_pattern_spec_wildcard.rs:13:31
+  --> tests/compile_fail/input_pattern_spec_wildcard.rs:13:39
    |
-13 | fn on_entry_and_exit<T: Spec>(_: Spec!(&mut T, inout)) {}
-   |                               ^
+13 | fn on_entry_and_exit<T: Spec>(_: u32, _: Spec!(&mut T, inout), _: u32) {}
+   |                                       ^

@@ -1,13 +1,13 @@
-error: Trait function inputs must be named.
+error: Inputs annotated with `Spec!` must be named.
        Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
- --> tests/compile_fail/input_pattern_trait_wildcard.rs:8:17
+ --> tests/compile_fail/input_pattern_trait_wildcard.rs:8:25
   |
-8 |     fn required(_: u32);
-  |                 ^
+8 |     fn required(_: u32, _: Spec!(T), _: u32);
+  |                         ^
 
-error: Trait function inputs must be named.
+error: Inputs annotated with `Spec!` must be named.
        Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
-  --> tests/compile_fail/input_pattern_trait_wildcard.rs:13:17
+  --> tests/compile_fail/input_pattern_trait_wildcard.rs:13:25
    |
-13 |     fn provided(_: u32) {}
-   |                 ^
+13 |     fn provided(_: u32, _: Spec!(T), _: u32) {}
+   |                         ^
