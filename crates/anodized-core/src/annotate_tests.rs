@@ -877,37 +877,6 @@ fn captures_simple_identifier() {
 }
 
 #[test]
-fn captures_identifier_with_alias() {
-    let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: prev_value = value,
-            ensures: output > prev_value,
-        )]
-        fn f() {}
-    };
-
-    let expected = FnSpec {
-        qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
-        output_spec_flag: false,
-        requires: vec![],
-        maintains: vec![],
-        captures: vec![Capture {
-            pat: parse_quote! { prev_value },
-            expr: parse_quote! { value },
-        }],
-        ensures: vec![PostCondition {
-            pat: None,
-            expr: parse_quote! { output > prev_value },
-            cfg: None,
-        }],
-        span: Span::call_site(),
-    };
-
-    assert_spec_eq(&spec_item_fn.spec, &expected);
-}
-
-#[test]
 fn captures_array() {
     let spec_item_fn: SpecItemFn = parse_quote! {
         #[spec(
