@@ -1,0 +1,6 @@
+error: Mutable bindings are not supported in `fn` signatures.
+       Instead, remove this `mut` and introduce it with a `let` binding in the body.
+ --> tests/compile_fail/input_pattern_mutable.rs:7:6
+  |
+7 | fn f(mut value: u32) {}
+  |      ^^^

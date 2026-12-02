@@ -1,0 +1,7 @@
+error: Input patterns are not supported in `fn` signatures.
+       Instead, use a plain identifier and introduce the pattern
+       with a `let` binding in the body.
+ --> tests/compile_fail/input_pattern_reference.rs:7:6
+  |
+7 | fn f(&(left, right): &(u32, u32)) {}
+  |      ^^^^^^^^^^^^^^
