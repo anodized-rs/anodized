@@ -81,10 +81,10 @@ impl FnSpec {
             && self.ensures.is_empty()
             && self.captures.is_empty()
             && !self.output_spec_flag
-            && !self
+            && self
                 .input_specs
                 .iter()
-                .any(|input_spec| input_spec.flags != InputSpecFlags::Neither)
+                .all(|input| input.flags == InputSpecFlags::Neither)
     }
 
     /// Construct an error from the whole spec.
