@@ -5,7 +5,7 @@ use crate::test_util::{
 
 use super::*;
 use proc_macro2::Span;
-use quote::ToTokens;
+use quote::{ToTokens, format_ident};
 use syn::{parse_quote, parse_str};
 
 #[test]
@@ -33,7 +33,7 @@ fn spec_markers_on_function_inputs_and_output() {
         qualifiers: FnQualifiers::empty(),
         input_specs: vec![
             InputSpec {
-                name: Ident::new("self", Span::call_site()),
+                name: format_ident!("self"),
                 flags: InputSpecFlags::Neither,
             },
             InputSpec {
