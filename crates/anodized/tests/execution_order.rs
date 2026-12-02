@@ -24,33 +24,33 @@ impl ExecLog {
 
 #[spec(
     requires: [
-        return log.push("requires1") == (),
-        return log.push("requires2") == (),
+        return { log.push("requires1"); conditions_pass },
+        return { log.push("requires2"); conditions_pass },
     ],
     maintains: [
-        return log.push("maintains1") == (),
-        return log.push("maintains2") == (),
+        return { log.push("maintains1"); conditions_pass },
+        return { log.push("maintains2"); conditions_pass },
     ],
     captures: [
         _alias1 = return log.push("captures1"),
         _alias2 = return log.push("captures2"),
     ],
     ensures: [
-        return log.push("ensures1") == (),
-        return log.push("ensures2") == (),
+        return { log.push("ensures1"); conditions_pass },
+        return { log.push("ensures2"); conditions_pass },
     ],
 )]
 #[allow(unused)]
-fn func(log: &ExecLog) {
+fn func(log: &ExecLog, conditions_pass: bool) {
     log.push("body");
     return;
 }
 
 #[cfg(any(anodized_panic, anodized_print))]
 #[test]
-fn execution_order() {
+fn execution_order_all_conditions_pass() {
     let log = ExecLog::new();
-    func(&log);
+    func(&log, true);
 
     // Verify the exact execution order
     assert_eq!(
@@ -71,52 +71,17 @@ fn execution_order() {
     );
 }
 
-#[spec(
-    requires: [
-        log.push("requires1") != (),
-        log.push("requires2") != (),
-    ],
-    maintains: [
-        log.push("maintains1") != (),
-        log.push("maintains2") != (),
-    ],
-    captures: [
-        _alias1 = log.push("captures1"),
-        _alias2 = log.push("captures2"),
-    ],
-    ensures: [
-        log.push("ensures1") != (),
-        log.push("ensures2") != (),
-    ],
-)]
-#[allow(unused)]
-fn func_all_conditions_fail(log: &ExecLog) {
-    log.push("body");
-    return;
-}
-
 #[cfg(all(anodized_print, not(anodized_panic)))]
 #[test]
-fn execution_order_print_only() {
+fn execution_order_short_circuits_on_false() {
     let log = ExecLog::new();
-    func_all_conditions_fail(&log);
+    func(&log, false);
 
-    // Verify the exact execution order
+    // Each phase stops at its first false condition; captures and the body still run
+    // because print-only mode does not abort on a contract failure.
     assert_eq!(
         log.into_vec(),
-        [
-            "requires1",
-            "requires2",
-            "maintains1",
-            "maintains2",
-            "captures1",
-            "captures2",
-            "body",
-            "maintains1",
-            "maintains2",
-            "ensures1",
-            "ensures2",
-        ]
+        ["requires1", "captures1", "captures2", "body", "maintains1"]
     );
 }
 

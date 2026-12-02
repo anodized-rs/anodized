@@ -588,7 +588,7 @@ fn build_capture_eval(expr: &Expr) -> Expr {
 
 fn build_precond_check(expr: &Expr) -> Stmt {
     parse_quote! {
-        let __anodized_pre = __anodized_pre & #expr;
+        let __anodized_pre = __anodized_pre && #expr;
     }
 }
 
@@ -601,7 +601,7 @@ fn build_postcond_check(tame_pat: &Option<TamePat>, expr: &Expr) -> Stmt {
                         ::anodized::__::coerce_input(
                             #[allow(unused)] |#brw_pat| (), &__anodized_output);
                         let #brw_pat = __anodized_output else { unreachable!() };
-                        (__anodized_post & #expr, __anodized_output)
+                        (__anodized_post && #expr, __anodized_output)
                     },
                     __anodized_output,
                 );
@@ -610,14 +610,14 @@ fn build_postcond_check(tame_pat: &Option<TamePat>, expr: &Expr) -> Stmt {
         Some(TamePat::Invertible(inv_pat, inv_expr)) => {
             parse_quote! {
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |#inv_pat| (__anodized_post & #expr, #inv_expr),
+                    |#inv_pat| (__anodized_post && #expr, #inv_expr),
                     __anodized_output,
                 );
             }
         }
         None => {
             parse_quote! {
-                let __anodized_post = __anodized_post & #expr;
+                let __anodized_post = __anodized_post && #expr;
             }
         }
     }

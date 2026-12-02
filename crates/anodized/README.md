@@ -41,6 +41,9 @@ anodized = "0.8.0"
 
 Use the `#[spec]` attribute to attach preconditions and postconditions to functions, invariants to loops, and refinements to types. Each _condition_ is a standard Rust expression that evaluates to `bool`.
 
+Conditions are combined with short-circuiting `&&` in the given order, so later conditions can
+depend on earlier ones being true. Entry and exit checks form separate chains.
+
 ```rust,no_run
 use anodized::spec;
 
