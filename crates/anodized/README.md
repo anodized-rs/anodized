@@ -94,13 +94,12 @@ A spec violation reports the condition, then panics:
 
 ```text
 precondition failed: part <= whole
-precondition failed: whole > 0.0
 thread 'main' panicked at src/main.rs:3:1:
 precondition failed
 ```
 
-Conditions are checked independently rather than short-circuiting, so every violated one is
-reported before the panic.
+Checks short-circuit within each entry or exit phase. Here, `part <= whole` fails, so
+`whole > 0.0` is skipped and only the first failure is reported before the panic.
 
 For more details and other approaches, see [The Anodized Reference](https://github.com/anodized-rs/anodized/blob/main/crates/anodized/REFERENCE.md).
 
