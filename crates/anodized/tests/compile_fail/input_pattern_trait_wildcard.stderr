@@ -1,12 +1,12 @@
 error: Inputs annotated with `Spec!` must be named.
-       Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
+       Instead of `_`, use a name such as `_input_2` to avoid unused-variable warnings.
  --> tests/compile_fail/input_pattern_trait_wildcard.rs:8:25
   |
 8 |     fn required(_: u32, _: Spec!(T), _: u32);
   |                         ^
 
 error: Inputs annotated with `Spec!` must be named.
-       Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.
+       Instead of `_`, use a name such as `_input_2` to avoid unused-variable warnings.
   --> tests/compile_fail/input_pattern_trait_wildcard.rs:13:25
    |
 13 |     fn provided(_: u32, _: Spec!(T), _: u32) {}
