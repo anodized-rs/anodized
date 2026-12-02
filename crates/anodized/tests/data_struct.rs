@@ -35,6 +35,16 @@ pub struct SliceBackedString<const BUFFER_SIZE: usize = 1024> {
     pub buffer: [u8; BUFFER_SIZE],
 }
 
+#[cfg(not(any(anodized_discard_specs, anodized_hax)))]
+#[test]
+fn type_invariants_short_circuit() {
+    let invalid = SliceBackedString {
+        size: 2,
+        buffer: [0; 1],
+    };
+    assert!(!invalid.predicate());
+}
+
 #[spec(
     maintains: std::mem::size_of::<T>() * DIM * 8 == SIMD_BITS
 )]

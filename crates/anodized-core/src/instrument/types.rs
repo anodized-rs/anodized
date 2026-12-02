@@ -93,7 +93,7 @@ impl Mode {
         for invariant in maintains {
             let eval = build_cond_eval(&invariant.expr);
             let check = parse_quote! {
-                let __anodized_inv = __anodized_inv & #eval;
+                let __anodized_inv = __anodized_inv && #eval;
             };
             statements.push(check);
         }
@@ -185,7 +185,7 @@ impl Mode {
             },
             many => parse_quote! {
                 #variant_pattern => {
-                    #(#many)&*
+                    #(#many)&&*
                 }
             },
         }

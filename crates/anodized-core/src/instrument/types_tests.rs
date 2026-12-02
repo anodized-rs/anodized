@@ -44,12 +44,12 @@ fn embed_spec_item_struct() {
                 let __anodized_inv = match self {
                     STRUCT { FIELD_1, FIELD_2, FIELD_3 } => {
                         ::anodized::__::eval_type_spec(FIELD_1)
-                            & ::anodized::__::eval_type_spec(FIELD_2)
-                            & ::anodized::__::eval_type_spec(FIELD_3)
+                            && ::anodized::__::eval_type_spec(FIELD_2)
+                            && ::anodized::__::eval_type_spec(FIELD_3)
                     }
                 };
-                let __anodized_inv = __anodized_inv & ::anodized::__::eval::<bool>(|| COND_1);
-                let __anodized_inv = __anodized_inv & ::anodized::__::eval::<bool>(|| COND_2);
+                let __anodized_inv = __anodized_inv && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_inv = __anodized_inv && ::anodized::__::eval::<bool>(|| COND_2);
                 __anodized_inv
             }
         }
@@ -103,13 +103,13 @@ fn default_instrument_item_enum() {
                     VARIANT_1(field_0) => ::anodized::__::eval_type_spec(field_0),
                     VARIANT_2 { FIELD_1, FIELD_2 } => {
                         ::anodized::__::eval_type_spec(FIELD_1)
-                            & ::anodized::__::eval_type_spec(FIELD_2)
+                            && ::anodized::__::eval_type_spec(FIELD_2)
                     }
                     VARIANT_3 => true,
                     VARIANT_4(field_0) => ::anodized::__::eval_type_spec(field_0),
                 };
-                let __anodized_inv = __anodized_inv & ::anodized::__::eval::<bool>(|| COND_1);
-                let __anodized_inv = __anodized_inv & ::anodized::__::eval::<bool>(|| COND_2);
+                let __anodized_inv = __anodized_inv && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_inv = __anodized_inv && ::anodized::__::eval::<bool>(|| COND_2);
                 __anodized_inv
             }
         }
@@ -153,7 +153,7 @@ fn embed_spec_item_type_checks_specified_fields() {
                 let __anodized_inv = match self {
                     TUPLE(field_0, _, field_2) => {
                         ::anodized::__::eval_type_spec(field_0)
-                            & ::anodized::__::eval_type_spec(field_2)
+                            && ::anodized::__::eval_type_spec(field_2)
                     }
                     STRUCT { included, .. } => ::anodized::__::eval_type_spec(included),
                     UNIT => true,

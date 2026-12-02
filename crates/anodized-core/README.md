@@ -104,15 +104,17 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
 
 In dynamic mode, instrumentation rewrites the body to be conceptually equivalent to the following:
 
+Checks within each phase are combined with short-circuiting `&&` in the order shown. Once a check fails, the remaining checks in that phase are skipped.
+
 ```rust,ignore
 fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     // 1. Preconditions and invariants are checked.
     let __anodized_pre = true;
-    let __anodized_pre = __anodized_pre & check_condition!(
+    let __anodized_pre = __anodized_pre && check_condition!(
         <PRECONDITION>,
         "precondition failed: <PRECONDITION>",
     );
-    let __anodized_pre = __anodized_pre & check_condition!(
+    let __anodized_pre = __anodized_pre && check_condition!(
         <INVARIANT>,
         "preinvariant failed: <INVARIANT>",
     );
@@ -135,13 +137,13 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     // Note 2: `__anodized_output` is also in scope for postconditions,
     //         but referring to it is strongly discouraged.
     let __anodized_post = true;
-    let __anodized_post = __anodized_post & check_condition!(
+    let __anodized_post = __anodized_post && check_condition!(
         <INVARIANT>,
         "postinvariant failed: <INVARIANT>",
     );
     // Each postcondition is evaluated with its output bindings in scope.
     // Note 1: Details of pattern handling are omitted for brevity.
-    let __anodized_post = __anodized_post & check_condition!(
+    let __anodized_post = __anodized_post && check_condition!(
         { let <OUTPUT_BINDING> = __anodized_output; <POSTCONDITION> },
         "postcondition failed: | <OUTPUT_BINDING> | <POSTCONDITION>",
     );
