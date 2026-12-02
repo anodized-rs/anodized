@@ -164,8 +164,9 @@ fn type_spec_enforcement_instrument_item_impl() {
             fn FUNC(
                 self: Spec!(&Self),
                 INPUT_1: Spec!(TYPE_1),
-                ref INPUT_2: Spec!(TYPE_2),
+                INPUT_2: Spec!(TYPE_2),
             ) -> Spec!(RET_TYPE) {
+                let ref INPUT_2 = INPUT_2;
                 BODY
             }
         }
@@ -178,7 +179,7 @@ fn type_spec_enforcement_instrument_item_impl() {
                 #[allow(unused)]
                 let _ = |INPUT_1: TYPE_1| ();
                 #[allow(unused)]
-                let _ = |ref INPUT_2: TYPE_2| ();
+                let _ = |INPUT_2: TYPE_2| ();
                 // Check input type specs.
                 let __anodized_pre = true;
                 let __anodized_pre = __anodized_pre &&
@@ -188,7 +189,7 @@ fn type_spec_enforcement_instrument_item_impl() {
                 let __anodized_pre = __anodized_pre &&
                     (true || ::anodized::__::eval_type_spec(&__anodized_input_3));
                 // Bind input patterns.
-                let (INPUT_1, ref INPUT_2) = (__anodized_input_2, __anodized_input_3) else {
+                let (INPUT_1, INPUT_2) = (__anodized_input_2, __anodized_input_3) else {
                     unreachable!()
                 };
                 // Check preconditions.
@@ -198,7 +199,7 @@ fn type_spec_enforcement_instrument_item_impl() {
                     (true || ::anodized::__::eval::<bool>(|| COND_2));
                 if !__anodized_pre {}
                 // Bind captures and return value.
-                let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
+                let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { let ref INPUT_2 = INPUT_2; BODY });
                 // Check output type spec.
                 let __anodized_post = true;
                 let __anodized_post = __anodized_post && (true ||
