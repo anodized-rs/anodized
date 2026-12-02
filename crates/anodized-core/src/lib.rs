@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 use proc_macro2::Span;
-use syn::{Error, Expr, Meta, Pat};
+use syn::{Error, Expr, Ident, Meta, Pat};
 
 use crate::{instrument::patterns::TamePat, qualifiers::FnQualifiers};
 
@@ -39,36 +39,33 @@ pub struct FnSpec {
 }
 
 /// Determines where the type spec of an input in a `fn` signature must hold.
-#[derive(Debug)]
+/// The payload identifies the validated, named input to check.
+#[derive(Debug, PartialEq, Eq)]
 pub enum InputSpecFlags {
     /// The type spec must hold neither on entry nor exit.
     Neither,
     /// The type spec must hold only on entry.
-    In(Pat),
-    /// The type spec must hold only on exit. The exit check needs a tame pattern.
-    Out(TamePat),
-    /// The type spec must hold both on entry and exit. The exit check needs a tame pattern.
-    Both(TamePat),
+    In(Ident),
+    /// The type spec must hold only on exit.
+    Out(Ident),
+    /// The type spec must hold both on entry and exit.
+    Both(Ident),
 }
 
 impl InputSpecFlags {
-    /// Whether the type spec must hold on entry.
-    pub fn on_entry(&self) -> Option<&Pat> {
+    /// The input to check if its type spec must hold on entry.
+    pub fn on_entry(&self) -> Option<&Ident> {
         match self {
-            InputSpecFlags::Neither => None,
-            InputSpecFlags::In(pat) => Some(pat),
-            InputSpecFlags::Out(_) => None,
-            InputSpecFlags::Both(tame_pat) => Some(tame_pat.get_pat()),
+            Self::In(ident) | Self::Both(ident) => Some(ident),
+            Self::Neither | Self::Out(_) => None,
         }
     }
 
-    /// Whether the type spec must hold on exit. The pattern must be tame for runtime checks.
-    pub fn on_exit(&self) -> Option<&TamePat> {
+    /// The input to check if its type spec must hold on exit.
+    pub fn on_exit(&self) -> Option<&Ident> {
         match self {
-            InputSpecFlags::Neither => None,
-            InputSpecFlags::In(_) => None,
-            InputSpecFlags::Out(tame_pat) => Some(tame_pat),
-            InputSpecFlags::Both(tame_pat) => Some(tame_pat),
+            Self::Out(ident) | Self::Both(ident) => Some(ident),
+            Self::Neither | Self::In(_) => None,
         }
     }
 }

@@ -174,24 +174,15 @@ fn type_spec_enforcement_instrument_item_impl() {
 
     let expected: TokenStream = parse_quote! {
         impl IMPL_TYPE {
-            fn FUNC(self: &Self, __anodized_input_2: TYPE_1, __anodized_input_3: TYPE_2) -> RET_TYPE {
-                // Coerce inputs to prevent weird errors about refutable patterns.
-                #[allow(unused)]
-                let _ = |INPUT_1: TYPE_1| ();
-                #[allow(unused)]
-                let _ = |INPUT_2: TYPE_2| ();
+            fn FUNC(self: &Self, INPUT_1: TYPE_1, INPUT_2: TYPE_2) -> RET_TYPE {
                 // Check input type specs.
                 let __anodized_pre = true;
                 let __anodized_pre = __anodized_pre &&
                     (true || ::anodized::__::eval_type_spec(&self));
                 let __anodized_pre = __anodized_pre &&
-                    (true || ::anodized::__::eval_type_spec(&__anodized_input_2));
+                    (true || ::anodized::__::eval_type_spec(&INPUT_1));
                 let __anodized_pre = __anodized_pre &&
-                    (true || ::anodized::__::eval_type_spec(&__anodized_input_3));
-                // Bind input patterns.
-                let (INPUT_1, INPUT_2) = (__anodized_input_2, __anodized_input_3) else {
-                    unreachable!()
-                };
+                    (true || ::anodized::__::eval_type_spec(&INPUT_2));
                 // Check preconditions.
                 let __anodized_pre = __anodized_pre &&
                     (true || ::anodized::__::eval::<bool>(|| COND_1));

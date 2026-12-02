@@ -194,39 +194,26 @@ fn type_spec_enforcement_instrument_item_fn() {
     };
 
     let expected: TokenStream = parse_quote! {
-        fn FUNC(__anodized_input_1: TYPE_1, __anodized_input_2: &mut TYPE_2) -> RET_TYPE {
-            // Coerce inputs to prevent weird errors about refutable patterns.
-            #[allow(unused)]
-            let _ = |INPUT_1: TYPE_1| ();
-            #[allow(unused)]
-            let _ = |INPUT_2: &mut TYPE_2| ();
+        fn FUNC(INPUT_1: TYPE_1, INPUT_2: &mut TYPE_2) -> RET_TYPE {
             // Check input type specs.
             let __anodized_pre = true;
             let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_input_1));
+                (true || ::anodized::__::eval_type_spec(&INPUT_1));
             let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_input_2));
-            // Bind input patterns.
-            let (INPUT_1, INPUT_2) = (__anodized_input_1, __anodized_input_2) else {
-                unreachable!()
-            };
+                (true || ::anodized::__::eval_type_spec(&INPUT_2));
             // Check preconditions.
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
             if !__anodized_pre {}
-            // Evaluate captures, the output, and `inout` inputs.
-            let (__anodized_output, __anodized_input_2) = (
-                ::anodized::__::eval_once(|| -> RET_TYPE { let ref INPUT_1 = INPUT_1; BODY }),
-                INPUT_2,
-            );
+            // Evaluate the function body.
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { let ref INPUT_1 = INPUT_1; BODY });
             // Check output type spec.
             let __anodized_post = true;
             let __anodized_post = __anodized_post &&
                 (true || ::anodized::__::eval_type_spec(&__anodized_output));
             // Enforce the mutable input's type spec after the body.
             let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_input_2));
-            let (INPUT_2) = (__anodized_input_2) else { unreachable!() };
+                (true || ::anodized::__::eval_type_spec(&INPUT_2));
             // Check postconditions.
             let __anodized_post = __anodized_post &&
                 (true || ::anodized::__::eval::<bool>(|| COND_2));
@@ -259,22 +246,15 @@ fn type_spec_enforcement_spec_marker_input_out() {
     };
 
     let expected: TokenStream = parse_quote! {
-        fn FUNC(__anodized_input_1: &mut TYPE) -> RET_TYPE {
-            #[allow(unused)]
-            let _ = |INPUT: &mut TYPE| ();
+        fn FUNC(INPUT: &mut TYPE) -> RET_TYPE {
             let __anodized_pre = true;
-            let (INPUT) = (__anodized_input_1) else { unreachable!() };
             if !__anodized_pre {}
-            let (__anodized_output, __anodized_input_1) = (
-                ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
-                INPUT,
-            );
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             let __anodized_post = true;
             let __anodized_post = __anodized_post &&
                 (true || ::anodized::__::eval_type_spec(&__anodized_output));
             let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_input_1));
-            let (INPUT) = (__anodized_input_1) else { unreachable!() };
+                (true || ::anodized::__::eval_type_spec(&INPUT));
             if !__anodized_post {}
             __anodized_output
         }
@@ -296,13 +276,10 @@ fn type_spec_enforcement_spec_marker_input() {
     };
 
     let expected: TokenStream = parse_quote! {
-        fn FUNC(__anodized_input_1: TYPE) -> RET_TYPE {
-            #[allow(unused)]
-            let _ = |INPUT: TYPE| ();
+        fn FUNC(INPUT: TYPE) -> RET_TYPE {
             let __anodized_pre = true;
             let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_input_1));
-            let (INPUT) = (__anodized_input_1) else { unreachable!() };
+                (true || ::anodized::__::eval_type_spec(&INPUT));
             if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             let __anodized_post = true;

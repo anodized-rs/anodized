@@ -1,6 +1,6 @@
 use proc_macro2::TokenStream;
 use syn::{
-    Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg,
+    Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg, Ident,
     ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, Pat, TraitItemFn,
     parse::Result, parse_quote, spanned::Spanned,
 };
@@ -188,33 +188,27 @@ impl FnSpec {
     ) -> Result<(Vec<InputSpecFlags>, bool)> {
         let mut input_specs = Vec::with_capacity(signature.inputs.len());
 
-        let mut id_gen = IdentGenerator::new();
         for input in &mut signature.inputs {
-            validate_input_pattern(input)?;
-            let (ty, pat) = match input {
-                FnArg::Receiver(receiver) => (&mut receiver.ty, parse_quote!(self)),
-                FnArg::Typed(pat_type) => (&mut pat_type.ty, (*pat_type.pat).clone()),
+            let ident = validate_input_pattern(input)?;
+            let (ty, span) = match input {
+                FnArg::Receiver(receiver) => (&mut receiver.ty, receiver.self_token.span()),
+                FnArg::Typed(input) => (&mut input.ty, input.pat.span()),
             };
 
-            let spec_marker = extract_spec_marker(ty)?;
-            if spec_marker.is_some() && matches!(pat, Pat::Wild(_)) {
-                return Err(Error::new_spanned(
-                    &pat,
-                    "Inputs annotated with `Spec!` must be named.\n\
-                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
-                ));
-            }
-            let input_spec = match spec_marker {
+            let input_spec = match extract_spec_marker(ty)? {
                 None => InputSpecFlags::Neither,
-                Some(spec_marker) => match spec_marker.args.mode {
-                    None => InputSpecFlags::In(pat),
-                    Some((_, FnArgMode::Out(_))) => {
-                        InputSpecFlags::Out(tame_pattern(&mut id_gen, pat)?)
+                Some(spec_marker) => {
+                    let ident = ident.ok_or_else(|| Error::new(
+                        span,
+                        "Inputs annotated with `Spec!` must be named.\n\
+                         Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
+                    ))?;
+                    match spec_marker.args.mode {
+                        None => InputSpecFlags::In(ident),
+                        Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out(ident),
+                        Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both(ident),
                     }
-                    Some((_, FnArgMode::InOut(_))) => {
-                        InputSpecFlags::Both(tame_pattern(&mut id_gen, pat)?)
-                    }
-                },
+                }
             };
             input_specs.push(input_spec);
         }
@@ -377,12 +371,17 @@ impl FnSpec {
     }
 }
 
-fn validate_input_pattern(input: &FnArg) -> Result<()> {
-    let mutability = match input {
-        FnArg::Receiver(receiver) => receiver.mutability.filter(|_| receiver.reference.is_none()),
+fn validate_input_pattern(input: &FnArg) -> Result<Option<Ident>> {
+    let (ident, mutability) = match input {
+        FnArg::Receiver(receiver) => (
+            Some(Ident::new("self", receiver.self_token.span())),
+            receiver.mutability.filter(|_| receiver.reference.is_none()),
+        ),
         FnArg::Typed(input) => match &*input.pat {
-            Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => pat.mutability,
-            Pat::Wild(_) => None,
+            Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => {
+                (Some(pat.ident.clone()), pat.mutability)
+            }
+            Pat::Wild(_) => (None, None),
             pat => {
                 return Err(Error::new_spanned(
                     pat,
@@ -400,7 +399,7 @@ fn validate_input_pattern(input: &FnArg) -> Result<()> {
              Instead, remove this `mut` and introduce it with a `let` binding in the body.",
         ));
     }
-    Ok(())
+    Ok(ident)
 }
 
 impl TypeSpec {

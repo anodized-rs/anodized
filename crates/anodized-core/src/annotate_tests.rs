@@ -31,14 +31,8 @@ fn spec_markers_on_function_inputs_and_output() {
         qualifiers: FnQualifiers::empty(),
         input_spec_flags: vec![
             InputSpecFlags::In(parse_quote!(x)),
-            InputSpecFlags::Out(TamePat::Invertible(
-                parse_quote!(y),
-                Box::new(parse_quote!(y)),
-            )),
-            InputSpecFlags::Both(TamePat::Invertible(
-                parse_quote!(z),
-                Box::new(parse_quote!(z)),
-            )),
+            InputSpecFlags::Out(parse_quote!(y)),
+            InputSpecFlags::Both(parse_quote!(z)),
             InputSpecFlags::Neither,
         ],
         output_spec_flag: true,

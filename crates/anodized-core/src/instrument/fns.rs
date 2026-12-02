@@ -8,9 +8,7 @@ use syn::{
     Type,
     parse::{Parse, Result},
     parse_quote, parse_quote_spanned,
-    punctuated::Punctuated,
     spanned::Spanned,
-    token::Comma,
 };
 
 use crate::{
@@ -31,8 +29,6 @@ impl Mode {
         let Mode::Dynamic(check_config) = self else {
             return Ok(());
         };
-
-        sanitize_input_patterns(&mut sig.inputs, &spec.input_spec_flags);
 
         // Instrument the function.
         check_config.instrument_fn_sig_and_body(spec, sig, body)?;
@@ -147,7 +143,7 @@ impl Mode {
     }
 
     pub fn build_precondition_fn_body<'a, 'b>(
-        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)> + Clone,
+        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
         requires: &[Condition],
         maintains: &[Condition],
     ) -> Block {
@@ -164,7 +160,7 @@ impl Mode {
     }
 
     pub fn build_postcondition_fn_body<'a, 'b>(
-        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)> + Clone,
+        inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
         output_spec: Option<&ReturnType>,
         maintains: &[Condition],
         captures: &[Capture],
@@ -174,8 +170,7 @@ impl Mode {
         let output_eval: Expr = parse_quote! {
             ::anodized::__::eval_once(|| { __anodized_output })
         };
-        emit_input_bindings(inputs.clone(), &mut stmts);
-        emit_captures_and_output_binding(inputs.clone(), captures, output_eval, &mut stmts);
+        emit_captures_and_output_binding(captures, output_eval, &mut stmts);
         emit_postcondition_checks(
             inputs,
             output_spec,
@@ -189,20 +184,6 @@ impl Mode {
                 #(#stmts)*
                 __anodized_post
             }
-        }
-    }
-}
-
-pub(super) fn sanitize_input_patterns(
-    inputs: &mut Punctuated<FnArg, Comma>,
-    input_spec_flags: &[InputSpecFlags],
-) {
-    for (i, (input, flags)) in inputs.iter_mut().zip(input_spec_flags).enumerate() {
-        if let FnArg::Typed(pat_type) = input
-            && (flags.on_entry().is_some() || flags.on_exit().is_some())
-        {
-            let ident = Ident::new(&format!("__anodized_input_{}", i + 1), pat_type.pat.span());
-            *pat_type.pat.as_mut() = parse_quote! { #ident };
         }
     }
 }
@@ -235,22 +216,6 @@ impl CheckSettings {
 
         let mut stmts: Vec<Stmt> = vec![];
 
-        for (input, flags) in inputs.clone() {
-            let (FnArg::Typed(pat_type), Some(pat)) = (
-                input,
-                flags
-                    .on_entry()
-                    .or_else(|| flags.on_exit().map(TamePat::get_pat)),
-            ) else {
-                continue;
-            };
-            let ty = &pat_type.ty;
-            stmts.push(parse_quote! {
-                #[allow(unused)]
-                let _ = |#pat: #ty| ();
-            });
-        }
-
         // Generate precondition checks.
         emit_precondition_checks(
             inputs.clone(),
@@ -276,7 +241,7 @@ impl CheckSettings {
                 ::anodized::__::eval_once(|| #return_type #body)
             }
         };
-        emit_captures_and_output_binding(inputs.clone(), &spec.captures, output_eval, &mut stmts);
+        emit_captures_and_output_binding(&spec.captures, output_eval, &mut stmts);
 
         // Generate postcondition checks.
         emit_postcondition_checks(
@@ -346,7 +311,7 @@ trait FnInstrumentEval: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr {}
 impl<F: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr> FnInstrumentEval for F {}
 
 fn emit_precondition_checks<'a, 'b>(
-    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)> + Clone,
+    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
     requires: &[Condition],
     maintains: &[Condition],
     statements: &mut Vec<Stmt>,
@@ -358,10 +323,10 @@ fn emit_precondition_checks<'a, 'b>(
 
     // Enforce type specs of inputs.
 
-    for (i, (input, flags)) in inputs.clone().enumerate() {
-        if flags.on_entry().is_none() {
+    for (input, flags) in inputs {
+        let Some(ident) = flags.on_entry() else {
             continue;
-        }
+        };
         let instrumented_eval = match input {
             FnArg::Receiver(receiver) => {
                 let message = "precondition failed: type spec of `self`, `{}`";
@@ -375,9 +340,8 @@ fn emit_precondition_checks<'a, 'b>(
                 };
                 instrument_eval(&expr, &None, message, &expr)
             }
-            FnArg::Typed(pat_type) => {
-                let message = format!("precondition failed: type spec of input {}, `{{}}`", i + 1);
-                let ident = Ident::new(&format!("__anodized_input_{}", i + 1), pat_type.pat.span());
+            FnArg::Typed(_) => {
+                let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
                 let expr = parse_quote! {
                     ::anodized::__::eval_type_spec(&#ident)
                 };
@@ -387,8 +351,6 @@ fn emit_precondition_checks<'a, 'b>(
         let check = build_precond_check(&instrumented_eval);
         statements.push(check);
     }
-
-    emit_input_bindings(inputs, statements);
 
     for precondition in requires {
         let eval = build_cond_eval(&precondition.expr);
@@ -415,37 +377,7 @@ fn emit_precondition_checks<'a, 'b>(
     }
 }
 
-fn emit_input_bindings<'a, 'b>(
-    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
-    statements: &mut Vec<Stmt>,
-) {
-    let mut input_idents = vec![];
-    let mut input_pats = vec![];
-
-    for (i, (input, flags)) in inputs.enumerate() {
-        let FnArg::Typed(pat_type) = input else {
-            continue;
-        };
-        let Some(pat) = flags
-            .on_entry()
-            .or_else(|| flags.on_exit().map(TamePat::get_pat))
-        else {
-            continue;
-        };
-        let ident = Ident::new(&format!("__anodized_input_{}", i + 1), pat_type.pat.span());
-        input_idents.push(ident);
-        input_pats.push(pat);
-    }
-
-    if !input_pats.is_empty() {
-        statements.push(parse_quote! {
-            let (#(#input_pats),*) = (#(#input_idents),*) else { unreachable!() };
-        });
-    }
-}
-
-fn emit_captures_and_output_binding<'a, 'b>(
-    inputs: impl Iterator<Item = (&'a FnArg, &'b InputSpecFlags)>,
+fn emit_captures_and_output_binding(
     captures: &[Capture],
     output_eval: Expr,
     statements: &mut Vec<Stmt>,
@@ -462,17 +394,6 @@ fn emit_captures_and_output_binding<'a, 'b>(
     let output_ident = Pat::Path(parse_quote! { __anodized_output });
     patterns.push(output_ident);
     values.push(output_eval);
-
-    for (i, (input, flags)) in inputs.enumerate() {
-        let (FnArg::Typed(pat_type), Some(TamePat::Invertible(_, inv_expr))) =
-            (input, flags.on_exit())
-        else {
-            continue;
-        };
-        let ident = Ident::new(&format!("__anodized_input_{}", i + 1), pat_type.pat.span());
-        patterns.push(parse_quote! { #ident });
-        values.push(*inv_expr.clone());
-    }
 
     let binding = if patterns.len() > 1 {
         parse_quote! { let (#(#patterns,)*) = (#(#values,)*); }
@@ -510,10 +431,8 @@ fn emit_postcondition_checks<'a, 'b>(
 
     // Enforce type specs of inputs on exit.
 
-    let mut input_idents = vec![];
-    let mut input_pats = vec![];
-    for (i, (input, flags)) in inputs.enumerate() {
-        let Some(tame_pat) = flags.on_exit() else {
+    for (input, flags) in inputs {
+        let Some(ident) = flags.on_exit() else {
             continue;
         };
         let instrumented_eval = match input {
@@ -529,27 +448,16 @@ fn emit_postcondition_checks<'a, 'b>(
                 };
                 instrument_eval(&expr, &None, message, &expr)
             }
-            FnArg::Typed(pat_type) => {
-                let message = format!("postcondition failed: type spec of input {}, `{{}}`", i + 1);
-                let ident = Ident::new(&format!("__anodized_input_{}", i + 1), pat_type.pat.span());
+            FnArg::Typed(_) => {
+                let message = format!("postcondition failed: type spec of `{ident}`, `{{}}`");
                 let expr = parse_quote! {
                     ::anodized::__::eval_type_spec(&#ident)
                 };
-                if let TamePat::Invertible(pat, _) = tame_pat {
-                    input_idents.push(ident);
-                    input_pats.push(pat);
-                }
                 instrument_eval(&expr, &None, &message, &expr)
             }
         };
         let check = build_postcond_check(&None, &instrumented_eval);
         statements.push(check);
-    }
-
-    if !input_pats.is_empty() {
-        statements.push(parse_quote! {
-            let (#(#input_pats),*) = (#(#input_idents),*) else { unreachable!() };
-        });
     }
 
     for postinvariant in maintains {

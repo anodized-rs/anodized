@@ -5,7 +5,7 @@ use syn::{
     ReturnType, Signature, parse_quote, parse_quote_spanned, spanned::Spanned,
 };
 
-use crate::{EmptySpec, FnSpec, instrument::fns::sanitize_input_patterns};
+use crate::{EmptySpec, FnSpec};
 
 pub mod fns;
 pub mod hax;
@@ -219,12 +219,11 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 &item_fn.sig.ident,
             );
             let mut spec_requires_attrs = attrs.to_vec();
-            let mut spec_requires_sig = self.build_precondition_fn_sig(
+            let spec_requires_sig = self.build_precondition_fn_sig(
                 &mut spec_requires_attrs,
                 "__anodized_fn_requires",
                 &item_fn.sig,
             );
-            sanitize_input_patterns(&mut spec_requires_sig.inputs, &spec.input_spec_flags);
             let spec_requires_body = Self::build_precondition_fn_body(
                 spec_requires_sig.inputs.iter().zip(&spec.input_spec_flags),
                 &spec.requires,
@@ -237,12 +236,11 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 block: Box::new(spec_requires_body),
             };
             let mut spec_ensures_attrs = attrs.to_vec();
-            let mut spec_ensures_sig = self.build_postcondition_fn_sig(
+            let spec_ensures_sig = self.build_postcondition_fn_sig(
                 &mut spec_ensures_attrs,
                 "__anodized_fn_ensures",
                 &item_fn.sig,
             );
-            sanitize_input_patterns(&mut spec_ensures_sig.inputs, &spec.input_spec_flags);
             let spec_ensures_body = Self::build_postcondition_fn_body(
                 spec_ensures_sig.inputs.iter().zip(&spec.input_spec_flags),
                 spec.output_spec_flag.then_some(&item_fn.sig.output),
