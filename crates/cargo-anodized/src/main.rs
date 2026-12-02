@@ -26,7 +26,11 @@ fn main() {
 }
 
 fn run() -> Result<(), Error> {
-    let cli: Cli = clap::Parser::parse();
+    let mut args = std::env::args_os().collect::<Vec<_>>();
+    if args.get(1).is_some_and(|arg| arg == "anodized") {
+        args.remove(1);
+    }
+    let cli: Cli = clap::Parser::parse_from(args);
 
     match cli.command {
         Command::Fmt(options) => command::fmt::fmt(options)?,
