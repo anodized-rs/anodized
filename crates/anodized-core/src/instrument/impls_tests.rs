@@ -237,8 +237,8 @@ fn emit_try_fn_instrument_item_impl() {
 
     let expected: TokenStream = parse_quote! {
         impl IMPL_TYPE {
-            fn FUNC(input_0: TYPE_1, input_1: TYPE_2) -> RET_TYPE {
-                match Self::__anodized_fn_try_FUNC(input_0, input_1) {
+            fn FUNC(PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
+                match Self::__anodized_fn_try_FUNC(PARAM_1, PARAM_2) {
                     ::anodized::result::Result::Ok(output) => output,
                     ::anodized::result::Result::Err(
                         ::anodized::result::Error::Pre

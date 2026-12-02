@@ -106,6 +106,7 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                         let mut wrapper_fn = item_fn.clone();
                         let mangled_ident = Self::build_try_fn_wrapper(
                             true,
+                            &fn_spec.input_specs,
                             &mut wrapper_fn.sig,
                             &mut wrapper_fn.block,
                         );

@@ -85,17 +85,6 @@ impl Specified for TraitItemFn {
     }
 
     fn parse_spec_from_fields(&mut self, fields: SpecFields) -> Result<Self::Spec> {
-        for input in &self.sig.inputs {
-            if let FnArg::Typed(input) = input
-                && matches!(&*input.pat, Pat::Wild(_))
-            {
-                return Err(Error::new_spanned(
-                    &input.pat,
-                    "Trait function inputs must be named.\n\
-                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
-                ));
-            }
-        }
         FnSpec::from_spec_and_signature(fields, &mut self.sig)
     }
 }

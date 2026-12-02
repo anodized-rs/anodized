@@ -5,7 +5,7 @@ use syn::{
     ReturnType, Signature, parse_quote, parse_quote_spanned, spanned::Spanned,
 };
 
-use crate::{EmptySpec, FnSpec};
+use crate::{EmptySpec, FnSpec, InputSpec};
 
 pub mod fns;
 pub mod hax;
@@ -272,8 +272,12 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
         {
             // Build a wrapper that forwards to the "try_fn" entry point.
             let mut wrapper_fn = item_fn.clone();
-            let mangled_ident =
-                Self::build_try_fn_wrapper(false, &mut wrapper_fn.sig, wrapper_fn.block.as_mut());
+            let mangled_ident = Self::build_try_fn_wrapper(
+                false,
+                &spec.input_specs,
+                &mut wrapper_fn.sig,
+                wrapper_fn.block.as_mut(),
+            );
             wrapper_fn.to_tokens(&mut tokens);
 
             // Create the "try_fn" entry point for e.g. fuzzing and PBT.
@@ -291,15 +295,16 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
         Ok(tokens)
     }
 
-    fn build_try_fn_wrapper(is_impl: bool, sig: &mut Signature, body: &mut Block) -> Ident {
+    fn build_try_fn_wrapper(
+        is_impl: bool,
+        input_specs: &[InputSpec],
+        sig: &mut Signature,
+        body: &mut Block,
+    ) -> Ident {
         let mangled_ident = fns::make_try_fn_ident(&sig.ident);
 
-        Self::build_wrapper_fn_signature(sig);
-
-        let args = sig.inputs.iter().map(|arg| match arg {
-            FnArg::Receiver(receiver) => receiver.self_token.to_token_stream(),
-            FnArg::Typed(pat_type) => pat_type.pat.to_token_stream(),
-        });
+        Self::build_wrapper_fn_signature(input_specs, sig);
+        let args = input_specs.iter().map(|input| &input.name);
 
         let maybe_self = match is_impl {
             true => quote!(Self::),
@@ -328,15 +333,11 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
         mangled_ident
     }
 
-    fn build_wrapper_fn_signature(sig: &mut Signature) {
-        use syn::spanned::Spanned;
-        for (i, arg) in sig.inputs.iter_mut().enumerate() {
-            match arg {
-                FnArg::Receiver(_) => {}
-                FnArg::Typed(pat_type) => {
-                    let name = Ident::new(&format!("input_{i}"), pat_type.span());
-                    pat_type.pat = parse_quote!(#name);
-                }
+    fn build_wrapper_fn_signature(input_specs: &[InputSpec], sig: &mut Signature) {
+        for (input, arg) in input_specs.iter().zip(&mut sig.inputs) {
+            if let FnArg::Typed(pat_type) = arg {
+                let name = &input.name;
+                pat_type.pat = parse_quote!(#name);
             }
         }
     }

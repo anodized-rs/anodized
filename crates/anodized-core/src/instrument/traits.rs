@@ -3,8 +3,8 @@
 mod traits_tests;
 
 use syn::{
-    Attribute, Block, FnArg, ImplItem, ImplItemFn, Pat, ReturnType, TraitItem, TraitItemFn,
-    Visibility, parse_quote,
+    Attribute, Block, ImplItem, ImplItemFn, ReturnType, TraitItem, TraitItemFn, Visibility,
+    parse_quote,
 };
 
 use crate::{
@@ -125,7 +125,8 @@ impl Mode {
                         mangled_fn.attrs.push(parse_quote!(#[doc(hidden)]));
                         new_trait_items.push(TraitItem::Fn(mangled_fn));
 
-                        let call_args = build_call_args(&func.sig.inputs);
+                        Self::build_wrapper_fn_signature(&fn_spec.input_specs, &mut func.sig);
+                        let call_args = fn_spec.input_specs.iter().map(|input| &input.name);
                         let mut forwarding_body: Block = parse_quote!({
                             Self::#mangled_ident(#(#call_args),*)
                         });
@@ -145,6 +146,7 @@ impl Mode {
                         let mut wrapper_body: Block = parse_quote!({});
                         let mangled_ident = Self::build_try_fn_wrapper(
                             true,
+                            &fn_spec.input_specs,
                             &mut wrapper_func.sig,
                             &mut wrapper_body,
                         );
@@ -358,23 +360,6 @@ Instead, ensure that both the trait and the impl fn have a `#[spec]` annotation.
         }
         Ok(the_impl)
     }
-}
-
-/// Build arguments for forwarding to the mangled trait function.
-fn build_call_args(inputs: &syn::punctuated::Punctuated<FnArg, syn::Token![,]>) -> Vec<syn::Expr> {
-    inputs
-        .iter()
-        .map(|input| match input {
-            FnArg::Receiver(_) => parse_quote!(self),
-            FnArg::Typed(input) => {
-                let Pat::Ident(pat) = &*input.pat else {
-                    unreachable!("trait inputs are validated as identifiers");
-                };
-                let ident = &pat.ident;
-                parse_quote!(#ident)
-            }
-        })
-        .collect()
 }
 
 /// Prefix an identifier with `__anodized_`, preserving the original span.

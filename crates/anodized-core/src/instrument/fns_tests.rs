@@ -325,8 +325,8 @@ fn emit_try_fn_instrument_item_fn() {
     let spec_item_fn = make_complex_spec_item_fn();
 
     let expected: TokenStream = parse_quote! {
-        fn FUNC(&self, input_1: TYPE_1, input_2: TYPE_2) -> RET_TYPE {
-            match __anodized_fn_try_FUNC(self, input_1, input_2) {
+        fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
+            match __anodized_fn_try_FUNC(self, PARAM_1, PARAM_2) {
                 ::anodized::result::Result::Ok(output) => output,
                 ::anodized::result::Result::Err(
                     ::anodized::result::Error::Pre
