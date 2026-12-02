@@ -205,8 +205,8 @@ fn emit_try_fn_instrument_item_trait() {
                 BODY
             }
 
-            fn FUNC(&self, input_1: TYPE_1, input_2: TYPE_2) -> RET_TYPE {
-                match Self::__anodized_fn_try_FUNC(self, input_1, input_2) {
+            fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
+                match Self::__anodized_fn_try_FUNC(self, PARAM_1, PARAM_2) {
                     ::anodized::result::Result::Ok(output) => output,
                     ::anodized::result::Result::Err(
                         ::anodized::result::Error::Pre

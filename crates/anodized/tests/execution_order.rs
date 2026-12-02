@@ -148,7 +148,7 @@ pub struct TypeWithSpec<'a> {
 pub fn func_io<'a>(
     i1: Spec!(TypeWithSpec<'a>),
     i2: Spec!(&mut TypeWithSpec, inout),
-    _: Spec!(&TypeWithSpec),
+    _i3: Spec!(&TypeWithSpec),
 ) -> Spec!(TypeWithSpec<'a>) {
     TypeWithSpec {
         label: "out",

@@ -122,7 +122,9 @@ Specifications are built from conditions, which come in three flavors:
 
 - **`maintains: <conditions>`: Invariants** must hold true both before and after the function runs. It's most useful for expressing properties of `self` that a method must preserve.
 
-You can include any number of each flavor. Multiple conditions of the same flavor are combined with a logical **AND** (`&&`).
+You can include any number of each flavor. Conditions are combined with short-circuiting `&&`
+in check order, so later conditions can depend on earlier ones being true. Entry and exit checks
+form separate chains; after a condition fails, the remaining checks in that phase are skipped.
 
 For convenience, `<conditions>` can be either a single condition or a group (i.e. `[<condition>, <condition>, ...]`).
 
@@ -264,6 +266,67 @@ use anodized::spec;
 fn withdraw(balance: &mut u64, amount: u64) -> (u64, u64) { todo!() }
 ```
 
+### Additional Constraints
+
+A `fn` with a `#[spec]` must conform to the following additional constraints.
+
+#### Input Bindings
+
+- Bind inputs to plain immutable identifiers, such as `input: T` or `items: &mut Vec<T>`.
+- Input names must not start with `__anodized_`, which is reserved for internal use.
+- Use immutable receiver bindings, such as `self`, `&self`, or `&mut self`. In `&mut self`, the
+  reference is mutable; the binding itself is not.
+- An ignored input may use `_` in any `fn` signature if its type has no `Spec!` marker.
+- Give every input with a `Spec!` marker a name. Use a name such as `_input` if the implementation
+  does not use it; the leading underscore avoids unused-variable warnings when instrumentation
+  is disabled.
+
+Input patterns and binding mutability are implementation details: a trait implementation can
+choose different patterns from its trait declaration. Specifications should describe named whole
+inputs, independently of how the body decomposes or reassigns them. Plain names also let
+type-specification failures identify the input without referring to generated bindings.
+
+Move destructuring and mutable bindings into the body:
+
+```rust, no_run
+use anodized::spec;
+
+#[spec(
+    requires: pair.0 <= u64::MAX - pair.1,
+    ensures: |output| output == pair.0 + pair.1,
+)]
+fn sum_pair(pair: (u64, u64)) -> u64 {
+    let (left, right) = pair;
+    left + right
+}
+
+#[spec(
+    requires: input < u64::MAX,
+    ensures: |output| output == input + 1,
+)]
+fn increment(input: u64) -> u64 {
+    let mut input = input;
+    input += 1;
+    input
+}
+```
+
+In `increment`, the local binding copies the input, so the postcondition still sees its entry-time
+value. For a non-`Copy` input, rebinding by value moves it; a postcondition that subsequently uses
+the moved value produces an ordinary Rust ownership error. Use [`captures`](#captures-capture-entry-time-values)
+to preserve the properties needed by the postcondition before the move. No automatic cloning is
+performed. References and interior-mutable values retain their usual aliasing semantics; a copy
+of a reference is not a snapshot of its referent.
+
+For `mut self`, use a local such as `let mut this = self;` and update the body to use `this`;
+Rust does not allow `let mut self = self;`.
+
+**Drop-order caveat:** Moving a signature pattern into a body-level `let` can change destructor
+order. If that order matters, rebind each whole input locally in input order, immediately
+followed by its destructuring binding, including inputs that were already plain identifiers.
+This retains the ordering between each input's bindings and its remaining fields. See
+[Rust's drop-scope rules](https://doc.rust-lang.org/reference/destructors.html#scopes-of-function-parameters).
+
 ### Loop Specs
 
 Anodized supports specs on loops to ensure correctness and bounded iteration.
@@ -336,12 +399,12 @@ Important restrictions:
 
 ### Trait Specs
 
-Anodized supports specs on trait methods, which automatically constrain all implementations.
+Anodized supports specs on trait methods and associated functions, which automatically constrain all implementations.
 
 Use the following structure:
 
 1. Put `#[spec]` on the trait.
-2. Put method-level `#[spec(...)]` on trait methods that define requirements.
+2. Put function-level `#[spec(...)]` on trait methods or associated functions that define requirements.
 3. Put `#[spec]` on each corresponding trait `impl`.
 4. (Optional) Put `#[spec(...)]` on impl `fn`s to narrow the trait's spec.
 

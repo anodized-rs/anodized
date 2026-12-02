@@ -9,9 +9,7 @@ use syn::{
 use crate::{
     EmptySpec,
     annotate::Specified as _,
-    instrument::{
-        Mode, SpecEncoding, fns::sanitize_input_patterns, hax::haxify_fn, make_item_error,
-    },
+    instrument::{Mode, SpecEncoding, hax::haxify_fn, make_item_error},
     syntax::remove_unique_attr,
 };
 
@@ -54,24 +52,13 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                             &item_fn.sig.ident,
                         );
                         let mut spec_requires_attrs = attrs.to_vec();
-                        let mut spec_requires_sig = self.build_precondition_fn_sig(
+                        let spec_requires_sig = self.build_precondition_fn_sig(
                             &mut spec_requires_attrs,
                             "__anodized_fn_requires",
                             &item_fn.sig,
                         );
-                        {
-                            sanitize_input_patterns(
-                                &mut spec_requires_sig.inputs,
-                                &fn_spec.input_spec_flags,
-                            );
-                        }
                         let spec_requires_body = Self::build_precondition_fn_body(
-                            {
-                                spec_requires_sig
-                                    .inputs
-                                    .iter()
-                                    .zip(&fn_spec.input_spec_flags)
-                            },
+                            &fn_spec.input_specs,
                             &fn_spec.requires,
                             &fn_spec.maintains,
                         );
@@ -83,24 +70,13 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                             defaultness: None,
                         };
                         let mut spec_ensures_attrs = attrs.to_vec();
-                        let mut spec_ensures_sig = self.build_postcondition_fn_sig(
+                        let spec_ensures_sig = self.build_postcondition_fn_sig(
                             &mut spec_ensures_attrs,
                             "__anodized_fn_ensures",
                             &item_fn.sig,
                         );
-                        {
-                            sanitize_input_patterns(
-                                &mut spec_ensures_sig.inputs,
-                                &fn_spec.input_spec_flags,
-                            );
-                        }
                         let spec_ensures_body = Self::build_postcondition_fn_body(
-                            {
-                                spec_ensures_sig
-                                    .inputs
-                                    .iter()
-                                    .zip(&fn_spec.input_spec_flags)
-                            },
+                            &fn_spec.input_specs,
                             fn_spec.output_spec_flag.then_some(&item_fn.sig.output),
                             &fn_spec.maintains,
                             &fn_spec.captures,
@@ -120,7 +96,7 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                     }
 
                     // Instrument function body.
-                    self.instrument_fn(&fn_spec, &mut item_fn.sig, &mut item_fn.block)?;
+                    self.instrument_fn(&fn_spec, &item_fn.sig, &mut item_fn.block)?;
 
                     if let Self::Dynamic(check_settings) = self
                         && let Some(ref panic_settings) = check_settings.does_panic
@@ -130,6 +106,7 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                         let mut wrapper_fn = item_fn.clone();
                         let mangled_ident = Self::build_try_fn_wrapper(
                             true,
+                            &fn_spec.input_specs,
                             &mut wrapper_fn.sig,
                             &mut wrapper_fn.block,
                         );

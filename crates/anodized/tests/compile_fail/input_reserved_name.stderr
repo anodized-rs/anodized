@@ -1,0 +1,34 @@
+error: Input names with the `__anodized_` prefix are reserved for internal use.
+       Instead, use a name without this prefix.
+ --> tests/compile_fail/input_reserved_name.rs:7:9
+  |
+7 | fn free(__anodized_input_1: u32, _: u32) {}
+  |         ^^^^^^^^^^^^^^^^^^
+
+error: Input names with the `__anodized_` prefix are reserved for internal use.
+       Instead, use a name without this prefix.
+  --> tests/compile_fail/input_reserved_name.rs:13:19
+   |
+13 |     fn associated(__anodized_value: u32) {}
+   |                   ^^^^^^^^^^^^^^^^
+
+error: Input names with the `__anodized_` prefix are reserved for internal use.
+       Instead, use a name without this prefix.
+  --> tests/compile_fail/input_reserved_name.rs:18:24
+   |
+18 |     fn required(&self, __anodized_value: u32);
+   |                        ^^^^^^^^^^^^^^^^
+
+error: Input names with the `__anodized_` prefix are reserved for internal use.
+       Instead, use a name without this prefix.
+  --> tests/compile_fail/input_reserved_name.rs:23:17
+   |
+23 |     fn provided(__anodized_value: u32) {}
+   |                 ^^^^^^^^^^^^^^^^
+
+error: Input names with the `__anodized_` prefix are reserved for internal use.
+       Instead, use a name without this prefix.
+  --> tests/compile_fail/input_reserved_name.rs:27:8
+   |
+27 | fn raw(r#__anodized_value: u32) {}
+   |        ^^^^^^^^^^^^^^^^^^

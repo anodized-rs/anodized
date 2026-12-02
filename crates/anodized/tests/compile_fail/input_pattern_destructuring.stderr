@@ -1,0 +1,31 @@
+error: Input patterns are not supported in `fn` signatures.
+       Instead, use a plain identifier and introduce the pattern
+       with a `let` binding in the body.
+  --> tests/compile_fail/input_pattern_destructuring.rs:10:10
+   |
+10 | fn tuple((left, right): (u32, u32)) {}
+   |          ^^^^^^^^^^^^^
+
+error: Input patterns are not supported in `fn` signatures.
+       Instead, use a plain identifier and introduce the pattern
+       with a `let` binding in the body.
+  --> tests/compile_fail/input_pattern_destructuring.rs:13:14
+   |
+13 | fn structure(Pair { left, right }: Pair) {}
+   |              ^^^^^^^^^^^^^^^^^^^^
+
+error: Input patterns are not supported in `fn` signatures.
+       Instead, use a plain identifier and introduce the pattern
+       with a `let` binding in the body.
+  --> tests/compile_fail/input_pattern_destructuring.rs:16:12
+   |
+16 | fn wrapper(Wrapper(value): Wrapper) {}
+   |            ^^^^^^^^^^^^^^
+
+error: Input patterns are not supported in `fn` signatures.
+       Instead, use a plain identifier and introduce the pattern
+       with a `let` binding in the body.
+  --> tests/compile_fail/input_pattern_destructuring.rs:19:10
+   |
+19 | fn array([left, right]: [u32; 2]) {}
+   |          ^^^^^^^^^^^^^
