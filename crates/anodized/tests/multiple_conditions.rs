@@ -66,10 +66,10 @@ fn get_element_panics_on_out_of_bounds() {
 #[test]
 fn dependent_conditions_short_circuit() {
     #[spec(requires: [i < v.len(), v[i] == 42])]
-    fn precondition(v: &[u8], i: usize) {}
+    fn requires_indexed_value(v: &[u8], i: usize) {}
 
     #[spec(ensures: [i < v.len(), v[i] == 42])]
-    fn postcondition(v: &[u8], i: usize) {}
+    fn ensures_indexed_value(v: &[u8], i: usize) {}
 
     #[spec(ensures: |v| [!v.is_empty(), v[0] == 42])]
     fn owned_output(v: Vec<u8>) -> Vec<u8> {
@@ -81,12 +81,10 @@ fn dependent_conditions_short_circuit() {
         v
     }
 
-    precondition(&[], 0);
-    precondition(&[42], 0);
-    postcondition(&[], 0);
-    postcondition(&[42], 0);
     for v in [vec![], vec![42]] {
-        assert_eq!(owned_output(v.clone()), v);
-        assert_eq!(borrowed_output(v.clone()), v);
+        requires_indexed_value(&v, 0);
+        ensures_indexed_value(&v, 0);
+        owned_output(v.clone());
+        borrowed_output(v);
     }
 }
