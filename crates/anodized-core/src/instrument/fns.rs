@@ -17,12 +17,7 @@ use crate::{
 };
 
 impl Mode {
-    pub fn instrument_fn(
-        &self,
-        spec: &FnSpec,
-        sig: &mut Signature,
-        body: &mut Block,
-    ) -> Result<()> {
+    pub fn instrument_fn(&self, spec: &FnSpec, sig: &Signature, body: &mut Block) -> Result<()> {
         self.instrument_loops_in_fn_body(body)?;
 
         let Mode::Dynamic(check_config) = self else {

@@ -261,7 +261,7 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
         }
 
         // Instrument function body.
-        self.instrument_fn(&spec, &mut item_fn.sig, &mut item_fn.block)?;
+        self.instrument_fn(&spec, &item_fn.sig, &mut item_fn.block)?;
         if let Self::Static(SpecEncoding::Hax) = self {
             hax::haxify_fn(&spec, &mut item_fn.attrs);
         }
@@ -303,7 +303,7 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
     ) -> Ident {
         let mangled_ident = fns::make_try_fn_ident(&sig.ident);
 
-        Self::build_wrapper_fn_signature(input_specs, sig);
+        Self::name_wrapper_inputs(input_specs, sig);
         let args = input_specs.iter().map(|input| &input.name);
 
         let maybe_self = match is_impl {
@@ -333,7 +333,7 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
         mangled_ident
     }
 
-    fn build_wrapper_fn_signature(input_specs: &[InputSpec], sig: &mut Signature) {
+    fn name_wrapper_inputs(input_specs: &[InputSpec], sig: &mut Signature) {
         for (input, arg) in input_specs.iter().zip(&mut sig.inputs) {
             if let FnArg::Typed(pat_type) = arg {
                 let name = &input.name;

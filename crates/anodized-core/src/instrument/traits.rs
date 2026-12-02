@@ -125,13 +125,13 @@ impl Mode {
                         mangled_fn.attrs.push(parse_quote!(#[doc(hidden)]));
                         new_trait_items.push(TraitItem::Fn(mangled_fn));
 
-                        Self::build_wrapper_fn_signature(&fn_spec.input_specs, &mut func.sig);
+                        Self::name_wrapper_inputs(&fn_spec.input_specs, &mut func.sig);
                         let call_args = fn_spec.input_specs.iter().map(|input| &input.name);
                         let mut forwarding_body: Block = parse_quote!({
                             Self::#mangled_ident(#(#call_args),*)
                         });
 
-                        self.instrument_fn(&fn_spec, &mut func.sig, &mut forwarding_body)?;
+                        self.instrument_fn(&fn_spec, &func.sig, &mut forwarding_body)?;
 
                         func.default = Some(forwarding_body);
                         func.semi_token = None;
@@ -301,7 +301,7 @@ Instead, ensure that both the trait and the impl fn have a `#[spec]` annotation.
                     if let Mode::Dynamic(_) = self {
                         self.with_try_fn(false).instrument_fn(
                             &fn_spec,
-                            &mut func.sig,
+                            &func.sig,
                             &mut func.block,
                         )?;
 

@@ -173,36 +173,12 @@ impl FnSpec {
     }
 
     fn extract_spec_marker_info(signature: &mut syn::Signature) -> Result<(Vec<InputSpec>, bool)> {
-        let mut input_specs = Vec::with_capacity(signature.inputs.len());
-
-        for (index, input) in signature.inputs.iter_mut().enumerate() {
-            let ident = validate_input_pattern(input)?;
-            let (ty, span) = match input {
-                FnArg::Receiver(receiver) => (&mut receiver.ty, receiver.self_token.span()),
-                FnArg::Typed(input) => (&mut input.ty, input.pat.span()),
-            };
-
-            let flags = match extract_spec_marker(ty)? {
-                None => InputSpecFlags::Neither,
-                Some(spec_marker) => {
-                    ident.as_ref().ok_or_else(|| Error::new(
-                        span,
-                        "Inputs annotated with `Spec!` must be named.\n\
-                         Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
-                    ))?;
-                    match spec_marker.args.mode {
-                        None => InputSpecFlags::In,
-                        Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out,
-                        Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both,
-                    }
-                }
-            };
-            input_specs.push(InputSpec {
-                name: ident
-                    .unwrap_or_else(|| Ident::new(&format!("__anodized_input_{index}"), span)),
-                flags,
-            });
-        }
+        let input_specs = signature
+            .inputs
+            .iter_mut()
+            .enumerate()
+            .map(|(index, input)| InputSpec::from_input(input, index))
+            .collect::<Result<_>>()?;
 
         let output_spec_on_exit = match &mut signature.output {
             syn::ReturnType::Default => false,
@@ -362,35 +338,61 @@ impl FnSpec {
     }
 }
 
-fn validate_input_pattern(input: &FnArg) -> Result<Option<Ident>> {
-    let (ident, mutability) = match input {
-        FnArg::Receiver(receiver) => (
-            Some(Ident::new("self", receiver.self_token.span())),
-            receiver.mutability.filter(|_| receiver.reference.is_none()),
-        ),
-        FnArg::Typed(input) => match &*input.pat {
-            Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => {
-                (Some(pat.ident.clone()), pat.mutability)
+impl InputSpec {
+    fn from_input(input: &mut FnArg, index: usize) -> Result<Self> {
+        let (ident, mutability, ty, span) = match input {
+            FnArg::Receiver(receiver) => (
+                Some(Ident::new("self", receiver.self_token.span())),
+                receiver.mutability.filter(|_| receiver.reference.is_none()),
+                &mut receiver.ty,
+                receiver.self_token.span(),
+            ),
+            FnArg::Typed(input) => {
+                let (ident, mutability) = match &*input.pat {
+                    Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => {
+                        (Some(pat.ident.clone()), pat.mutability)
+                    }
+                    Pat::Wild(_) => (None, None),
+                    pat => {
+                        return Err(Error::new_spanned(
+                            pat,
+                            "Input patterns are not supported in `fn` signatures.\n\
+                             Instead, use a plain identifier and introduce the pattern\n\
+                             with a `let` binding in the body.",
+                        ));
+                    }
+                };
+                (ident, mutability, &mut input.ty, input.pat.span())
             }
-            Pat::Wild(_) => (None, None),
-            pat => {
-                return Err(Error::new_spanned(
-                    pat,
-                    "Input patterns are not supported in `fn` signatures.\n\
-                     Instead, use a plain identifier and introduce the pattern\n\
-                     with a `let` binding in the body.",
-                ));
+        };
+        if let Some(mutability) = mutability {
+            return Err(Error::new_spanned(
+                mutability,
+                "Mutable bindings are not supported in `fn` signatures.\n\
+                 Instead, remove this `mut` and introduce it with a `let` binding in the body.",
+            ));
+        }
+
+        let flags = match extract_spec_marker(ty)? {
+            None => InputSpecFlags::Neither,
+            Some(spec_marker) => {
+                ident.as_ref().ok_or_else(|| Error::new(
+                    span,
+                    "Inputs annotated with `Spec!` must be named.\n\
+                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
+                ))?;
+                match spec_marker.args.mode {
+                    None => InputSpecFlags::In,
+                    Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out,
+                    Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both,
+                }
             }
-        },
-    };
-    if let Some(mutability) = mutability {
-        return Err(Error::new_spanned(
-            mutability,
-            "Mutable bindings are not supported in `fn` signatures.\n\
-             Instead, remove this `mut` and introduce it with a `let` binding in the body.",
-        ));
+        };
+        Ok(Self {
+            name: ident.unwrap_or_else(|| Ident::new(&format!("__anodized_input_{index}"), span)),
+            flags,
+        })
     }
-    Ok(ident)
 }
 
 impl TypeSpec {

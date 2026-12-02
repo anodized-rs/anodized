@@ -84,7 +84,7 @@ impl FnSpec {
             && !self
                 .input_specs
                 .iter()
-                .any(|input_spec| input_spec.flags.on_entry() || input_spec.flags.on_exit())
+                .any(|input_spec| input_spec.flags != InputSpecFlags::Neither)
     }
 
     /// Construct an error from the whole spec.
