@@ -378,8 +378,11 @@ impl InputSpec {
             Some(spec_marker) => {
                 ident.as_ref().ok_or_else(|| Error::new(
                     span,
-                    "Inputs annotated with `Spec!` must be named.\n\
-                     Instead of `_`, use a name such as `_input` to avoid unused-variable warnings.",
+                    format!(
+                        "Inputs annotated with `Spec!` must be named.\n\
+                         Instead of `_`, use a name such as `_input_{}` to avoid unused-variable warnings.",
+                        index + 1,
+                    ),
                 ))?;
                 match spec_marker.args.mode {
                     None => InputSpecFlags::In,
