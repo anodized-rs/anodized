@@ -273,6 +273,7 @@ A `fn` with a `#[spec]` must conform to the following additional constraints.
 #### Input Bindings
 
 - Bind inputs to plain immutable identifiers, such as `input: T` or `items: &mut Vec<T>`.
+- Input names must not start with `__anodized_`, which is reserved for internal use.
 - Use immutable receiver bindings, such as `self`, `&self`, or `&mut self`. In `&mut self`, the
   reference is mutable; the binding itself is not.
 - An ignored input may use `_` in any `fn` signature if its type has no `Spec!` marker.

@@ -2,7 +2,7 @@ use proc_macro2::TokenStream;
 use syn::{
     Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg, Ident,
     ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, Pat, TraitItemFn,
-    parse::Result, parse_quote, spanned::Spanned,
+    ext::IdentExt, parse::Result, parse_quote, spanned::Spanned,
 };
 
 use crate::{
@@ -350,6 +350,13 @@ impl InputSpec {
             FnArg::Typed(input) => {
                 let (ident, mutability) = match &*input.pat {
                     Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => {
+                        if pat.ident.unraw().to_string().starts_with("__anodized_") {
+                            return Err(Error::new_spanned(
+                                &pat.ident,
+                                "Input names with the `__anodized_` prefix are reserved for internal use.\n\
+                                 Instead, use a name without this prefix.",
+                            ));
+                        }
                         (Some(pat.ident.clone()), pat.mutability)
                     }
                     Pat::Wild(_) => (None, None),
