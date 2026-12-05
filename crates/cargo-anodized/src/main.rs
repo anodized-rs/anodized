@@ -26,11 +26,7 @@ fn main() {
 }
 
 fn run() -> Result<(), Error> {
-    let mut args = std::env::args_os().collect::<Vec<_>>();
-    if args.get(1).is_some_and(|arg| arg == "anodized") {
-        args.remove(1);
-    }
-    let cli: Cli = clap::Parser::parse_from(args);
+    let cli = parse_cargo_plugin_args(std::env::args())?;
 
     match cli.command {
         Command::Fmt(options) => command::fmt::fmt(options)?,
@@ -42,8 +38,31 @@ fn run() -> Result<(), Error> {
     Ok(())
 }
 
+/// Parse the arguments, handling both direct execution and invocation by Cargo.
+///
+/// When invoked as `cargo anodized`, Cargo passes in `anodized` as the first argument. In that case
+/// suggest usage as `cargo anodized` instead of the actual executable name.
+fn parse_cargo_plugin_args(args: impl IntoIterator<Item = String>) -> Result<Cli, Error> {
+    use clap::{CommandFactory, FromArgMatches};
+
+    let mut args = args.into_iter().peekable();
+    let executable = args.next();
+    let mut command = Cli::command();
+    if args.next_if(|arg| arg == "anodized").is_some() {
+        command = command.bin_name("cargo anodized");
+    }
+
+    let matches = command.get_matches_from(executable.into_iter().chain(args));
+    let cli = Cli::from_arg_matches(&matches)?;
+
+    Ok(cli)
+}
+
 #[derive(Debug, thiserror::Error)]
 enum Error {
+    #[error(transparent)]
+    Cli(#[from] clap::error::Error),
+
     #[error(transparent)]
     Fmt(#[from] command::fmt::Error),
 
