@@ -39,6 +39,9 @@ jobs:
       - name: Build cargo-anodized
         run: cargo build -p cargo-anodized
 
+      - name: Test Cargo plugin invocation
+        run: PATH="$PWD/target/debug:$PATH" cargo anodized fmt --help
+
   test-anodized-core:
     name: Lint and test anodized-core
     runs-on: ubuntu-latest
