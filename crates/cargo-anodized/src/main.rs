@@ -24,8 +24,7 @@ fn main() {
 }
 
 fn run() -> Result<(), Error> {
-    let args = handle_cargo_plugin_args(std::env::args());
-    let cli: Cli = clap::Parser::parse_from(args);
+    let cli = parse_cargo_plugin_args(std::env::args())?;
 
     match cli.command {
         Command::Fmt(options) => command::fmt::fmt(options)?,
@@ -36,20 +35,34 @@ fn run() -> Result<(), Error> {
     Ok(())
 }
 
-/// Filter out the first argument (counting from zero) if it is `anodized`.
+/// Parse the arguments, handling both direct execution and invocation by Cargo.
 ///
-/// This is intended to handle the invocation as `cargo anodized`, where Cargo passes in `anodized`
-/// as the first argument.
-fn handle_cargo_plugin_args(
-    args: impl IntoIterator<Item = String>,
-) -> impl Iterator<Item = String> {
-    args.into_iter()
+/// When invoked as `cargo anodized`, Cargo passes in `anodized` as the first argument.
+fn parse_cargo_plugin_args(args: impl IntoIterator<Item = String>) -> Result<Cli, Error> {
+    use clap::{CommandFactory, FromArgMatches};
+
+    let filtered_args = args
+        .into_iter()
         .enumerate()
-        .filter_map(|(index, arg)| (index != 1 || arg != "anodized").then_some(arg))
+        .filter_map(|(index, arg)| (index != 1 || arg != "anodized").then_some(arg));
+
+    let is_invoked_by_cargo = false;
+    let command = if is_invoked_by_cargo {
+        Cli::command().bin_name("cargo anodized")
+    } else {
+        Cli::command()
+    };
+    let matches = command.get_matches_from(filtered_args);
+    let cli = Cli::from_arg_matches(&matches)?;
+
+    Ok(cli)
 }
 
 #[derive(Debug, thiserror::Error)]
 enum Error {
+    #[error(transparent)]
+    Cli(#[from] clap::error::Error),
+
     #[error(transparent)]
     Fmt(#[from] command::fmt::Error),
 
