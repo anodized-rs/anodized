@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- **[cargo-anodized] Cargo plugin invocation** - Subcommands such as `cargo anodized fmt` now
+  work through Cargo, and their usage text shows the `cargo anodized` prefix (#256).
+
 ## 0.8.0 (2026 Oct 29)
 
 ### Breaking Changes
