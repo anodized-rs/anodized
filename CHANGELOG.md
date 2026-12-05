@@ -7,10 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.9.0 (2026 Dec 06)
+
+### Breaking Changes
+
+- **[anodized-core] Restricted input patterns on specified functions** - Bind each input to a
+  plain immutable identifier or use `_` to ignore it. Inputs with a `Spec!` marker require a
+  name, and the `__anodized_` prefix is reserved. Move destructuring and mutable bindings into
+  the function body (#251).
+
+### Changed
+
+- **[anodized-core] Multi-clause checks now short-circuit** - Entry and exit checks each stop
+  at the first false condition, so an earlier clause can guard a later one (#248).
+- **[cargo-anodized] Reorganized subcommands** - Each command now lives in a self-contained
+  module (#245).
+
 ### Fixed
 
 - **[cargo-anodized] Cargo plugin invocation** - Subcommands such as `cargo anodized fmt` now
-  work through Cargo, and their usage text shows the `cargo anodized` prefix (#256).
+  work through Cargo, and their usage text shows the `cargo anodized` prefix (#256, #257).
 
 ## 0.8.0 (2026 Oct 29)
 
