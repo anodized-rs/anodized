@@ -37,22 +37,19 @@ fn run() -> Result<(), Error> {
 
 /// Parse the arguments, handling both direct execution and invocation by Cargo.
 ///
-/// When invoked as `cargo anodized`, Cargo passes in `anodized` as the first argument.
+/// When invoked as `cargo anodized`, Cargo passes in `anodized` as the first argument. In that case
+/// suggest usage as `cargo anodized` instead of the actual executable name.
 fn parse_cargo_plugin_args(args: impl IntoIterator<Item = String>) -> Result<Cli, Error> {
     use clap::{CommandFactory, FromArgMatches};
 
-    let filtered_args = args
-        .into_iter()
-        .enumerate()
-        .filter_map(|(index, arg)| (index != 1 || arg != "anodized").then_some(arg));
+    let mut args = args.into_iter().peekable();
+    let executable = args.next();
+    let mut command = Cli::command();
+    if args.next_if(|arg| arg == "anodized").is_some() {
+        command = command.bin_name("cargo anodized");
+    }
 
-    let is_invoked_by_cargo = false;
-    let command = if is_invoked_by_cargo {
-        Cli::command().bin_name("cargo anodized")
-    } else {
-        Cli::command()
-    };
-    let matches = command.get_matches_from(filtered_args);
+    let matches = command.get_matches_from(executable.into_iter().chain(args));
     let cli = Cli::from_arg_matches(&matches)?;
 
     Ok(cli)
