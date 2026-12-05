@@ -1,13 +1,13 @@
 use proc_macro2::TokenStream;
 use syn::{
-    Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg,
-    ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, TraitItemFn,
-    parse::Result, parse_quote, spanned::Spanned,
+    Attribute, Error, Expr, ExprAssign, ExprForLoop, ExprWhile, FieldValue, Fields, FnArg, Ident,
+    ImplItemFn, ItemEnum, ItemFn, ItemImpl, ItemStruct, ItemTrait, Meta, Pat, TraitItemFn,
+    ext::IdentExt, parse::Result, parse_quote, spanned::Spanned,
 };
 
 use crate::{
-    Capture, Condition, EmptySpec, FnSpec, InputSpecFlags, LoopSpec, LoopVariant, PostCondition,
-    TypeSpec,
+    Capture, Condition, EmptySpec, FnSpec, InputSpec, InputSpecFlags, LoopSpec, LoopVariant,
+    PostCondition, TypeSpec,
     instrument::patterns::{IdentGenerator, tame_pattern},
     qualifiers::FnQualifiers,
     syntax::{
@@ -172,32 +172,13 @@ impl FnSpec {
         Self::from_spec_and_spec_marker_info(raw_spec, input_specs, output_spec_on_exit)
     }
 
-    fn extract_spec_marker_info(
-        signature: &mut syn::Signature,
-    ) -> Result<(Vec<InputSpecFlags>, bool)> {
-        let mut input_specs = Vec::with_capacity(signature.inputs.len());
-
-        let mut id_gen = IdentGenerator::new();
-        for input in &mut signature.inputs {
-            let (ty, pat) = match input {
-                FnArg::Receiver(receiver) => (&mut receiver.ty, parse_quote!(self)),
-                FnArg::Typed(pat_type) => (&mut pat_type.ty, (*pat_type.pat).clone()),
-            };
-
-            let input_spec = match extract_spec_marker(ty)? {
-                None => InputSpecFlags::Neither,
-                Some(spec_marker) => match spec_marker.args.mode {
-                    None => InputSpecFlags::In(pat),
-                    Some((_, FnArgMode::Out(_))) => {
-                        InputSpecFlags::Out(tame_pattern(&mut id_gen, pat)?)
-                    }
-                    Some((_, FnArgMode::InOut(_))) => {
-                        InputSpecFlags::Both(tame_pattern(&mut id_gen, pat)?)
-                    }
-                },
-            };
-            input_specs.push(input_spec);
-        }
+    fn extract_spec_marker_info(signature: &mut syn::Signature) -> Result<(Vec<InputSpec>, bool)> {
+        let input_specs = signature
+            .inputs
+            .iter_mut()
+            .enumerate()
+            .map(|(index, input)| InputSpec::from_input(input, index))
+            .collect::<Result<_>>()?;
 
         let output_spec_on_exit = match &mut signature.output {
             syn::ReturnType::Default => false,
@@ -227,7 +208,7 @@ impl FnSpec {
 
     fn from_spec_and_spec_marker_info(
         raw_spec: SpecFields,
-        input_specs: Vec<InputSpecFlags>,
+        input_specs: Vec<InputSpec>,
         output_spec_on_exit: bool,
     ) -> Result<FnSpec> {
         let span = raw_spec.span();
@@ -346,13 +327,80 @@ impl FnSpec {
 
         Ok(Self {
             qualifiers,
-            input_spec_flags: input_specs,
+            input_specs,
             output_spec_flag: output_spec_on_exit,
             requires,
             maintains,
             captures,
             ensures,
             span,
+        })
+    }
+}
+
+impl InputSpec {
+    fn from_input(input: &mut FnArg, index: usize) -> Result<Self> {
+        let (ident, mutability, ty, span) = match input {
+            FnArg::Receiver(receiver) => (
+                Some(Ident::new("self", receiver.self_token.span())),
+                receiver.mutability.filter(|_| receiver.reference.is_none()),
+                &mut receiver.ty,
+                receiver.self_token.span(),
+            ),
+            FnArg::Typed(input) => {
+                let (ident, mutability) = match &*input.pat {
+                    Pat::Ident(pat) if pat.by_ref.is_none() && pat.subpat.is_none() => {
+                        if pat.ident.unraw().to_string().starts_with("__anodized_") {
+                            return Err(Error::new_spanned(
+                                &pat.ident,
+                                "Input names with the `__anodized_` prefix are reserved for internal use.\n\
+                                 Instead, use a name without this prefix.",
+                            ));
+                        }
+                        (Some(pat.ident.clone()), pat.mutability)
+                    }
+                    Pat::Wild(_) => (None, None),
+                    pat => {
+                        return Err(Error::new_spanned(
+                            pat,
+                            "Input patterns are not supported in `fn` signatures.\n\
+                             Instead, use a plain identifier and introduce the pattern\n\
+                             with a `let` binding in the body.",
+                        ));
+                    }
+                };
+                (ident, mutability, &mut input.ty, input.pat.span())
+            }
+        };
+        if let Some(mutability) = mutability {
+            return Err(Error::new_spanned(
+                mutability,
+                "Mutable bindings are not supported in `fn` signatures.\n\
+                 Instead, remove this `mut` and introduce it with a `let` binding in the body.",
+            ));
+        }
+
+        let flags = match extract_spec_marker(ty)? {
+            None => InputSpecFlags::Neither,
+            Some(spec_marker) => {
+                ident.as_ref().ok_or_else(|| Error::new(
+                    span,
+                    format!(
+                        "Inputs annotated with `Spec!` must be named.\n\
+                         Instead of `_`, use a name such as `_input_{}` to avoid unused-variable warnings.",
+                        index + 1,
+                    ),
+                ))?;
+                match spec_marker.args.mode {
+                    None => InputSpecFlags::In,
+                    Some((_, FnArgMode::Out(_))) => InputSpecFlags::Out,
+                    Some((_, FnArgMode::InOut(_))) => InputSpecFlags::Both,
+                }
+            }
+        };
+        Ok(Self {
+            name: ident.unwrap_or_else(|| Ident::new(&format!("__anodized_input_{index}"), span)),
+            flags,
         })
     }
 }

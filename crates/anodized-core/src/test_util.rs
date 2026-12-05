@@ -58,7 +58,7 @@ pub fn assert_spec_eq(left: &FnSpec, right: &FnSpec) {
     // Destructure to ensure we handle all fields - compilation will fail if fields are added
     let FnSpec {
         qualifiers: left_qualifiers,
-        input_spec_flags: left_input_specs,
+        input_specs: left_input_specs,
         output_spec_flag: left_output_spec_on_exit,
         requires: left_requires,
         maintains: left_maintains,
@@ -69,7 +69,7 @@ pub fn assert_spec_eq(left: &FnSpec, right: &FnSpec) {
 
     let FnSpec {
         qualifiers: right_qualifiers,
-        input_spec_flags: right_input_specs,
+        input_specs: right_input_specs,
         output_spec_flag: right_output_spec_on_exit,
         requires: right_requires,
         maintains: right_maintains,
@@ -86,21 +86,9 @@ pub fn assert_spec_eq(left: &FnSpec, right: &FnSpec) {
         left_output_spec_on_exit, right_output_spec_on_exit,
         "output spec on exit does not match"
     );
-    assert_slice_eq(
-        left_input_specs,
-        right_input_specs,
-        "input specs",
-        |left, right, message| match (left, right) {
-            (crate::InputSpecFlags::Neither, crate::InputSpecFlags::Neither) => {}
-            (crate::InputSpecFlags::In(left), crate::InputSpecFlags::In(right)) => {
-                assert_tokens_eq(left, right);
-            }
-            (crate::InputSpecFlags::Out(left), crate::InputSpecFlags::Out(right))
-            | (crate::InputSpecFlags::Both(left), crate::InputSpecFlags::Both(right)) => {
-                assert_eq!(left, right, "{message} exit patterns do not match");
-            }
-            _ => panic!("{message} flags do not match"),
-        },
+    assert_eq!(
+        left_input_specs, right_input_specs,
+        "input specs do not match"
     );
 
     assert_slice_eq(

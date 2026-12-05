@@ -1,7 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 use proc_macro2::Span;
-use syn::{Error, Expr, Meta, Pat};
+use syn::{Error, Expr, Ident, Meta, Pat};
 
 use crate::{instrument::patterns::TamePat, qualifiers::FnQualifiers};
 
@@ -22,8 +22,8 @@ pub struct EmptySpec;
 pub struct FnSpec {
     /// Qualifiers that constrain the behavior of the computation.
     pub qualifiers: FnQualifiers,
-    /// Whether each input satisfies its type spec on entry/exit.
-    pub input_spec_flags: Vec<InputSpecFlags>,
+    /// Names and type spec enforcement flags of inputs.
+    pub input_specs: Vec<InputSpec>,
     /// Whether the output satisfies its type spec on exit.
     pub output_spec_flag: bool,
     /// Preconditions: conditions that must hold when the function is called.
@@ -38,38 +38,37 @@ pub struct FnSpec {
     span: Span,
 }
 
+/// The name and type spec enforcement flags of an input in a `fn` signature.
+#[derive(Debug, PartialEq, Eq)]
+pub struct InputSpec {
+    /// Either the input's original, or a fresh identifier generated to replace a wildcard pattern.
+    pub name: Ident,
+    /// Whether the input's type spec must hold on entry and/or exit.
+    pub flags: InputSpecFlags,
+}
+
 /// Determines where the type spec of an input in a `fn` signature must hold.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum InputSpecFlags {
     /// The type spec must hold neither on entry nor exit.
     Neither,
     /// The type spec must hold only on entry.
-    In(Pat),
-    /// The type spec must hold only on exit. The exit check needs a tame pattern.
-    Out(TamePat),
-    /// The type spec must hold both on entry and exit. The exit check needs a tame pattern.
-    Both(TamePat),
+    In,
+    /// The type spec must hold only on exit.
+    Out,
+    /// The type spec must hold both on entry and exit.
+    Both,
 }
 
 impl InputSpecFlags {
     /// Whether the type spec must hold on entry.
-    pub fn on_entry(&self) -> Option<&Pat> {
-        match self {
-            InputSpecFlags::Neither => None,
-            InputSpecFlags::In(pat) => Some(pat),
-            InputSpecFlags::Out(_) => None,
-            InputSpecFlags::Both(tame_pat) => Some(tame_pat.get_pat()),
-        }
+    pub fn on_entry(&self) -> bool {
+        matches!(self, Self::In | Self::Both)
     }
 
-    /// Whether the type spec must hold on exit. The pattern must be tame for runtime checks.
-    pub fn on_exit(&self) -> Option<&TamePat> {
-        match self {
-            InputSpecFlags::Neither => None,
-            InputSpecFlags::In(_) => None,
-            InputSpecFlags::Out(tame_pat) => Some(tame_pat),
-            InputSpecFlags::Both(tame_pat) => Some(tame_pat),
-        }
+    /// Whether the type spec must hold on exit.
+    pub fn on_exit(&self) -> bool {
+        matches!(self, Self::Out | Self::Both)
     }
 }
 
@@ -82,10 +81,10 @@ impl FnSpec {
             && self.ensures.is_empty()
             && self.captures.is_empty()
             && !self.output_spec_flag
-            && !self
-                .input_spec_flags
+            && self
+                .input_specs
                 .iter()
-                .any(|input_spec| input_spec.on_entry().is_some() || input_spec.on_exit().is_some())
+                .all(|input| input.flags == InputSpecFlags::Neither)
     }
 
     /// Construct an error from the whole spec.

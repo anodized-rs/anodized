@@ -59,3 +59,32 @@ fn get_element_panics_on_out_of_bounds() {
     // This will violate the precondition.
     buffer.get_element(5);
 }
+
+// Print-only mode must skip dependent conditions without relying on failure handling
+// to panic before they can be evaluated.
+#[cfg(all(anodized_print, not(anodized_panic)))]
+#[test]
+fn dependent_conditions_short_circuit() {
+    #[spec(requires: [i < v.len(), v[i] == 42])]
+    fn requires_indexed_value(v: &[u8], i: usize) {}
+
+    #[spec(ensures: [i < v.len(), v[i] == 42])]
+    fn ensures_indexed_value(v: &[u8], i: usize) {}
+
+    #[spec(ensures: |v| [!v.is_empty(), v[0] == 42])]
+    fn owned_output(v: Vec<u8>) -> Vec<u8> {
+        v
+    }
+
+    #[spec(ensures: |ref v| [!v.is_empty(), v[0] == 42])]
+    fn borrowed_output(v: Vec<u8>) -> Vec<u8> {
+        v
+    }
+
+    for v in [vec![], vec![42]] {
+        requires_indexed_value(&v, 0);
+        ensures_indexed_value(&v, 0);
+        owned_output(v.clone());
+        borrowed_output(v);
+    }
+}

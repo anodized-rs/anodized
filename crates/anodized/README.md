@@ -41,6 +41,9 @@ anodized = "0.8.0"
 
 Use the `#[spec]` attribute to attach preconditions and postconditions to functions, invariants to loops, and refinements to types. Each _condition_ is a standard Rust expression that evaluates to `bool`.
 
+Conditions are combined with short-circuiting `&&` in the given order, so later conditions can
+depend on earlier ones being true. Entry and exit checks form separate chains.
+
 ```rust,no_run
 use anodized::spec;
 
@@ -91,13 +94,12 @@ A spec violation reports the condition, then panics:
 
 ```text
 precondition failed: part <= whole
-precondition failed: whole > 0.0
 thread 'main' panicked at src/main.rs:3:1:
 precondition failed
 ```
 
-Conditions are checked independently rather than short-circuiting, so every violated one is
-reported before the panic.
+Checks short-circuit within each entry or exit phase. Here, `part <= whole` fails, so
+`whole > 0.0` is skipped and only the first failure is reported before the panic.
 
 For more details and other approaches, see [The Anodized Reference](https://github.com/anodized-rs/anodized/blob/main/crates/anodized/REFERENCE.md).
 

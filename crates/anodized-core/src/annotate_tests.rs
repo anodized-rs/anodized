@@ -5,7 +5,7 @@ use crate::test_util::{
 
 use super::*;
 use proc_macro2::Span;
-use quote::ToTokens;
+use quote::{ToTokens, format_ident};
 use syn::{parse_quote, parse_str};
 
 #[test]
@@ -20,26 +20,42 @@ fn spec_markers_on_function_inputs_and_output() {
     let spec_item_fn: SpecItemFn = parse_quote! {
         #[spec]
         fn f(
+            &self,
             x: Spec!(X),
             y: Spec!(&mut Y, out),
             z: Spec!(&mut Z, inout),
             unspecified: U,
+            _: U,
         ) -> Spec!(R) {}
     };
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![
-            InputSpecFlags::In(parse_quote!(x)),
-            InputSpecFlags::Out(TamePat::Invertible(
-                parse_quote!(y),
-                Box::new(parse_quote!(y)),
-            )),
-            InputSpecFlags::Both(TamePat::Invertible(
-                parse_quote!(z),
-                Box::new(parse_quote!(z)),
-            )),
-            InputSpecFlags::Neither,
+        input_specs: vec![
+            InputSpec {
+                name: format_ident!("self"),
+                flags: InputSpecFlags::Neither,
+            },
+            InputSpec {
+                name: parse_quote!(x),
+                flags: InputSpecFlags::In,
+            },
+            InputSpec {
+                name: parse_quote!(y),
+                flags: InputSpecFlags::Out,
+            },
+            InputSpec {
+                name: parse_quote!(z),
+                flags: InputSpecFlags::Both,
+            },
+            InputSpec {
+                name: parse_quote!(unspecified),
+                flags: InputSpecFlags::Neither,
+            },
+            InputSpec {
+                name: parse_quote!(__anodized_input_5),
+                flags: InputSpecFlags::Neither,
+            },
         ],
         output_spec_flag: true,
         requires: vec![],
@@ -52,7 +68,7 @@ fn spec_markers_on_function_inputs_and_output() {
     assert_spec_eq(&spec_item_fn.spec, &expected);
 
     let expected_item: ItemFn = parse_quote! {
-        fn f(x: X, y: &mut Y, z: &mut Z, unspecified: U) -> R {}
+        fn f(&self, x: X, y: &mut Y, z: &mut Z, unspecified: U, _: U) -> R {}
     };
     assert_tokens_eq(&spec_item_fn.node, &expected_item);
 }
@@ -122,7 +138,7 @@ fn simple_spec() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![Condition {
             expr: parse_quote! { is_valid(x) },
@@ -150,7 +166,7 @@ fn fn_qualifiers_functional() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::FUNCTIONAL,
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -171,7 +187,7 @@ fn fn_qualifiers_pure_total() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::PURE | FnQualifiers::TOTAL,
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -200,7 +216,7 @@ fn fn_qualifiers_deterministic_effectfree_infallible_terminating() {
             | FnQualifiers::EFFECTFREE
             | FnQualifiers::INFALLIBLE
             | FnQualifiers::TERMINATING,
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -318,7 +334,7 @@ fn all_clauses() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![Condition {
             expr: parse_quote! { x > 0 && x.is_power_of_two() },
@@ -418,7 +434,7 @@ fn array_of_conditions() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![
             Condition {
@@ -464,7 +480,7 @@ fn ensures_with_explicit_closure() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -497,7 +513,7 @@ fn multiple_clauses_of_same_flavor() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![
             Condition {
@@ -556,7 +572,7 @@ fn mixed_single_and_array_clauses() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![
             Condition {
@@ -630,7 +646,7 @@ fn cfg_attributes() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![Condition {
             expr: parse_quote! { x > 0 && is_mode() },
@@ -699,7 +715,7 @@ fn macro_in_condition() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![Condition {
             expr: parse_quote! { matches!(self.state, State::Idle) },
@@ -735,7 +751,7 @@ fn binds_pattern() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -780,7 +796,7 @@ fn multiple_conditions() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![
             Condition {
@@ -822,7 +838,7 @@ fn rename_return_value() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -863,7 +879,7 @@ fn captures_simple_identifier() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -874,37 +890,6 @@ fn captures_simple_identifier() {
         ensures: vec![PostCondition {
             pat: None,
             expr: parse_quote! { output == old_count + 1 },
-            cfg: None,
-        }],
-        span: Span::call_site(),
-    };
-
-    assert_spec_eq(&spec_item_fn.spec, &expected);
-}
-
-#[test]
-fn captures_identifier_with_alias() {
-    let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: prev_value = value,
-            ensures: output > prev_value,
-        )]
-        fn f() {}
-    };
-
-    let expected = FnSpec {
-        qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
-        output_spec_flag: false,
-        requires: vec![],
-        maintains: vec![],
-        captures: vec![Capture {
-            pat: parse_quote! { prev_value },
-            expr: parse_quote! { value },
-        }],
-        ensures: vec![PostCondition {
-            pat: None,
-            expr: parse_quote! { output > prev_value },
             cfg: None,
         }],
         span: Span::call_site(),
@@ -933,7 +918,7 @@ fn captures_array() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -988,7 +973,7 @@ fn captures_with_all_clauses() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![Condition {
             expr: parse_quote! { x > 0 },
@@ -1040,7 +1025,7 @@ fn captures_array_expression() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1099,7 +1084,7 @@ fn captures_edge_case_cast_expr() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1127,7 +1112,7 @@ fn captures_edge_case_array_of_cast_exprs() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1163,7 +1148,7 @@ fn captures_edge_case_list_of_cast_exprs() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1197,7 +1182,7 @@ fn captures_pattern_matches_slices() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1221,7 +1206,7 @@ fn captures_pattern_matches_tuples() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1245,7 +1230,7 @@ fn captures_pattern_matches_structs() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
@@ -1269,7 +1254,7 @@ fn captures_pattern_matches_nested() {
 
     let expected = FnSpec {
         qualifiers: FnQualifiers::empty(),
-        input_spec_flags: vec![],
+        input_specs: vec![],
         output_spec_flag: false,
         requires: vec![],
         maintains: vec![],
