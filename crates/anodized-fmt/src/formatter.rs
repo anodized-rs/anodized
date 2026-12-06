@@ -121,17 +121,12 @@ impl<'a> Formatter<'a> {
             return "[]".to_string();
         }
 
-        if elems.len() == 1 {
-            return elems[0].clone();
-        }
-
         let mut result = String::from("[\n");
         let elem_indent = " ".repeat(self.base_indent + self.settings.tab_spaces);
 
         let add_trailing_comma = match self.settings.trailing_comma {
-            TrailingComma::Always => true,
+            TrailingComma::Always | TrailingComma::Vertical => true,
             TrailingComma::Never => false,
-            TrailingComma::Vertical => elems.len() > 1,
         };
 
         for (i, elem) in elems.iter().enumerate() {

@@ -1,4 +1,4 @@
-use anodized_fmt::{Config, format_file};
+use anodized_fmt::{Config, config::TrailingComma, format_file};
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -87,6 +87,25 @@ fn test_format_array_comments() {
     let formatted = format_file(input, &config).expect("Failed to format");
 
     assert_eq!(formatted, expected);
+}
+
+#[test]
+fn preserve_single_item_array() {
+    let input = "#[spec(requires: [\n// positive\nx > 0])]\nfn f(x: i32) {}";
+    for (trailing_comma, comma) in [
+        (TrailingComma::Always, ","),
+        (TrailingComma::Vertical, ","),
+        (TrailingComma::Never, ""),
+    ] {
+        let config = Config {
+            trailing_comma,
+            ..Config::default()
+        };
+        let expected = format!(
+            "#[spec(\n    requires: [\n        // positive\n        x > 0{comma}\n    ],\n)]\nfn f(x: i32) {{}}"
+        );
+        assert_eq!(format_file(input, &config).unwrap(), expected);
+    }
 }
 
 #[test]
