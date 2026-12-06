@@ -23,7 +23,7 @@ fn resolve_rustfmt_settings_per_file() {
         (nested.join("inner file.rs"), 72, 8),
     ];
     for (path, _, _) in &files {
-        fs::write(path, "#[spec(requires:true)]\nfn f() {}\n").unwrap();
+        fs::write(path, "#[spec(pure,requires:true)]\nfn f() {}\n").unwrap();
     }
 
     let cli = env!("CARGO_BIN_EXE_anodized-fmt");
@@ -53,7 +53,7 @@ fn resolve_rustfmt_settings_per_file() {
         let spaces = " ".repeat(indent);
         assert_eq!(
             fs::read_to_string(path).unwrap(),
-            format!("#[spec(\n{spaces}requires: true,\n)]\nfn f() {{}}\n")
+            format!("#[spec(\n{spaces}pure,\n{spaces}requires: true,\n)]\nfn f() {{}}\n")
         );
     }
     assert!(check.status().unwrap().success());
