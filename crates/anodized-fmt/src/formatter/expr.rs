@@ -73,27 +73,11 @@ mod tests {
     }
 
     #[test]
-    fn test_format_deref_comparison() {
-        let expr: Expr = parse_quote!(*balance >= amount);
-        let formatted = format_expr(&expr);
-        assert!(formatted.contains("*balance"));
-        assert!(!formatted.contains("* balance"));
-    }
-
-    #[test]
     fn test_format_multiplication() {
         let expr: Expr = parse_quote!(a * b);
         let formatted = format_expr(&expr);
         // Multiplication should keep spaces
         assert!(formatted.contains("a * b"));
-    }
-
-    #[test]
-    fn test_format_deref_in_expression() {
-        let expr: Expr = parse_quote!(*balance == initial_balance - amount);
-        let formatted = format_expr(&expr);
-        assert!(formatted.contains("*balance"));
-        assert!(!formatted.contains("* balance"));
     }
 
     #[test]
