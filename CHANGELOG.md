@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- **[anodized-fmt] Indentation of multi-line field values** - Continuation lines of a
+  multi-line field value, such as the array or `match` inside an `ensures` closure, are now
+  indented to line up under the field instead of relative to column 0 (#259).
+
 ## 0.9.0 (2026 Dec 06)
 
 ### Breaking Changes

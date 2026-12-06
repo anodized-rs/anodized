@@ -135,4 +135,48 @@ mod tests {
 
         assert_eq!(formatted.as_deref(), Some(""));
     }
+
+    #[test]
+    fn test_format_multiline_closure_value_indentation() {
+        // `prettyplease` breaks a long closure value across lines, indenting its
+        // continuation lines from column 0. The lines must be shifted to line up
+        // under the spec field instead, using the configured `tab_spaces`.
+        let spec_fields: SpecFields = parse_str(
+            "ensures: |r| [value(r) % specs::p() == specs::limbs(&input_limbs, 51) % specs::p(), limbs_lt(r, 52)]",
+        )
+        .unwrap();
+        let config = Config::default();
+        let comments = HashMap::new();
+
+        let formatted = format_spec_payload(&spec_fields, &config, "", comments);
+
+        assert_eq!(
+            formatted.as_deref(),
+            Some(
+                "\n    ensures: |r| [\n        value(r) % specs::p() == specs::limbs(&input_limbs, 51) % specs::p(),\n        limbs_lt(r, 52),\n    ],\n"
+            )
+        );
+    }
+
+    #[test]
+    fn test_format_multiline_closure_value_honors_tab_spaces() {
+        let spec_fields: SpecFields = parse_str(
+            "ensures: |r| [value(r) % specs::p() == specs::limbs(&input_limbs, 51) % specs::p(), limbs_lt(r, 52)]",
+        )
+        .unwrap();
+        let config = Config {
+            tab_spaces: 2,
+            ..Config::default()
+        };
+        let comments = HashMap::new();
+
+        let formatted = format_spec_payload(&spec_fields, &config, "", comments);
+
+        assert_eq!(
+            formatted.as_deref(),
+            Some(
+                "\n  ensures: |r| [\n    value(r) % specs::p() == specs::limbs(&input_limbs, 51) % specs::p(),\n    limbs_lt(r, 52),\n  ],\n"
+            )
+        );
+    }
 }

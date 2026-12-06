@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use quote::ToTokens;
+use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, tokenize};
 use syn::spanned::Spanned;
 use syn::{ExprArray, FieldValue, Meta};
 
@@ -78,7 +79,7 @@ impl<'a> Formatter<'a> {
             let value_str = if let syn::Expr::Array(array) = &field.expr {
                 self.format_array(array)
             } else {
-                format_expr(&field.expr)
+                self.reindent_expr_lines(format_expr(&field.expr))
             };
             self.write(&format!(
                 "{}: {},",
@@ -86,6 +87,44 @@ impl<'a> Formatter<'a> {
                 value_str
             ));
         }
+    }
+
+    /// Re-indent the continuation lines of a multi-line expression value.
+    ///
+    /// `prettyplease` formats the expression as a standalone top-level item, so
+    /// its continuation lines are indented from column 0. Shift them so that
+    /// they line up with the spec field instead, mapping each `prettyplease`
+    /// indentation level to `tab_spaces` at the field's indentation.
+    ///
+    /// Continuation lines that begin inside a multi-line string literal are
+    /// literal content; shifting them would corrupt the value, so those lines
+    /// are kept exactly as `prettyplease` printed them.
+    fn reindent_expr_lines(&self, value: String) -> String {
+        let literal_lines = literal_content_lines(&value);
+        let mut lines = value.split('\n');
+        let Some(first_line) = lines.next() else {
+            return String::new();
+        };
+        let mut result = String::from(first_line);
+        for (index, line) in lines.enumerate() {
+            result.push('\n');
+            if literal_lines[index] {
+                // The line begins inside a string literal: keep it verbatim.
+                result.push_str(line);
+                continue;
+            }
+            let indent = line.len() - line.trim_start().len();
+            if indent == line.len() {
+                // Keep blank lines blank instead of indenting whitespace.
+                continue;
+            }
+            // `prettyplease` indents continuation lines in 4-space steps.
+            let (levels, extra) = (indent / 4, indent % 4);
+            let new_indent = self.field_indent.len() + levels * self.settings.tab_spaces + extra;
+            result.push_str(&" ".repeat(new_indent));
+            result.push_str(line.trim_start());
+        }
+        result
     }
 
     /// Format each array element with the standalone comments that precede it.
@@ -130,6 +169,36 @@ impl<'a> Formatter<'a> {
         let tokens = quote::quote!(#meta);
         format!("#[cfg({})]", tokens)
     }
+}
+
+/// Mark the lines of `value` that begin inside a token spanning multiple
+/// lines: a multi-line string literal. Re-indenting such a line would change
+/// the literal's content, so callers must keep those lines unchanged.
+fn literal_content_lines(value: &str) -> Vec<bool> {
+    let mut in_literal = vec![false; value.split('\n').count()];
+    let mut line = 0;
+    let mut offset = 0;
+    for token in tokenize(value, FrontmatterAllowed::No) {
+        let len = token.len as usize;
+        let text = &value[offset..offset + len];
+        offset += len;
+        let spans_lines = matches!(
+            token.kind,
+            TokenKind::Literal { .. } | TokenKind::BlockComment { .. }
+        );
+        // A newline inside a token continues it on the next line, unless the
+        // newline is the token's last byte: the next line then starts with a
+        // new token instead of the token's content. When a newline is
+        // processed, `line` is the number of newlines already seen, which is
+        // the index of the line that follows this one in the result.
+        for (index, _) in text.match_indices('\n') {
+            if spans_lines && index + 1 < text.len() {
+                in_literal[line] = true;
+            }
+            line += 1;
+        }
+    }
+    in_literal
 }
 
 fn write_comment_line(output: &mut String, text: &str) {
