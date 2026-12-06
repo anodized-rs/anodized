@@ -1,16 +1,11 @@
 use std::collections::HashMap;
 
-use anodized_core::syntax::{Keyword, SpecFields};
-use syn::FieldValue;
+use anodized_core::syntax::SpecFields;
 use syn::spanned::Spanned;
 
 use crate::{collect::ParentIndent, config::Config};
 
 use super::Formatter;
-
-fn field_end_line(field: &FieldValue) -> usize {
-    field.expr.span().end().line.saturating_sub(1)
-}
 
 /// Format a complete #[spec(...)] attribute with comment preservation.
 ///
@@ -51,70 +46,19 @@ impl Formatter<'_> {
         let field_indent = base_indent + self.settings.tab_spaces;
         self.set_indent(field_indent);
 
-        // Collect fields with their original line numbers for comment association
-        let fields_with_lines: Vec<(&FieldValue, usize)> = spec_fields
-            .fields
-            .iter()
-            .map(|field| {
-                let line = field.member.span().start().line.saturating_sub(1);
-                (field, line)
-            })
-            .collect();
-
-        // Associate comments with their corresponding fields before sorting.
-        type FieldWithComments<'a> = (&'a FieldValue, usize, Vec<(usize, Option<String>)>);
-        let fields_with_comments: Vec<FieldWithComments> = if self.settings.reorder_spec_items {
-            fields_with_lines
-                .iter()
-                .enumerate()
-                .map(|(idx, (field, line))| {
-                    let start_line = if idx == 0 {
-                        0
-                    } else {
-                        field_end_line(fields_with_lines[idx - 1].0) + 1
-                    };
-                    let end_line = *line;
-
-                    let mut comments = Vec::new();
-                    for l in start_line..end_line {
-                        if let Some(comment) = self.whitespace_and_comments.get(&l) {
-                            comments.push((l, comment.clone()));
-                        }
-                    }
-
-                    (*field, *line, comments)
-                })
-                .collect()
-        } else {
-            // No reordering, so no need to pre-collect comments
-            fields_with_lines
-                .into_iter()
-                .map(|(field, line)| (field, line, Vec::new()))
-                .collect()
-        };
-
-        // Sort if reordering is enabled (comments are now bundled with fields).
-        let mut final_fields = fields_with_comments;
-        if self.settings.reorder_spec_items {
-            final_fields.sort_by_key(|(field, _line, _comments)| Keyword::from(&field.member));
-        }
-
-        // Format each field with its associated comments.
-        for (field, original_line, comments) in final_fields {
-            if self.settings.reorder_spec_items {
-                // Write the pre-collected comments for this field.
-                for (_line, comment_opt) in comments {
-                    if let Some(comment) = comment_opt {
-                        self.write_indent();
-                        self.write("// ");
-                        self.write(&comment);
-                        self.newline();
-                    }
+        let mut next_comment_line = 0;
+        for field in &spec_fields.fields {
+            let field_line = field.member.span().start().line.saturating_sub(1);
+            for line in next_comment_line..field_line {
+                if let Some(Some(comment)) = self.whitespace_and_comments.remove(&line) {
+                    self.write_indent();
+                    self.write("// ");
+                    self.write(&comment);
+                    self.newline();
                 }
-            } else {
-                // Flush comments in the original order
-                self.flush_comments(original_line, false);
             }
+            // Span lines are one-based, so this is the next zero-based line.
+            next_comment_line = field.expr.span().end().line;
 
             self.write_indent();
             self.format_spec_field(field);

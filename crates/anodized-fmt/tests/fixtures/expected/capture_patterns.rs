@@ -48,11 +48,11 @@ fn process_with_binding(data: Option<(i32, i32)>) -> bool {
 
 // Test: Complex capture with multiple patterns
 #[spec(
-    requires: active,
     captures: [
         [first, second, third] = values,
         State { active, count } = state.clone(),
     ],
+    requires: active,
     ensures: first + second + third == count,
 )]
 fn complex_capture_multiple(values: [i32; 3], state: &State) -> bool {

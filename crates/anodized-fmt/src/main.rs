@@ -1,7 +1,7 @@
 use anodized_fmt::{Config, Result, check_file, format_file};
-use clap::Parser;
+use clap::{CommandFactory, Parser, error::ErrorKind};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
 #[derive(Parser)]
@@ -20,11 +20,7 @@ struct Cli {
     #[arg(short, long)]
     check: bool,
 
-    /// Path to configuration file
-    #[arg(long, value_name = "FILE")]
-    config: Option<PathBuf>,
-
-    /// Print default configuration
+    /// Print default settings or current settings for a path (default: current directory)
     #[arg(long, value_name = "OPTION")]
     print_config: Option<PrintConfig>,
 
@@ -43,7 +39,14 @@ enum PrintConfig {
     Current,
 }
 
-fn main() -> Result<()> {
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("Error: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
     let cli = Cli::parse();
 
     // Handle print-config
@@ -54,39 +57,22 @@ fn main() -> Result<()> {
                 return Ok(());
             }
             PrintConfig::Current => {
-                let config = if let Some(config_path) = &cli.config {
-                    Config::from_file(config_path)?
-                } else {
-                    Config::load()?
+                let path = match cli.paths.as_slice() {
+                    [] => Path::new("."),
+                    [path] => path,
+                    _ => Cli::command()
+                        .error(
+                            ErrorKind::ArgumentConflict,
+                            "--print-config current accepts one path",
+                        )
+                        .exit(),
                 };
+                let config = Config::for_file(path)?;
                 println!("{}", toml::to_string_pretty(&config)?);
                 return Ok(());
             }
         }
     }
-
-    // Load configuration
-    let config = if let Some(config_path) = &cli.config {
-        if cli.verbose {
-            eprintln!("Loading config from: {}", config_path.display());
-        }
-        Config::from_file(config_path)?
-    } else {
-        match Config::load() {
-            Ok(config) => {
-                if cli.verbose {
-                    eprintln!("Using loaded configuration");
-                }
-                config
-            }
-            Err(_) => {
-                if cli.verbose {
-                    eprintln!("Using default configuration");
-                }
-                Config::default()
-            }
-        }
-    };
 
     // Determine paths to process
     let paths = if cli.paths.is_empty() {
@@ -121,7 +107,7 @@ fn main() -> Result<()> {
     }
 
     // Process files
-    let mut files_formatted = 0;
+    let mut files_changed = 0;
     let mut files_checked = 0;
     let mut errors = Vec::new();
 
@@ -130,8 +116,9 @@ fn main() -> Result<()> {
             eprintln!("Processing: {}", file_path.display());
         }
 
-        match process_file(file_path, &config, cli.check) {
+        match process_file(file_path, cli.check) {
             Ok(changed) => {
+                files_changed += usize::from(changed);
                 if cli.check {
                     files_checked += 1;
                     if changed {
@@ -142,7 +129,6 @@ fn main() -> Result<()> {
                         println!("{}: formatted correctly", file_path.display());
                     }
                 } else if changed {
-                    files_formatted += 1;
                     if !cli.quiet {
                         println!("{}: formatted", file_path.display());
                     }
@@ -156,21 +142,6 @@ fn main() -> Result<()> {
         }
     }
 
-    // Report results
-    if !cli.quiet {
-        if cli.check {
-            let unformatted = files_checked - files_formatted;
-            if unformatted > 0 {
-                eprintln!("\n{} file(s) not formatted correctly", unformatted);
-                std::process::exit(1);
-            } else {
-                eprintln!("\nAll {} file(s) formatted correctly", files_checked);
-            }
-        } else {
-            eprintln!("\nFormatted {} file(s)", files_formatted);
-        }
-    }
-
     // Report errors
     if !errors.is_empty() {
         eprintln!("\nErrors encountered:");
@@ -180,19 +151,35 @@ fn main() -> Result<()> {
         std::process::exit(1);
     }
 
+    if cli.check && files_changed > 0 {
+        if !cli.quiet {
+            eprintln!("\n{files_changed} file(s) not formatted correctly");
+        }
+        std::process::exit(1);
+    }
+
+    if !cli.quiet {
+        if cli.check {
+            eprintln!("\nAll {files_checked} file(s) formatted correctly");
+        } else {
+            eprintln!("\nFormatted {files_changed} file(s)");
+        }
+    }
+
     Ok(())
 }
 
 /// Process a single file
 /// Returns Ok(true) if the file was changed, Ok(false) if no changes were needed
-fn process_file(path: &PathBuf, config: &Config, check_only: bool) -> Result<bool> {
+fn process_file(path: &Path, check_only: bool) -> Result<bool> {
     let source = fs::read_to_string(path)?;
+    let config = Config::for_file(path)?;
 
     if check_only {
-        let is_formatted = check_file(&source, config)?;
+        let is_formatted = check_file(&source, &config)?;
         Ok(!is_formatted)
     } else {
-        let formatted = format_file(&source, config)?;
+        let formatted = format_file(&source, &config)?;
         let changed = formatted != source;
 
         if changed {

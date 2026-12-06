@@ -44,11 +44,3 @@ fn job_start_success() {
     let mut job = Job { state: State::Idle };
     job.start();
 }
-
-#[test]
-fn async_function_compiles() {
-    let future = async_half(5.0);
-
-    fn is_future<T: core::future::Future>(_: &T) {}
-    is_future(&future);
-}
