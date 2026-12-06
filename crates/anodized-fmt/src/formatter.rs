@@ -4,7 +4,7 @@ use quote::ToTokens;
 use syn::spanned::Spanned;
 use syn::{FieldValue, Meta};
 
-use crate::config::{Config, TrailingComma};
+use crate::config::Config;
 
 mod expr;
 mod spec;
@@ -19,26 +19,19 @@ pub struct Formatter<'a> {
     output: String,
     /// Configuration settings
     settings: &'a Config,
-    /// Map of line numbers to comments/empty lines
-    whitespace_and_comments: HashMap<usize, Option<String>>,
-    /// Current line offset (tracks position in source for comment flushing)
-    line_offset: Option<usize>,
+    /// Standalone comments keyed by source line
+    comments: HashMap<usize, String>,
     /// Current indentation level (in spaces)
     base_indent: usize,
 }
 
 impl<'a> Formatter<'a> {
     /// Create a formatter with comment map and base indentation (for comment-preserving formatting).
-    pub fn new(
-        settings: &'a Config,
-        base_indent: usize,
-        whitespace_and_comments: HashMap<usize, Option<String>>,
-    ) -> Self {
+    pub fn new(settings: &'a Config, base_indent: usize, comments: HashMap<usize, String>) -> Self {
         Self {
             output: String::new(),
             settings,
-            whitespace_and_comments,
-            line_offset: None,
+            comments,
             base_indent,
         }
     }
@@ -61,51 +54,6 @@ impl<'a> Formatter<'a> {
     /// Write indentation spaces.
     pub fn write_indent(&mut self) {
         self.output.push_str(&" ".repeat(self.base_indent));
-    }
-
-    /// Flush any comments that appear before the given line number.
-    ///
-    /// This removes comments from the map and writes them to the output,
-    /// preserving their position relative to the formatted code.
-    pub fn flush_comments(&mut self, line_index: usize, skip_trailing_whitespace: bool) {
-        let last = self.line_offset.unwrap_or(0);
-
-        // Collect all comments/empty lines from last position to current line
-        let comments_or_empty_lines: Vec<_> = (last..=line_index)
-            .filter_map(|l| self.whitespace_and_comments.remove(&l))
-            .collect();
-
-        // Calculate how many to take (optionally skip trailing whitespace)
-        let take_n = if skip_trailing_whitespace {
-            comments_or_empty_lines
-                .iter()
-                .rev()
-                .position(Option::is_some)
-                .map(|i| comments_or_empty_lines.len() - i)
-                .unwrap_or(comments_or_empty_lines.len())
-        } else {
-            comments_or_empty_lines.len()
-        };
-
-        let mut prev_is_empty_line = false;
-
-        for comment_or_empty in comments_or_empty_lines.into_iter().take(take_n) {
-            if let Some(comment) = comment_or_empty {
-                self.write_indent();
-                self.write("// ");
-                self.write(&comment);
-                self.newline();
-                prev_is_empty_line = false;
-            } else if self.line_offset.is_some() {
-                // Don't print multiple consecutive empty lines
-                if !prev_is_empty_line {
-                    self.newline();
-                }
-                prev_is_empty_line = true;
-            }
-        }
-
-        self.line_offset = Some(line_index);
     }
 
     /// Get the formatted output.
@@ -155,7 +103,7 @@ impl<'a> Formatter<'a> {
 
     /// Format an array expression with proper indentation.
     ///
-    /// When `elem_lines` is provided, comments from `self.whitespace_and_comments`
+    /// When `elem_lines` is provided, comments from `self.comments`
     /// are flushed before each element at the appropriate line positions.
     /// `bracket_line` is the 0-indexed line of the opening `[`, used to determine
     /// the comment range for the first element.
@@ -169,18 +117,8 @@ impl<'a> Formatter<'a> {
             return "[]".to_string();
         }
 
-        if elems.len() == 1 {
-            return elems[0].clone();
-        }
-
         let mut result = String::from("[\n");
         let elem_indent = " ".repeat(self.base_indent + self.settings.tab_spaces);
-
-        let add_trailing_comma = match self.settings.trailing_comma {
-            TrailingComma::Always => true,
-            TrailingComma::Never => false,
-            TrailingComma::Vertical => elems.len() > 1,
-        };
 
         for (i, elem) in elems.iter().enumerate() {
             if let Some(lines) = elem_lines {
@@ -192,30 +130,16 @@ impl<'a> Formatter<'a> {
                 };
 
                 for line_idx in start_line..target_line {
-                    if let Some(comment_opt) = self.whitespace_and_comments.remove(&line_idx)
-                        && let Some(comment) = comment_opt
-                    {
+                    if let Some(comment) = self.comments.remove(&line_idx) {
                         result.push_str(&elem_indent);
-                        result.push_str("// ");
-                        result.push_str(&comment);
-                        result.push('\n');
+                        write_comment_line(&mut result, &comment);
                     }
                 }
             }
 
             result.push_str(&elem_indent);
             result.push_str(elem);
-
-            if i < elems.len() - 1 || add_trailing_comma {
-                result.push(',');
-            }
-            result.push('\n');
-        }
-
-        if let Some(lines) = elem_lines
-            && let Some(&last) = lines.last()
-        {
-            self.line_offset = Some(last);
+            result.push_str(",\n");
         }
 
         result.push_str(&" ".repeat(self.base_indent));
@@ -234,4 +158,13 @@ impl<'a> Formatter<'a> {
         let tokens = quote::quote!(#meta);
         format!("#[cfg({})]", tokens)
     }
+}
+
+fn write_comment_line(output: &mut String, text: &str) {
+    output.push_str("//");
+    if !text.is_empty() {
+        output.push(' ');
+        output.push_str(text);
+    }
+    output.push('\n');
 }
