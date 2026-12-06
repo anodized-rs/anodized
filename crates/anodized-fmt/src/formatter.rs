@@ -11,7 +11,7 @@ mod spec;
 
 use expr::format_expr;
 
-pub use spec::format_spec_attribute;
+pub use spec::format_spec_payload;
 
 /// The main formatter struct that tracks state during formatting.
 pub struct Formatter<'a> {

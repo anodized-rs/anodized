@@ -249,3 +249,71 @@ fn h(x: u8) {}
 fn i(x: u8) {}\n";
     assert_eq!(format_file(input, &Config::default()).unwrap(), input);
 }
+
+#[test]
+fn discovers_specs_on_items_methods_and_loops() {
+    let source = r#"#[spec(maintains:true)] struct S;
+#[spec(maintains:true)] enum E {}
+#[spec] trait T { #[spec(maintains:true)] fn f(); }
+impl T for S { #[spec(maintains:true)] fn f() {} }
+unsafe extern "C" { #[spec(maintains:true)] fn external(); }
+#[spec(maintains:true)] fn f() {
+    #[spec(maintains:true)] loop { break; }
+    if !{ #[spec(maintains:true)] fn inner() {} false } {}
+}
+"#;
+    assert_eq!(
+        format_file(source, &Config::default()).unwrap(),
+        source.replace("maintains:true", "maintains: true")
+    );
+}
+
+#[test]
+fn formats_specs_in_macros_and_skips_lookalikes() {
+    let source = r##"#!/usr/bin/env script #[spec(pure ,total)]
+#![other(#[spec(requires:true)])]
+// #[spec(pure ,total)]
+/* /* nested */ #[spec(pure ,total)] */
+const S: &str = "#[spec(pure ,total)]";
+const B: &[u8] = br#"#[spec(pure ,total)]"#;
+macro_rules! m { () => { #[spec(requires:true)] fn generated() {} }; }
+macro newer() { #[spec(requires:true)] fn generated() {} }
+mod demo {
+    m! { nested!([#[spec(requires:true)]]) }
+    path::m!(#[spec(requires:true)]);
+    m![#[spec(requires:true)]];
+}
+#[other(#[spec(requires:true)])]
+#[other::spec(pure ,total)]
+#[spec]
+#[spec(malformed: )]
+#[spec(requires:true)]
+fn f() {}
+"##;
+    assert_eq!(
+        format_file(source, &Config::default()).unwrap(),
+        source.replace("requires:true", "requires: true")
+    );
+}
+
+#[test]
+fn replaces_only_payload_bytes_and_preserves_indentation() {
+    let input = "\u{feff}// 日本語\r\n\t# /*a*/ [ spec /*b*/ (requires:call([(\"字)]\", {1})]),pure) /*c*/ ]\r\n\tfn f() {}\r\n";
+    let expected = input.replace(
+        "requires:call([(\"字)]\", {1})]),pure",
+        "\n        requires: call([(\"字)]\", { 1 })]),\n        pure,\n    ",
+    );
+    let formatted = format_file(input, &Config::default()).unwrap();
+    assert_eq!(formatted, expected);
+    assert_eq!(
+        format_file(&formatted, &Config::default()).unwrap(),
+        formatted
+    );
+}
+
+#[test]
+fn rejects_mismatched_or_unclosed_delimiters() {
+    for source in ["#[spec(requires: [x))] fn f() {}", "m!{", "fn f() {}]"] {
+        assert!(format_file(source, &Config::default()).is_err(), "{source}");
+    }
+}
