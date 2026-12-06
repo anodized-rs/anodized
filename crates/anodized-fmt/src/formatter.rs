@@ -91,7 +91,7 @@ impl<'a> Formatter<'a> {
                     .saturating_sub(1);
                 self.format_array(&elem_strs, Some(&elem_lines), Some(bracket_line))
             } else {
-                format_expr(&field.expr)
+                self.reindent_expr_lines(format_expr(&field.expr))
             };
             self.write(&format!(
                 "{}: {},",
@@ -99,6 +99,34 @@ impl<'a> Formatter<'a> {
                 value_str
             ));
         }
+    }
+
+    /// Re-indent the continuation lines of a multi-line expression value.
+    ///
+    /// `prettyplease` formats the expression as a standalone top-level item, so
+    /// its continuation lines are indented from column 0. Shift them so that
+    /// they line up with the spec field instead, mapping each `prettyplease`
+    /// indentation level to `tab_spaces` at the field's indentation.
+    fn reindent_expr_lines(&self, value: String) -> String {
+        let mut lines = value.split('\n');
+        let Some(first_line) = lines.next() else {
+            return String::new();
+        };
+        let mut result = String::from(first_line);
+        for line in lines {
+            result.push('\n');
+            let indent = line.len() - line.trim_start().len();
+            if indent == line.len() {
+                // Keep blank lines blank instead of indenting whitespace.
+                continue;
+            }
+            // `prettyplease` indents continuation lines in 4-space steps.
+            let (levels, extra) = (indent / 4, indent % 4);
+            let new_indent = self.base_indent + levels * self.settings.tab_spaces + extra;
+            result.push_str(&" ".repeat(new_indent));
+            result.push_str(line.trim_start());
+        }
+        result
     }
 
     /// Format an array expression with proper indentation.
