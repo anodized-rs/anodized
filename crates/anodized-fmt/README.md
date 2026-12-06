@@ -85,6 +85,10 @@ trailing_comma = "always"
 
 ## Example
 
+A single field or a list of qualifiers can stay on one line if it fits within
+`max_width` including indentation. Attributes with comments or conditional
+fields are not compacted.
+
 **Before:**
 
 ```rust

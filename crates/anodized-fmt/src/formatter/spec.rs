@@ -33,6 +33,11 @@ pub fn format_spec_attribute(
 impl Formatter<'_> {
     /// Format SpecFields into the output.
     pub fn spec_fields(&mut self, spec_fields: &SpecFields) {
+        if let Some(compact) = self.compact_spec(spec_fields) {
+            self.write(&compact);
+            return;
+        }
+
         let base_indent = self.base_indent;
         self.write("#[spec(");
 
@@ -121,6 +126,52 @@ impl Formatter<'_> {
         self.write_indent();
         self.write(")]");
     }
+
+    fn compact_spec(&self, spec_fields: &SpecFields) -> Option<String> {
+        if spec_fields.fields.is_empty() || !self.whitespace_and_comments.is_empty() {
+            return None;
+        }
+
+        let mut fields: Vec<_> = spec_fields.fields.iter().collect();
+        if fields.iter().any(|field| !field.attrs.is_empty()) {
+            return None;
+        }
+        if fields.len() > 1
+            && !fields.iter().all(|field| {
+                field.colon_token.is_none()
+                    && matches!(
+                        Keyword::from(&field.member),
+                        Keyword::Functional
+                            | Keyword::Pure
+                            | Keyword::Total
+                            | Keyword::Deterministic
+                            | Keyword::Effectfree
+                            | Keyword::Infallible
+                            | Keyword::Terminating
+                    )
+            })
+        {
+            return None;
+        }
+
+        if self.settings.reorder_spec_items {
+            fields.sort_by_key(|field| Keyword::from(&field.member));
+        }
+        let mut candidate = Formatter::new(self.settings, self.base_indent, HashMap::new());
+        for field in fields {
+            candidate.format_spec_field(field);
+            candidate.write(" ");
+        }
+        let body = candidate.finish();
+        let body = body.strip_suffix(", ")?;
+        if body.contains(['\r', '\n']) {
+            return None;
+        }
+
+        let attribute = format!("#[spec({body})]");
+        let available_width = self.settings.max_width.saturating_sub(self.base_indent);
+        (attribute.chars().count() <= available_width).then_some(attribute)
+    }
 }
 
 #[cfg(test)]
@@ -137,7 +188,7 @@ mod tests {
 
         let formatted = format_spec_attribute(&spec_fields, &config, &indent, comments);
 
-        assert_eq!(formatted, "#[spec(\n    requires: x > 0,\n)]");
+        assert_eq!(formatted, "#[spec(requires: x > 0)]");
     }
 
     #[test]

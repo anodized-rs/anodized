@@ -143,3 +143,74 @@ fn test_format_preserves_other_code() {
     assert!(formatted.contains("#[derive(Debug)]"));
     assert!(formatted.contains("struct MyStruct"));
 }
+
+#[test]
+fn test_compact_single_field_and_qualifier_only_specs() {
+    let input = "\
+#[spec(
+    requires: x > 0,
+)]
+fn f(x: u8) { }
+#[spec(ensures: |output| output == 1)]
+fn g() -> u8 { 1 }
+#[spec(infallible, deterministic)]
+fn h() { }\n";
+    let expected = "\
+#[spec(requires: x > 0)]
+fn f(x: u8) { }
+#[spec(ensures: |output| output == 1)]
+fn g() -> u8 { 1 }
+#[spec(deterministic, infallible)]
+fn h() { }\n";
+    let config = Config::default();
+    let formatted = format_file(input, &config).unwrap();
+    assert_eq!(formatted, expected);
+    assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+}
+
+#[test]
+fn test_compact_spec_respects_width_including_indent() {
+    let attr = "    #[spec(requires: x > 0)]";
+    let input = format!("mod demo {{\n{attr}\n    fn f(x: u8) {{}}\n}}\n");
+    let mut config = Config {
+        max_width: attr.len(),
+        ..Config::default()
+    };
+    assert_eq!(format_file(&input, &config).unwrap(), input);
+
+    config.max_width -= 1;
+    let formatted = format_file(&input, &config).unwrap();
+    assert!(formatted.contains("    #[spec(\n        requires: x > 0,\n    )]"));
+    assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+}
+
+#[test]
+fn test_comments_and_conditional_fields_prevent_compaction() {
+    let input = "\
+#[spec(
+    // Explain why this is necessary.
+    requires: x > 0,
+)]
+fn f(x: u8) {}
+#[spec(
+    #[cfg(unix)]
+    requires: x > 0,
+)]
+fn g(x: u8) {}
+#[spec(requires: x > 0, // Keep this comment.
+)]
+fn h(x: u8) {}
+#[spec(requires: /* Explain the threshold. */ x > 0)]
+fn i(x: u8) {}\n";
+    assert_eq!(format_file(input, &Config::default()).unwrap(), input);
+}
+
+#[test]
+fn test_compact_qualifier_order_can_be_preserved() {
+    let input = "#[spec(infallible, deterministic)]\nfn f() {}\n";
+    let config = Config {
+        reorder_spec_items: false,
+        ..Config::default()
+    };
+    assert_eq!(format_file(input, &config).unwrap(), input);
+}

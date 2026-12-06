@@ -40,13 +40,18 @@ pub(crate) fn extract_standalone_comments(
     result
 }
 
-/// Check if source text has inline comments (comments after code on the same line)
-/// or comments inside block/paren delimiters.
+/// Check if source text has block comments, inline comments, or comments
+/// inside nested delimiters.
 ///
 /// Comments inside `[]` brackets are allowed — those are handled by the formatter's
 /// comment-aware array formatting. Comments inside `{}` or `()` are problematic
 /// because prettyplease strips them when reformatting expressions.
 pub(crate) fn has_problematic_comments(source: &str) -> bool {
+    // A block comment is not represented in syn's tokens. As for inline line
+    // comments below, leave the original attribute alone when in doubt.
+    if source.contains("/*") {
+        return true;
+    }
     for line in source.lines() {
         if let Some((before, _after)) = line.split_once("//") {
             let before_trimmed = before.trim();
