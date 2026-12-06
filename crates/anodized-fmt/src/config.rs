@@ -11,9 +11,6 @@ pub struct Config {
 
     /// Trailing comma style in arrays
     pub trailing_comma: TrailingComma,
-
-    /// Rearrange items according to their recommended order
-    pub reorder_spec_items: bool,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -33,7 +30,6 @@ impl Default for Config {
             max_width: 100,
             tab_spaces: 4,
             trailing_comma: TrailingComma::Always,
-            reorder_spec_items: true,
         }
     }
 }

@@ -21,8 +21,6 @@ pub struct Formatter<'a> {
     settings: &'a Config,
     /// Map of line numbers to comments/empty lines
     whitespace_and_comments: HashMap<usize, Option<String>>,
-    /// Current line offset (tracks position in source for comment flushing)
-    line_offset: Option<usize>,
     /// Current indentation level (in spaces)
     base_indent: usize,
 }
@@ -38,7 +36,6 @@ impl<'a> Formatter<'a> {
             output: String::new(),
             settings,
             whitespace_and_comments,
-            line_offset: None,
             base_indent,
         }
     }
@@ -61,51 +58,6 @@ impl<'a> Formatter<'a> {
     /// Write indentation spaces.
     pub fn write_indent(&mut self) {
         self.output.push_str(&" ".repeat(self.base_indent));
-    }
-
-    /// Flush any comments that appear before the given line number.
-    ///
-    /// This removes comments from the map and writes them to the output,
-    /// preserving their position relative to the formatted code.
-    pub fn flush_comments(&mut self, line_index: usize, skip_trailing_whitespace: bool) {
-        let last = self.line_offset.unwrap_or(0);
-
-        // Collect all comments/empty lines from last position to current line
-        let comments_or_empty_lines: Vec<_> = (last..=line_index)
-            .filter_map(|l| self.whitespace_and_comments.remove(&l))
-            .collect();
-
-        // Calculate how many to take (optionally skip trailing whitespace)
-        let take_n = if skip_trailing_whitespace {
-            comments_or_empty_lines
-                .iter()
-                .rev()
-                .position(Option::is_some)
-                .map(|i| comments_or_empty_lines.len() - i)
-                .unwrap_or(comments_or_empty_lines.len())
-        } else {
-            comments_or_empty_lines.len()
-        };
-
-        let mut prev_is_empty_line = false;
-
-        for comment_or_empty in comments_or_empty_lines.into_iter().take(take_n) {
-            if let Some(comment) = comment_or_empty {
-                self.write_indent();
-                self.write("// ");
-                self.write(&comment);
-                self.newline();
-                prev_is_empty_line = false;
-            } else if self.line_offset.is_some() {
-                // Don't print multiple consecutive empty lines
-                if !prev_is_empty_line {
-                    self.newline();
-                }
-                prev_is_empty_line = true;
-            }
-        }
-
-        self.line_offset = Some(line_index);
     }
 
     /// Get the formatted output.
@@ -210,12 +162,6 @@ impl<'a> Formatter<'a> {
                 result.push(',');
             }
             result.push('\n');
-        }
-
-        if let Some(lines) = elem_lines
-            && let Some(&last) = lines.last()
-        {
-            self.line_offset = Some(last);
         }
 
         result.push_str(&" ".repeat(self.base_indent));

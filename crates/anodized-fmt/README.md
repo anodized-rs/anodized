@@ -72,10 +72,6 @@ Create an `anodized-fmt.toml` file in your project root:
 # Number of spaces for indentation
 tab_spaces = 4
 
-# Reorder spec fields into recommended order
-# (requires, maintains, captures, ensures)
-reorder_spec_items = true,
-
 # Maximum line width for spec attributes
 max_width = 100
 
@@ -124,7 +120,7 @@ let formatted = format_file(source, &config)?;
 
 1. **Find** - Locate `#[spec(` patterns in source text using simple string search
 2. **Parse** - Parse each spec using `anodized-core::SpecFields` for permissive parsing
-3. **Format** - Walk the `SpecFields` struct and emit formatted text with configurable options
+3. **Format** - Format the spec fields in source order
 4. **Replace** - Substitute the original attribute with the formatted version
 
 Individual expressions (`syn::expr::Expr`) are formatted using `prettyplease`.
