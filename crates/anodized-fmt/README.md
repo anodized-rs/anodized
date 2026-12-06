@@ -46,33 +46,31 @@ anodized-fmt --check
 ### Configuration Options
 
 ```bash
-# Use a custom config file
-anodized-fmt --config anodized-fmt.toml
-
 # Print default configuration
 anodized-fmt --print-config default
 
-# Print current configuration (with file overrides)
-anodized-fmt --print-config current
+# Print the effective settings for a source file
+anodized-fmt --print-config current src/main.rs
 ```
 
 ### Options
 
 - `--check` - Check if files are formatted without modifying
-- `--config <FILE>` - Path to configuration file
 - `--print-config <OPTION>` - Print configuration (default, current)
 - `--verbose` / `-v` - Verbose output
 - `--quiet` / `-q` - Suppress non-error output
 
 ## Configuration
 
-Create an `anodized-fmt.toml` file in your project root:
+For each source file, `anodized-fmt` runs `rustfmt --print-config current` with the file path.
+Install `rustfmt` on your PATH and put shared settings in `rustfmt.toml` or `.rustfmt.toml`.
+If you previously used `anodized-fmt.toml`, move the settings you want to keep into your rustfmt configuration.
 
 ```toml
 # Number of spaces for indentation
 tab_spaces = 4
 
-# Maximum line width for spec attributes
+# Reported width for future spec line wrapping
 max_width = 100
 ```
 

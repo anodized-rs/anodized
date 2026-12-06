@@ -1,3 +1,6 @@
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitStatus};
+
 use serde::{Deserialize, Serialize};
 
 /// Configuration for formatting behavior
@@ -20,51 +23,27 @@ impl Default for Config {
 }
 
 impl Config {
-    /// Load configuration from a TOML file
-    pub fn from_file(path: &std::path::Path) -> Result<Self, ConfigError> {
-        let content =
-            std::fs::read_to_string(path).map_err(|e| ConfigError::IoError(e.to_string()))?;
-        let config: Config =
-            toml::from_str(&content).map_err(|e| ConfigError::ParseError(e.to_string()))?;
-        Ok(config)
-    }
-
-    /// Find and load configuration from standard locations
-    pub fn load() -> Result<Self, ConfigError> {
-        // Try current directory first
-        for filename in &["anodized-fmt.toml", ".anodized-fmt.toml"] {
-            let path = std::path::Path::new(filename);
-            if path.exists() {
-                return Self::from_file(path);
-            }
+    /// Read the effective rustfmt settings for this source path.
+    pub fn for_file(path: &Path) -> Result<Self, ConfigError> {
+        let output = Command::new("rustfmt")
+            .args(["--print-config", "current", "--"])
+            .arg(path)
+            .output()
+            .map_err(|source| ConfigError::Run {
+                path: path.to_owned(),
+                source,
+            })?;
+        if !output.status.success() {
+            return Err(ConfigError::Status {
+                path: path.to_owned(),
+                status: output.status,
+                stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            });
         }
-
-        // Try parent directories
-        if let Ok(mut current_dir) = std::env::current_dir() {
-            loop {
-                for filename in &["anodized-fmt.toml", ".anodized-fmt.toml"] {
-                    let path = current_dir.join(filename);
-                    if path.exists() {
-                        return Self::from_file(&path);
-                    }
-                }
-
-                if !current_dir.pop() {
-                    break;
-                }
-            }
-        }
-
-        // Try home directory
-        if let Some(home_dir) = dirs::home_dir() {
-            let path = home_dir.join(".config/anodized-fmt/anodized-fmt.toml");
-            if path.exists() {
-                return Self::from_file(&path);
-            }
-        }
-
-        // Return default if no config found
-        Ok(Self::default())
+        toml::from_slice(&output.stdout).map_err(|source| ConfigError::Parse {
+            path: path.to_owned(),
+            source,
+        })
     }
 
     /// Generate a default configuration file content
@@ -75,15 +54,22 @@ impl Config {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
-    #[error("IO error: {0}")]
-    IoError(String),
+    #[error("could not run rustfmt for {path}: {source}")]
+    Run {
+        path: PathBuf,
+        source: std::io::Error,
+    },
 
-    #[error("Failed to parse configuration: {0}")]
-    ParseError(String),
-}
+    #[error("rustfmt configuration lookup for {path} failed ({status}): {stderr}")]
+    Status {
+        path: PathBuf,
+        status: ExitStatus,
+        stderr: String,
+    },
 
-mod dirs {
-    pub fn home_dir() -> Option<std::path::PathBuf> {
-        std::env::var_os("HOME").map(std::path::PathBuf::from)
-    }
+    #[error("invalid rustfmt configuration output for {path}: {source}")]
+    Parse {
+        path: PathBuf,
+        source: toml::de::Error,
+    },
 }
