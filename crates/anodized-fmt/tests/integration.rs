@@ -101,11 +101,23 @@ fn test_skipped_formatting() {
 }
 
 #[test]
+fn test_format_closure_values() {
+    let input = include_str!("fixtures/input/closure_values.rs");
+    let expected = include_str!("fixtures/expected/closure_values.rs");
+
+    let config = Config::default();
+    let formatted = format_file(input, &config).expect("Failed to format");
+
+    assert_eq!(formatted, expected);
+}
+
+#[test]
 fn test_format_is_idempotent() {
     let inputs = [
         include_str!("fixtures/input/simple_function.rs"),
         include_str!("fixtures/input/array_comments.rs"),
         include_str!("fixtures/input/with_comments.rs"),
+        include_str!("fixtures/input/closure_values.rs"),
     ];
     let config = Config::default();
     for input in inputs {
