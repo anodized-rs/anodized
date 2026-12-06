@@ -28,7 +28,7 @@ quote.workspace = true
 syn.workspace = true
 thiserror.workspace = true
 
-crop = "0.4"
+ra-ap-rustc_lexer = "0.186"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"
 walkdir = "2"

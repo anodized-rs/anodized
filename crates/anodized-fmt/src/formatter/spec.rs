@@ -7,13 +7,13 @@ use crate::{collect::ParentIndent, config::Config};
 
 use super::{Formatter, write_comment_line};
 
-/// Format a complete #[spec(...)] attribute with comment preservation.
+/// Format the payload between the parentheses of a spec attribute.
 ///
 /// This is the main entry point for formatting a spec attribute. It:
 /// 1. Creates a formatter with the comment map and base indentation
 /// 2. Formats the spec fields
-/// 3. Returns the formatted attribute if all comments were emitted
-pub fn format_spec_attribute(
+/// 3. Returns the formatted payload if all comments were emitted
+pub fn format_spec_payload(
     spec_fields: &SpecFields,
     config: &Config,
     base_indent: &ParentIndent,
@@ -34,10 +34,8 @@ impl Formatter<'_> {
         }
 
         let base_indent = self.base_indent;
-        self.write("#[spec(");
 
         if spec_fields.fields.is_empty() {
-            self.write(")]");
             return;
         }
 
@@ -66,7 +64,6 @@ impl Formatter<'_> {
         // Return to base indentation for closing bracket
         self.set_indent(base_indent);
         self.write_indent();
-        self.write(")]");
     }
 
     fn compact_spec(&self, spec_fields: &SpecFields) -> Option<String> {
@@ -107,9 +104,9 @@ impl Formatter<'_> {
             return None;
         }
 
-        let attribute = format!("#[spec({body})]");
+        let width = "#[spec()]".len() + body.chars().count();
         let available_width = self.settings.max_width.saturating_sub(self.base_indent);
-        (attribute.chars().count() <= available_width).then_some(attribute)
+        (width <= available_width).then(|| body.to_owned())
     }
 }
 
@@ -125,9 +122,9 @@ mod tests {
         let comments = HashMap::new();
         let indent = ParentIndent::default();
 
-        let formatted = format_spec_attribute(&spec_fields, &config, &indent, comments);
+        let formatted = format_spec_payload(&spec_fields, &config, &indent, comments);
 
-        assert_eq!(formatted.as_deref(), Some("#[spec(requires: x > 0)]"));
+        assert_eq!(formatted.as_deref(), Some("requires: x > 0"));
     }
 
     #[test]
@@ -137,8 +134,8 @@ mod tests {
         let comments = HashMap::new();
         let indent = ParentIndent::default();
 
-        let formatted = format_spec_attribute(&spec_fields, &config, &indent, comments);
+        let formatted = format_spec_payload(&spec_fields, &config, &indent, comments);
 
-        assert_eq!(formatted.as_deref(), Some("#[spec()]"));
+        assert_eq!(formatted.as_deref(), Some(""));
     }
 }

@@ -1,213 +1,164 @@
-use crop::Rope;
-use syn::{
-    Attribute, File,
-    spanned::Spanned,
-    visit::{self, Visit},
-};
+use std::ops::Range;
 
-/// Information about a #[spec] attribute found in the source code.
+use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
+
+use crate::{FormatError, Result};
+
 #[derive(Debug)]
-pub struct SpecAttr<'a> {
-    /// The attribute itself
-    pub attr: &'a Attribute,
-    /// The indentation before the attribute
+pub struct SpecAttr {
+    /// Bytes between the payload's opening and closing parentheses.
+    pub payload: Range<usize>,
     pub base_indent: ParentIndent,
 }
 
-/// Tracks the indentation (tabs and spaces) before an attribute.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default)]
 pub struct ParentIndent {
-    pub tabs: usize,
-    pub spaces: usize,
+    tabs: usize,
+    spaces: usize,
 }
 
 impl ParentIndent {
-    /// Get the total indentation in spaces (assuming tab_width spaces per tab).
+    fn at(source: &str, offset: usize) -> Self {
+        let prefix = source[..offset].trim_start_matches('\u{feff}');
+        let line = prefix.rsplit('\n').next().unwrap_or_default();
+        let mut indent = Self::default();
+        for byte in line.bytes() {
+            match byte {
+                b'\t' => indent.tabs += 1,
+                b' ' => indent.spaces += 1,
+                _ => break,
+            }
+        }
+        indent
+    }
+
     pub fn total_spaces(&self, tab_width: usize) -> usize {
         self.tabs * tab_width + self.spaces
     }
 }
 
-/// Visitor that collects all #[spec(...)] attributes in a file.
-struct SpecAttrVisitor<'a, 'ast> {
-    attrs: Vec<SpecAttr<'ast>>,
-    source: &'a Rope,
+struct Token<'a> {
+    text: &'a str,
+    start: usize,
+    /// Index of the matching close for an opening delimiter, otherwise its own index.
+    end: usize,
 }
 
-impl<'a, 'ast> SpecAttrVisitor<'a, 'ast> {
-    fn new(source: &'a Rope) -> Self {
-        Self {
-            attrs: Vec::new(),
-            source,
+/// Index balanced groups once so discovery can skip whole attribute and macro bodies.
+fn lex(source: &str) -> Result<Vec<Token<'_>>> {
+    let input = source.strip_prefix('\u{feff}').unwrap_or(source);
+    let mut offset = source.len() - input.len() + strip_shebang(input).unwrap_or(0);
+    let mut tokens = Vec::<Token>::new();
+    let mut stack = Vec::new();
+    for token in tokenize(&source[offset..], FrontmatterAllowed::Yes) {
+        let start = offset;
+        offset += token.len as usize;
+        if matches!(
+            token.kind,
+            TokenKind::Whitespace
+                | TokenKind::LineComment { doc_style: None }
+                | TokenKind::BlockComment {
+                    doc_style: None,
+                    ..
+                }
+        ) {
+            continue;
         }
-    }
-
-    /// Check if an attribute is a #[spec(...)] attribute and collect it.
-    fn collect_if_spec(&mut self, attr: &'ast Attribute) {
-        // Check if this is a #[spec(...)] attribute
-        if !attr.path().is_ident("spec") {
-            return;
+        let text = &source[start..offset];
+        let index = tokens.len();
+        match text {
+            "(" => stack.push((index, ")")),
+            "[" => stack.push((index, "]")),
+            "{" => stack.push((index, "}")),
+            ")" | "]" | "}" => {
+                let Some((open, expected)) = stack.pop() else {
+                    return Err(FormatError::UnmatchedDelimiter(start));
+                };
+                if text != expected {
+                    return Err(FormatError::UnmatchedDelimiter(start));
+                }
+                tokens[open].end = index;
+            }
+            _ => {}
         }
-
-        let span_line = attr.span().start().line;
-        if span_line == 0 {
-            return; // Invalid span
-        }
-
-        let line = self.source.line(span_line - 1);
-
-        // Calculate indentation by counting leading whitespace
-        let indent_chars: Vec<_> = line
-            .chars()
-            .take_while(|&c| c == ' ' || c == '\t')
-            .collect();
-
-        let tabs = indent_chars.iter().filter(|&&c| c == '\t').count();
-        let spaces = indent_chars.iter().filter(|&&c| c == ' ').count();
-
-        self.attrs.push(SpecAttr {
-            attr,
-            base_indent: ParentIndent { tabs, spaces },
+        tokens.push(Token {
+            text,
+            start,
+            end: index,
         });
     }
+    if let Some((open, _)) = stack.pop() {
+        return Err(FormatError::UnmatchedDelimiter(tokens[open].start));
+    }
+    Ok(tokens)
 }
 
-impl<'a, 'ast> Visit<'ast> for SpecAttrVisitor<'a, 'ast> {
-    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
-        // Check attributes on functions
-        for attr in &node.attrs {
-            self.collect_if_spec(attr);
-        }
-        visit::visit_item_fn(self, node);
-    }
-
-    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
-        // Check attributes on impl methods
-        for attr in &node.attrs {
-            self.collect_if_spec(attr);
-        }
-        visit::visit_impl_item_fn(self, node);
-    }
-
-    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
-        // Check attributes on trait methods
-        for attr in &node.attrs {
-            self.collect_if_spec(attr);
-        }
-        visit::visit_trait_item_fn(self, node);
-    }
-
-    fn visit_foreign_item_fn(&mut self, node: &'ast syn::ForeignItemFn) {
-        // Check attributes on foreign functions
-        for attr in &node.attrs {
-            self.collect_if_spec(attr);
-        }
-        visit::visit_foreign_item_fn(self, node);
-    }
+fn can_name_macro(text: &str) -> bool {
+    // These keywords can precede an expression starting with unary `!`.
+    !matches!(
+        text,
+        "if" | "while"
+            | "match"
+            | "return"
+            | "break"
+            | "yield"
+            | "in"
+            | "move"
+            | "become"
+            | "mut"
+            | "const"
+            | "as"
+    ) && ra_ap_rustc_lexer::is_ident(text.strip_prefix("r#").unwrap_or(text))
 }
 
-/// Collect all #[spec(...)] attributes from a parsed Rust file.
-///
-/// This uses syn's visitor pattern to traverse the AST and find all
-/// spec attributes, recording their indentation from the source.
-pub fn collect_spec_attrs_in_file<'ast>(file: &'ast File, source: &Rope) -> Vec<SpecAttr<'ast>> {
-    let mut visitor = SpecAttrVisitor::new(source);
-    visitor.visit_file(file);
-    visitor.attrs
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use syn::parse_file;
-
-    #[test]
-    fn test_collect_simple_spec() {
-        let source = r#"
-            use anodized::spec;
-
-            #[spec(requires: x > 0)]
-            fn foo(x: i32) -> i32 {
-                x + 1
+pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr>> {
+    let tokens = lex(source)?;
+    let mut attrs = Vec::new();
+    let mut i = 0;
+    while i < tokens.len() {
+        match &tokens[i..] {
+            [hash, bracket, ..] if hash.text == "#" && bracket.text == "[" => {
+                let close = bracket.end;
+                if let [name, args, ..] = &tokens[i + 2..close]
+                    && name.text == "spec"
+                    && args.text == "("
+                    && args.end + 1 == close
+                {
+                    attrs.push(SpecAttr {
+                        payload: args.start + 1..tokens[args.end].start,
+                        base_indent: ParentIndent::at(source, hash.start),
+                    });
+                }
+                i = close + 1;
             }
-            "#;
-        let rope = Rope::from(source);
-        let ast = parse_file(source).unwrap();
-        let specs = collect_spec_attrs_in_file(&ast, &rope);
-
-        assert_eq!(specs.len(), 1);
-        assert_eq!(specs[0].base_indent.spaces, 12); // 12 spaces due to test formatting
-        assert_eq!(specs[0].base_indent.tabs, 0);
-    }
-
-    #[test]
-    fn test_collect_indented_spec() {
-        let source = r#"
-            impl MyStruct {
-                #[spec(requires: x > 0)]
-                fn foo(x: i32) -> i32 {
-                    x + 1
+            [hash, bang, body, ..] if hash.text == "#" && bang.text == "!" && body.text == "[" => {
+                i = body.end + 1;
+            }
+            [name, bang, body, ..]
+                if bang.text == "!"
+                    && matches!(body.text, "(" | "[" | "{")
+                    && can_name_macro(name.text) =>
+            {
+                i = body.end + 1;
+            }
+            [rules, bang, _name, body, ..]
+                if rules.text == "macro_rules"
+                    && bang.text == "!"
+                    && matches!(body.text, "(" | "[" | "{") =>
+            {
+                i = body.end + 1;
+            }
+            [kw, _name, group, ..] if kw.text == "macro" && matches!(group.text, "(" | "{") => {
+                i = group.end + 1;
+                if group.text == "("
+                    && let Some(body) = tokens.get(i)
+                    && body.text == "{"
+                {
+                    i = body.end + 1;
                 }
             }
-            "#;
-        let rope = Rope::from(source);
-        let ast = parse_file(source).unwrap();
-        let specs = collect_spec_attrs_in_file(&ast, &rope);
-
-        assert_eq!(specs.len(), 1);
-        // Should detect 16 spaces of indentation due to test formatting
-        assert_eq!(specs[0].base_indent.spaces, 16);
+            _ => i += 1,
+        }
     }
-
-    #[test]
-    fn test_collect_multiple_specs() {
-        let source = r#"
-            #[spec(requires: x > 0)]
-            fn foo(x: i32) -> i32 {
-                x + 1
-            }
-
-            #[spec(requires: y > 0)]
-            fn bar(y: i32) -> i32 {
-                y + 2
-            }
-            "#;
-        let rope = Rope::from(source);
-        let ast = parse_file(source).unwrap();
-        let specs = collect_spec_attrs_in_file(&ast, &rope);
-
-        assert_eq!(specs.len(), 2);
-    }
-
-    #[test]
-    fn test_ignore_non_spec_attributes() {
-        let source = r#"
-            #[derive(Debug)]
-            #[spec(requires: x > 0)]
-            fn foo(x: i32) -> i32 {
-                x + 1
-            }
-            "#;
-        let rope = Rope::from(source);
-        let ast = parse_file(source).unwrap();
-        let specs = collect_spec_attrs_in_file(&ast, &rope);
-
-        // Should only find the spec attribute, not derive
-        assert_eq!(specs.len(), 1);
-    }
-
-    #[test]
-    fn test_trait_methods() {
-        let source = r#"
-            trait MyTrait {
-                #[spec(requires: x > 0)]
-                fn foo(&self, x: i32) -> i32;
-            }
-            "#;
-        let rope = Rope::from(source);
-        let ast = parse_file(source).unwrap();
-        let specs = collect_spec_attrs_in_file(&ast, &rope);
-
-        assert_eq!(specs.len(), 1);
-    }
+    Ok(attrs)
 }

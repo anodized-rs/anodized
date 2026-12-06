@@ -117,9 +117,9 @@ let formatted = format_file(source, &config)?;
 
 ## How It Works
 
-1. **Find** - Locate `#[spec(` patterns in source text using simple string search
+1. **Find** - Lex the source and locate outer `#[spec(...)]` attributes using balanced delimiters
 2. **Parse** - Parse each spec using `anodized-core::SpecFields` for permissive parsing
 3. **Format** - Format the spec fields in source order
-4. **Replace** - Substitute the original attribute with the formatted version
+4. **Replace** - Replace each payload and copy the surrounding source verbatim
 
 Individual expressions (`syn::expr::Expr`) are formatted using `prettyplease`.
