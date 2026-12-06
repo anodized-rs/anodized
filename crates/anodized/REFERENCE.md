@@ -32,7 +32,7 @@ RUSTFLAGS="--cfg anodized_print" cargo test
 
 Disable embedding the specs as Rust code.
 
-**Important:** Discarding specs removes their generated code and prevents syntax/type checking of their expressions. With no `anodized_*` flags, runtime checks are disabled, but `captures` expressions still execute alongside the function body: a `.clone()` in a capture still runs. The separate `anodized_embed_specs` mode embeds specifications without changing the function body.
+**Important:** Discarding specs removes their generated code and prevents syntax/type checking of their expressions. With no `anodized_*` flags, runtime checks are disabled, so `captures` expressions stay inert: they are type-checked but never evaluated, so a `.clone()` in a capture does not run. The separate `anodized_embed_specs` mode embeds specifications without changing the function body.
 
 ### `anodized_embed_specs`
 
