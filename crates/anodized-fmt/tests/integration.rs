@@ -165,14 +165,17 @@ fn test_compact_single_field_and_qualifier_only_specs() {
 fn f(x: u8) { }
 #[spec(ensures: |output| output == 1)]
 fn g() -> u8 { 1 }
-#[spec(infallible, deterministic)]
+#[spec(
+    infallible,
+    deterministic,
+)]
 fn h() { }\n";
     let expected = "\
 #[spec(requires: x > 0)]
 fn f(x: u8) { }
 #[spec(ensures: |output| output == 1)]
 fn g() -> u8 { 1 }
-#[spec(deterministic, infallible)]
+#[spec(infallible, deterministic)]
 fn h() { }\n";
     let config = Config::default();
     let formatted = format_file(input, &config).unwrap();
@@ -215,14 +218,4 @@ fn h(x: u8) {}
 #[spec(requires: /* Explain the threshold. */ x > 0)]
 fn i(x: u8) {}\n";
     assert_eq!(format_file(input, &Config::default()).unwrap(), input);
-}
-
-#[test]
-fn test_compact_qualifier_order_can_be_preserved() {
-    let input = "#[spec(infallible, deterministic)]\nfn f() {}\n";
-    let config = Config {
-        reorder_spec_items: false,
-        ..Config::default()
-    };
-    assert_eq!(format_file(input, &config).unwrap(), input);
 }

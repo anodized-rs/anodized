@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use anodized_core::syntax::SpecFields;
+use anodized_core::syntax::{Keyword, SpecFields};
 use syn::spanned::Spanned;
 
 use crate::{collect::ParentIndent, config::Config};
@@ -76,7 +76,7 @@ impl Formatter<'_> {
             return None;
         }
 
-        let mut fields: Vec<_> = spec_fields.fields.iter().collect();
+        let fields = &spec_fields.fields;
         if fields.iter().any(|field| !field.attrs.is_empty()) {
             return None;
         }
@@ -98,9 +98,6 @@ impl Formatter<'_> {
             return None;
         }
 
-        if self.settings.reorder_spec_items {
-            fields.sort_by_key(|field| Keyword::from(&field.member));
-        }
         let mut candidate = Formatter::new(self.settings, self.base_indent, HashMap::new());
         for field in fields {
             candidate.format_spec_field(field);
