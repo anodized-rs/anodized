@@ -11,12 +11,12 @@ fn foo(x: i32) -> i32 {
     x + 1
 }
 
-// Comment reordering test
+// Preserve field order and the comments on each field
 #[spec(
-    // This is a precondition
-    requires: x > 0,
     // This ensures the output is positive
     ensures: *output > x,
+    // This is a precondition
+    requires: x > 0,
 )]
 fn double_positive(x: i32) -> i32 {
     x * 2
@@ -47,11 +47,11 @@ fn validate_point(point: (i32, i32, i32)) -> bool {
 
 // Test: Capture with all spec clauses
 #[spec(
-    // Balance must be positive before withdrawal
-    requires: *balance > 0,
     // Capture initial balance
     // Balance must be positive before withdrawal
     captures: initial = *balance,
+    // Balance must be positive before withdrawal
+    requires: *balance > 0,
     // Ensure correct calculation
     // Result should be initial balance minus amount
     ensures: |result| result == initial - amount,
@@ -76,10 +76,10 @@ impl Calculator {
     }
 
     #[spec(
-        // Base must be positive
-        requires: self.base > 0,
         // Captures the base value
         captures: initial_base = self.base,
+        // Base must be positive
+        requires: self.base > 0,
         // Result combines base and value
         ensures: *output == initial_base + value,
     )]
@@ -100,10 +100,10 @@ trait Validator {
     fn validate(&self, input: i32) -> bool;
 
     #[spec(
-        // Data must not be empty
-        requires: !data.is_empty(),
         // Must capture the data
         captures: snapshot = data.clone(),
+        // Data must not be empty
+        requires: !data.is_empty(),
         // Result reflects the snapshot
         ensures: *output == snapshot.len(),
     )]

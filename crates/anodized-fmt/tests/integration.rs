@@ -90,14 +90,26 @@ fn test_format_array_comments() {
 }
 
 #[test]
+fn preserve_single_item_array() {
+    let input = "#[spec(requires: [\n// positive\nx > 0])]\nfn f(x: i32) {}";
+    let expected = "#[spec(
+    requires: [
+        // positive
+        x > 0,
+    ],
+)]
+fn f(x: i32) {}";
+    assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
+}
+
+#[test]
 fn test_skipped_formatting() {
     let input = include_str!("fixtures/input/skipped_formatting.rs");
-    let expected = include_str!("fixtures/expected/skipped_formatting.rs");
 
     let config = Config::default();
     let formatted = format_file(input, &config).expect("Failed to format");
 
-    assert_eq!(formatted, expected);
+    assert_eq!(formatted, input);
 }
 
 #[test]

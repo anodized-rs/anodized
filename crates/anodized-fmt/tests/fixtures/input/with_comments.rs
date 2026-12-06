@@ -11,7 +11,7 @@ fn foo(x: i32) -> i32 {
     x + 1
 }
 
-// Comment reordering test
+// Preserve field order and the comments on each field
 #[spec(
  // This ensures the output is positive
          ensures: *output > x,
