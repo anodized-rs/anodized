@@ -4,7 +4,7 @@ use quote::ToTokens;
 use syn::spanned::Spanned;
 use syn::{FieldValue, Meta};
 
-use crate::config::{Config, TrailingComma};
+use crate::config::Config;
 
 mod expr;
 mod spec;
@@ -124,11 +124,6 @@ impl<'a> Formatter<'a> {
         let mut result = String::from("[\n");
         let elem_indent = " ".repeat(self.base_indent + self.settings.tab_spaces);
 
-        let add_trailing_comma = match self.settings.trailing_comma {
-            TrailingComma::Always | TrailingComma::Vertical => true,
-            TrailingComma::Never => false,
-        };
-
         for (i, elem) in elems.iter().enumerate() {
             if let Some(lines) = elem_lines {
                 let target_line = lines[i];
@@ -152,11 +147,7 @@ impl<'a> Formatter<'a> {
 
             result.push_str(&elem_indent);
             result.push_str(elem);
-
-            if i < elems.len() - 1 || add_trailing_comma {
-                result.push(',');
-            }
-            result.push('\n');
+            result.push_str(",\n");
         }
 
         result.push_str(&" ".repeat(self.base_indent));

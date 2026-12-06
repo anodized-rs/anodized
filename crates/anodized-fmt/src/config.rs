@@ -8,20 +8,6 @@ pub struct Config {
 
     /// Number of spaces for indentation
     pub tab_spaces: usize,
-
-    /// Trailing comma style in arrays
-    pub trailing_comma: TrailingComma,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum TrailingComma {
-    /// Always add trailing comma
-    Always,
-    /// Never add trailing comma
-    Never,
-    /// Add based on whether items span multiple lines
-    Vertical,
 }
 
 impl Default for Config {
@@ -29,7 +15,6 @@ impl Default for Config {
         Self {
             max_width: 100,
             tab_spaces: 4,
-            trailing_comma: TrailingComma::Always,
         }
     }
 }

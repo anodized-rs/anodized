@@ -74,9 +74,6 @@ tab_spaces = 4
 
 # Maximum line width for spec attributes
 max_width = 100
-
-# Trailing comma: "always", "never", "vertical"
-trailing_comma = "always"
 ```
 
 ## Example
