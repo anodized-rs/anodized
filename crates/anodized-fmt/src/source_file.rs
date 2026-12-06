@@ -71,13 +71,14 @@ fn format_source(
             crate::collect_comments::extract_standalone_comments(&attr_source, start.line - 1);
 
         // Format with comments
-        let formatted =
-            format_spec_attribute(&spec_fields, config, &spec_attr.base_indent, comments);
-
-        edits.push(TextEdit {
-            range: start_byte..end_byte,
-            new_text: formatted,
-        });
+        if let Some(formatted) =
+            format_spec_attribute(&spec_fields, config, &spec_attr.base_indent, comments)
+        {
+            edits.push(TextEdit {
+                range: start_byte..end_byte,
+                new_text: formatted,
+            });
+        }
     }
 
     // Apply all edits with offset tracking

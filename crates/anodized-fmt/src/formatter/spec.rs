@@ -5,24 +5,24 @@ use syn::spanned::Spanned;
 
 use crate::{collect::ParentIndent, config::Config};
 
-use super::Formatter;
+use super::{Formatter, write_comment_line};
 
 /// Format a complete #[spec(...)] attribute with comment preservation.
 ///
 /// This is the main entry point for formatting a spec attribute. It:
 /// 1. Creates a formatter with the comment map and base indentation
 /// 2. Formats the spec fields
-/// 3. Returns the complete #[spec(...)] string
+/// 3. Returns the formatted attribute if all comments were emitted
 pub fn format_spec_attribute(
     spec_fields: &SpecFields,
     config: &Config,
     base_indent: &ParentIndent,
-    comments: HashMap<usize, Option<String>>,
-) -> String {
+    comments: HashMap<usize, String>,
+) -> Option<String> {
     let indent_spaces = base_indent.total_spaces(config.tab_spaces);
     let mut formatter = Formatter::new(config, indent_spaces, comments);
     formatter.spec_fields(spec_fields);
-    formatter.finish()
+    formatter.comments.is_empty().then(|| formatter.finish())
 }
 
 impl Formatter<'_> {
@@ -50,11 +50,9 @@ impl Formatter<'_> {
         for field in &spec_fields.fields {
             let field_line = field.member.span().start().line.saturating_sub(1);
             for line in next_comment_line..field_line {
-                if let Some(Some(comment)) = self.whitespace_and_comments.remove(&line) {
+                if let Some(comment) = self.comments.remove(&line) {
                     self.write_indent();
-                    self.write("// ");
-                    self.write(&comment);
-                    self.newline();
+                    write_comment_line(&mut self.output, &comment);
                 }
             }
             // Span lines are one-based, so this is the next zero-based line.
@@ -72,7 +70,7 @@ impl Formatter<'_> {
     }
 
     fn compact_spec(&self, spec_fields: &SpecFields) -> Option<String> {
-        if spec_fields.fields.is_empty() || !self.whitespace_and_comments.is_empty() {
+        if spec_fields.fields.is_empty() || !self.comments.is_empty() {
             return None;
         }
 
@@ -129,7 +127,7 @@ mod tests {
 
         let formatted = format_spec_attribute(&spec_fields, &config, &indent, comments);
 
-        assert_eq!(formatted, "#[spec(requires: x > 0)]");
+        assert_eq!(formatted.as_deref(), Some("#[spec(requires: x > 0)]"));
     }
 
     #[test]
@@ -141,6 +139,6 @@ mod tests {
 
         let formatted = format_spec_attribute(&spec_fields, &config, &indent, comments);
 
-        assert_eq!(formatted, "#[spec()]");
+        assert_eq!(formatted.as_deref(), Some("#[spec()]"));
     }
 }

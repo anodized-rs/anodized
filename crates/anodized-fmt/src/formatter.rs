@@ -19,23 +19,19 @@ pub struct Formatter<'a> {
     output: String,
     /// Configuration settings
     settings: &'a Config,
-    /// Map of line numbers to comments/empty lines
-    whitespace_and_comments: HashMap<usize, Option<String>>,
+    /// Standalone comments keyed by source line
+    comments: HashMap<usize, String>,
     /// Current indentation level (in spaces)
     base_indent: usize,
 }
 
 impl<'a> Formatter<'a> {
     /// Create a formatter with comment map and base indentation (for comment-preserving formatting).
-    pub fn new(
-        settings: &'a Config,
-        base_indent: usize,
-        whitespace_and_comments: HashMap<usize, Option<String>>,
-    ) -> Self {
+    pub fn new(settings: &'a Config, base_indent: usize, comments: HashMap<usize, String>) -> Self {
         Self {
             output: String::new(),
             settings,
-            whitespace_and_comments,
+            comments,
             base_indent,
         }
     }
@@ -107,7 +103,7 @@ impl<'a> Formatter<'a> {
 
     /// Format an array expression with proper indentation.
     ///
-    /// When `elem_lines` is provided, comments from `self.whitespace_and_comments`
+    /// When `elem_lines` is provided, comments from `self.comments`
     /// are flushed before each element at the appropriate line positions.
     /// `bracket_line` is the 0-indexed line of the opening `[`, used to determine
     /// the comment range for the first element.
@@ -134,13 +130,9 @@ impl<'a> Formatter<'a> {
                 };
 
                 for line_idx in start_line..target_line {
-                    if let Some(comment_opt) = self.whitespace_and_comments.remove(&line_idx)
-                        && let Some(comment) = comment_opt
-                    {
+                    if let Some(comment) = self.comments.remove(&line_idx) {
                         result.push_str(&elem_indent);
-                        result.push_str("// ");
-                        result.push_str(&comment);
-                        result.push('\n');
+                        write_comment_line(&mut result, &comment);
                     }
                 }
             }
@@ -166,4 +158,13 @@ impl<'a> Formatter<'a> {
         let tokens = quote::quote!(#meta);
         format!("#[cfg({})]", tokens)
     }
+}
+
+fn write_comment_line(output: &mut String, text: &str) {
+    output.push_str("//");
+    if !text.is_empty() {
+        output.push(' ');
+        output.push_str(text);
+    }
+    output.push('\n');
 }

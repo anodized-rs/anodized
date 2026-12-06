@@ -184,6 +184,36 @@ fn h() { }\n";
 }
 
 #[test]
+fn test_blank_lines_and_bare_comments() {
+    let config = Config::default();
+    let cases = [
+        (
+            "#[spec(\n \t\nrequires: true,\n)]",
+            "#[spec(requires: true)]",
+        ),
+        (
+            "#[spec(\n//\nrequires:true,\n)]",
+            "#[spec(\n    //\n    requires: true,\n)]",
+        ),
+        (
+            "#[spec(requires: [\n//\ntrue])]",
+            "#[spec(\n    requires: [\n        //\n        true,\n    ],\n)]",
+        ),
+        (
+            "#[spec(\n    requires: true,\n    //\n)]",
+            "#[spec(\n    requires: true,\n    //\n)]",
+        ),
+    ];
+    for (input, expected) in cases {
+        let input = format!("{input}\nfn f() {{}}\n");
+        let expected = format!("{expected}\nfn f() {{}}\n");
+        let formatted = format_file(&input, &config).unwrap();
+        assert_eq!(formatted, expected);
+        assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+    }
+}
+
+#[test]
 fn test_compact_spec_respects_width_including_indent() {
     let attr = "    #[spec(requires: x > 0)]";
     let input = format!("mod demo {{\n{attr}\n    fn f(x: u8) {{}}\n}}\n");
