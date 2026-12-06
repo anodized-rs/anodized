@@ -37,128 +37,69 @@ impl ParentIndent {
     }
 }
 
-struct Token<'a> {
-    text: &'a str,
-    start: usize,
-    /// Index of the matching close for an opening delimiter, otherwise its own index.
-    end: usize,
-}
-
-/// Index balanced groups once so discovery can skip whole attribute and macro bodies.
-fn lex(source: &str) -> Result<Vec<Token<'_>>> {
+/// Yield the byte position and original spelling of each non-trivia token.
+fn tokens(source: &str) -> impl Iterator<Item = (usize, &str)> {
     let input = source.strip_prefix('\u{feff}').unwrap_or(source);
     let mut offset = source.len() - input.len() + strip_shebang(input).unwrap_or(0);
-    let mut tokens = Vec::<Token>::new();
-    let mut stack = Vec::new();
-    for token in tokenize(&source[offset..], FrontmatterAllowed::Yes) {
+    tokenize(&source[offset..], FrontmatterAllowed::Yes).filter_map(move |token| {
         let start = offset;
         offset += token.len as usize;
-        if matches!(
-            token.kind,
+        match token.kind {
             TokenKind::Whitespace
-                | TokenKind::LineComment { doc_style: None }
-                | TokenKind::BlockComment {
-                    doc_style: None,
-                    ..
-                }
-        ) {
-            continue;
+            | TokenKind::LineComment { doc_style: None }
+            | TokenKind::BlockComment {
+                doc_style: None, ..
+            } => None,
+            _ => Some((start, &source[start..offset])),
         }
-        let text = &source[start..offset];
-        let index = tokens.len();
+    })
+}
+
+pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr>> {
+    let mut tokens = tokens(source).peekable();
+    let mut attrs = Vec::new();
+    let mut delimiters = Vec::new();
+    let mut previous = [(0, ""); 3];
+    let mut active_spec = None;
+
+    while let Some((start, text)) = tokens.next() {
         match text {
-            "(" => stack.push((index, ")")),
-            "[" => stack.push((index, "]")),
-            "{" => stack.push((index, "}")),
+            "(" => {
+                delimiters.push((start, ")"));
+                if let [(hash, "#"), (_, "["), (_, "spec")] = previous
+                    && active_spec.is_none()
+                {
+                    active_spec = Some((hash, start));
+                }
+            }
+            "[" => delimiters.push((start, "]")),
+            "{" => delimiters.push((start, "}")),
             ")" | "]" | "}" => {
-                let Some((open, expected)) = stack.pop() else {
+                let Some((open, expected)) = delimiters.pop() else {
                     return Err(FormatError::UnmatchedDelimiter(start));
                 };
                 if text != expected {
                     return Err(FormatError::UnmatchedDelimiter(start));
                 }
-                tokens[open].end = index;
+                if let Some((hash, paren)) = active_spec
+                    && open == paren
+                {
+                    if matches!(tokens.peek(), Some((_, "]"))) {
+                        attrs.push(SpecAttr {
+                            payload: open + 1..start,
+                            base_indent: ParentIndent::at(source, hash),
+                        });
+                    }
+                    active_spec = None;
+                }
             }
             _ => {}
         }
-        tokens.push(Token {
-            text,
-            start,
-            end: index,
-        });
+        previous.rotate_left(1);
+        previous[2] = (start, text);
     }
-    if let Some((open, _)) = stack.pop() {
-        return Err(FormatError::UnmatchedDelimiter(tokens[open].start));
-    }
-    Ok(tokens)
-}
-
-fn can_name_macro(text: &str) -> bool {
-    // These keywords can precede an expression starting with unary `!`.
-    !matches!(
-        text,
-        "if" | "while"
-            | "match"
-            | "return"
-            | "break"
-            | "yield"
-            | "in"
-            | "move"
-            | "become"
-            | "mut"
-            | "const"
-            | "as"
-    ) && ra_ap_rustc_lexer::is_ident(text.strip_prefix("r#").unwrap_or(text))
-}
-
-pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr>> {
-    let tokens = lex(source)?;
-    let mut attrs = Vec::new();
-    let mut i = 0;
-    while i < tokens.len() {
-        match &tokens[i..] {
-            [hash, bracket, ..] if hash.text == "#" && bracket.text == "[" => {
-                let close = bracket.end;
-                if let [name, args, ..] = &tokens[i + 2..close]
-                    && name.text == "spec"
-                    && args.text == "("
-                    && args.end + 1 == close
-                {
-                    attrs.push(SpecAttr {
-                        payload: args.start + 1..tokens[args.end].start,
-                        base_indent: ParentIndent::at(source, hash.start),
-                    });
-                }
-                i = close + 1;
-            }
-            [hash, bang, body, ..] if hash.text == "#" && bang.text == "!" && body.text == "[" => {
-                i = body.end + 1;
-            }
-            [name, bang, body, ..]
-                if bang.text == "!"
-                    && matches!(body.text, "(" | "[" | "{")
-                    && can_name_macro(name.text) =>
-            {
-                i = body.end + 1;
-            }
-            [rules, bang, _name, body, ..]
-                if rules.text == "macro_rules"
-                    && bang.text == "!"
-                    && matches!(body.text, "(" | "[" | "{") =>
-            {
-                i = body.end + 1;
-            }
-            [kw, _name, group, ..] if kw.text == "macro" && matches!(group.text, "(" | "{") => {
-                i = group.end + 1;
-                if group.text == "("
-                    && let Some(body) = tokens.get(i)
-                    && body.text == "{"
-                {
-                    i = body.end + 1;
-                }
-            }
-            _ => i += 1,
-        }
+    if let Some((open, _)) = delimiters.pop() {
+        return Err(FormatError::UnmatchedDelimiter(open));
     }
     Ok(attrs)
 }

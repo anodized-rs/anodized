@@ -269,21 +269,21 @@ unsafe extern "C" { #[spec(maintains:true)] fn external(); }
 }
 
 #[test]
-fn skips_lookalikes_and_macro_token_trees() {
+fn formats_specs_in_macros_and_skips_lookalikes() {
     let source = r##"#!/usr/bin/env script #[spec(pure ,total)]
-#![other(#[spec(pure ,total)])]
+#![other(#[spec(requires:true)])]
 // #[spec(pure ,total)]
 /* /* nested */ #[spec(pure ,total)] */
 const S: &str = "#[spec(pure ,total)]";
 const B: &[u8] = br#"#[spec(pure ,total)]"#;
-macro_rules! m { () => { #[spec(pure ,total)] fn generated() {} }; }
-macro newer() { #[spec(pure ,total)] fn generated() {} }
+macro_rules! m { () => { #[spec(requires:true)] fn generated() {} }; }
+macro newer() { #[spec(requires:true)] fn generated() {} }
 mod demo {
-    m! { nested!([#[spec(pure ,total)]]) }
-    path::m!(#[spec(pure ,total)]);
-    m![#[spec(pure ,total)]];
+    m! { nested!([#[spec(requires:true)]]) }
+    path::m!(#[spec(requires:true)]);
+    m![#[spec(requires:true)]];
 }
-#[other(#[spec(pure ,total)])]
+#[other(#[spec(requires:true)])]
 #[other::spec(pure ,total)]
 #[spec]
 #[spec(malformed: )]
