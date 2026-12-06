@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- **[anodized-core] Inert captures without runtime checks** - With no `anodized_*`
+  settings, `captures` expressions are now type-checked but never evaluated, so they no
+  longer run code alongside the function body. When runtime checks are disabled, the
+  captures are instead bound inside each postcondition closure, so a capture expression
+  may no longer reference a value that the function body moves (#232).
+
 ## 0.9.0 (2026 Dec 06)
 
 ### Breaking Changes

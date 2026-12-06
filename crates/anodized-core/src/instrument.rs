@@ -23,7 +23,7 @@ pub enum Mode {
     /// Enable static analysis: encode specs as new items and leave implementation code unaltered.
     Static(SpecEncoding),
     /// Enable dynamic analysis (e.g. testing, fuzzing): add runtime checks to implementation code.
-    /// With printing and panicking disabled, conditions are type-checked and captures still execute.
+    /// With printing and panicking disabled, conditions and captures are type-checked but inert.
     Dynamic(CheckSettings),
 }
 
