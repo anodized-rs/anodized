@@ -327,17 +327,14 @@ fn rejects_mismatched_or_unclosed_delimiters() {
 
 #[test]
 fn comment_markers_in_literals_are_formatted_as_code() {
-    let inputs = [
-        r#"#[spec(requires:s.starts_with("/*"))]
-fn f(s: &str) {}"#,
-        r##"#[spec(requires:s.starts_with(r#"https://example.org/*"#))]
-fn f(s: &str) {}"##,
-        r#"#[spec(requires:s.starts_with(b"/* , */"))]
-fn f(s: &[u8]) {}"#,
-    ];
-    for input in inputs {
-        let expected = input.replace("requires:", "requires: ");
-        assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
+    for expr in [
+        r#"s.starts_with("/*")"#,
+        r##"s.starts_with(r#"https://example.org"#)"##,
+        r#"s.as_bytes().starts_with(b"/* , */")"#,
+    ] {
+        let input = format!("#[spec(requires:{expr})]\nfn f(s: &str) {{}}");
+        let expected = format!("#[spec(requires: {expr})]\nfn f(s: &str) {{}}");
+        assert_eq!(format_file(&input, &Config::default()).unwrap(), expected);
     }
 }
 

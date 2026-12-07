@@ -9,7 +9,6 @@ pub mod config;
 mod collect;
 mod collect_comments;
 mod formatter;
-mod lexer;
 pub mod source_file;
 
 pub use config::{Config, ConfigError};

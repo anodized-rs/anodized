@@ -31,9 +31,10 @@ pub fn format_expr(expr: &Expr) -> String {
     formatted
         .strip_prefix("const DUMMY: () = ")
         .and_then(|s| s.strip_suffix(";\n"))
-        .unwrap_or(expr.to_token_stream().to_string().as_str())
-        .trim()
-        .to_string()
+        .map_or_else(
+            || expr.to_token_stream().to_string(),
+            |body| body.trim().to_owned(),
+        )
 }
 
 #[cfg(test)]
