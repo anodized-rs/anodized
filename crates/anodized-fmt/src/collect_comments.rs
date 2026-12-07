@@ -6,7 +6,7 @@ use crate::lexer::Token;
 
 /// Collect standalone line comments by payload-relative line. Return `None` if
 /// the renderer cannot preserve a comment's position or its documentation style.
-pub(crate) fn collect_comments<'a>(payload: &[Token<'a>]) -> Option<HashMap<usize, &'a str>> {
+pub(crate) fn collect_comments<'a>(payload: &[Token<&'a str>]) -> Option<HashMap<usize, &'a str>> {
     let mut comments = HashMap::new();
     let mut line = 0;
     // The opening parenthesis precedes the payload on line zero.

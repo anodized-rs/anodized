@@ -9,7 +9,7 @@ pub struct SpecAttr<'a> {
     /// Bytes between the payload's opening and closing parentheses.
     pub payload: Range<usize>,
     pub base_indent: &'a str,
-    pub tokens: &'a [Token<'a>],
+    pub tokens: &'a [Token<&'a str>],
 }
 
 fn line_indent(source: &str, offset: usize) -> &str {
@@ -20,7 +20,7 @@ fn line_indent(source: &str, offset: usize) -> &str {
 
 pub fn collect_spec_attrs<'a>(
     source: &'a str,
-    tokens: &'a [Token<'a>],
+    tokens: &'a [Token<&'a str>],
 ) -> Result<Vec<SpecAttr<'a>>> {
     let mut offset = 0;
     let mut code = tokens

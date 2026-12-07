@@ -1,12 +1,12 @@
 use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
 
 #[derive(Debug)]
-pub(crate) struct Token<'a> {
+pub(crate) struct Token<S> {
     pub kind: TokenKind,
-    pub text: &'a str,
+    pub text: S,
 }
 
-impl Token<'_> {
+impl<S> Token<S> {
     pub fn is_trivia(&self) -> bool {
         matches!(
             self.kind,
@@ -21,7 +21,7 @@ impl Token<'_> {
 }
 
 /// Keep the original text of every token, including trivia.
-pub(crate) fn tokenize_file(source: &str) -> Vec<Token<'_>> {
+pub(crate) fn tokenize_file(source: &str) -> Vec<Token<&str>> {
     let input = source.strip_prefix('\u{feff}').unwrap_or(source);
     let mut offset = source.len() - input.len() + strip_shebang(input).unwrap_or(0);
     let mut tokens = Vec::new();
