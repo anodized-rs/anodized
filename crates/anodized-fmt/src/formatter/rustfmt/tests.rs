@@ -83,3 +83,20 @@ fn wraps_fields_that_exceed_the_configured_width() {
         )]"};
     assert_eq!(format_attribute(input, &config).as_deref(), Some(expected));
 }
+
+#[test]
+fn removes_one_hard_tab_and_preserves_multiline_literal_contents() {
+    let config = Config {
+        hard_tabs: true,
+        ..Config::default()
+    };
+    let input = "#[spec(requires: r\"first\n\tsecond\".is_empty(), pure)]";
+    let expected = indoc! {"
+        #[spec(
+        \trequires: r\"first
+        \tsecond\"
+        \t\t.is_empty(),
+        \tpure,
+        )]"};
+    assert_eq!(format_attribute(input, &config).as_deref(), Some(expected));
+}

@@ -201,7 +201,7 @@ fn wrap_expr(input: String) -> String {
 ///     closure: |input| input + 42,
 /// })
 /// ```
-fn unwrap_expr<'a>(_config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
+fn unwrap_expr<'a>(config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
     let mut tokens = tokenize_file(input).into_iter();
     for expected in ["fn", "f", "(", ")", "{"] {
         let next = tokens.find(|token| !token.is_trivia());
@@ -210,8 +210,27 @@ fn unwrap_expr<'a>(_config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
     let closing_brace = tokens.rfind(|token| !token.is_trivia());
     assert_eq!(closing_brace.map(|token| token.text), Some("}"));
 
-    // Keep the body's whitespace for the indentation pass.
-    tokens.collect()
+    let indent = config.nested_indent("");
+    let mut body = Vec::with_capacity(tokens.len());
+    for token in tokens {
+        if token.kind != TokenKind::Whitespace {
+            body.push(token);
+            continue;
+        }
+
+        // Only pieces following a line break can contain the wrapper's indentation.
+        for (i, piece) in token.text.split_inclusive(['\r', '\n']).enumerate() {
+            let text = if i == 0 {
+                piece
+            } else {
+                piece.strip_prefix(&indent).unwrap_or(piece)
+            };
+            if !text.is_empty() {
+                body.push(Token { text, ..token });
+            }
+        }
+    }
+    body
 }
 
 /// A top-level group is:
