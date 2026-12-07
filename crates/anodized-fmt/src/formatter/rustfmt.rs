@@ -3,6 +3,9 @@ use crate::{
     lexer::{DisplayIter, Token},
 };
 
+#[cfg(test)]
+mod tests;
+
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
 ///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` /*4*/ FIELDS /*5*/ `)` /*6*/ `]`
@@ -20,6 +23,60 @@ pub(crate) struct SpecAttrTokens<'a, S> {
     pub right_paren: &'a Token<S>,
     pub trivia_6: &'a [Token<S>],
     pub right_brack: &'a Token<S>,
+}
+
+impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
+    /// Split one complete `#[spec(...)]` into borrowed token slices.
+    /// A payload containing only trivia puts all of it in `trivia_4`.
+    pub(crate) fn from_tokens(tokens: &'a [Token<&'src str>]) -> Option<Self> {
+        let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
+        let hash = code.next()?;
+        let left_brack = code.next()?;
+        let spec = code.next()?;
+        let left_paren = code.next()?;
+        let right_brack = code.next_back()?;
+        let right_paren = code.next_back()?;
+        let wrapper = [hash, left_brack, spec, left_paren, right_paren, right_brack];
+        if hash != 0
+            || right_brack + 1 != tokens.len()
+            || wrapper.map(|i| tokens[i].text) != ["#", "[", "spec", "(", ")", "]"]
+        {
+            return None;
+        }
+
+        let start = code.clone().next().unwrap_or(right_paren);
+        let end = code.next_back().map_or(start, |i| i + 1);
+        let fields = &tokens[start..end];
+        let mut expected = Vec::new();
+        for token in fields {
+            match token.text {
+                "(" => expected.push(")"),
+                "[" => expected.push("]"),
+                "{" => expected.push("}"),
+                ")" | "]" | "}" if expected.pop() != Some(token.text) => return None,
+                _ => {}
+            }
+        }
+        if !expected.is_empty() {
+            return None;
+        }
+
+        Some(Self {
+            hash: &tokens[hash],
+            trivia_1: &tokens[hash + 1..left_brack],
+            left_brack: &tokens[left_brack],
+            trivia_2: &tokens[left_brack + 1..spec],
+            spec: &tokens[spec],
+            trivia_3: &tokens[spec + 1..left_paren],
+            left_paren: &tokens[left_paren],
+            trivia_4: &tokens[left_paren + 1..start],
+            fields,
+            trivia_5: &tokens[end..right_paren],
+            right_paren: &tokens[right_paren],
+            trivia_6: &tokens[right_paren + 1..right_brack],
+            right_brack: &tokens[right_brack],
+        })
+    }
 }
 
 pub(crate) fn format_spec_attribute(config: &Config, spec_attr: SpecAttrTokens<&str>) -> String {
