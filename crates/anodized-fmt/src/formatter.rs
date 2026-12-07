@@ -7,7 +7,7 @@ use syn::{ExprArray, FieldValue, Meta};
 use crate::config::Config;
 
 mod expr;
-mod rustfmt;
+pub(crate) mod rustfmt;
 mod spec;
 
 use expr::format_expr;

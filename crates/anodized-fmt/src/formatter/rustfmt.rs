@@ -174,7 +174,7 @@ fn wrap_expr(input: String) -> String {
 ///
 /// Example:
 ///
-/// ```rust
+/// ```text
 /// fn f() {
 ///     &(S {
 ///         // Comment
@@ -190,7 +190,7 @@ fn wrap_expr(input: String) -> String {
 ///
 /// Should become the tokenized version of the following:
 ///
-/// ```rust
+/// ```text
 /// &(S {
 ///     // Comment
 ///     list: [
