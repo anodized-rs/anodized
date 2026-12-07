@@ -1,19 +1,20 @@
 use anodized_core::syntax::SpecFields;
 
 use crate::{
-    Config, FormatError, collect::collect_spec_attrs_in_file, collect_comments::collect_comments,
-    formatter::format_spec_payload,
+    Config, FormatError, collect::collect_spec_attrs, collect_comments::collect_comments,
+    formatter::format_spec_payload, lexer::tokenize_file,
 };
 
 /// Format spec payloads and copy the surrounding source verbatim.
 pub fn format_file(source: &str, config: &Config) -> Result<String, FormatError> {
     let mut output = String::with_capacity(source.len());
     let mut copied = 0;
-    for attr in collect_spec_attrs_in_file(source)? {
-        let payload = &source[attr.payload.clone()];
-        let Some(comments) = collect_comments(payload) else {
+    let tokens = tokenize_file(source);
+    for attr in collect_spec_attrs(source, &tokens)? {
+        let Some(comments) = collect_comments(attr.tokens) else {
             continue;
         };
+        let payload = &source[attr.payload.clone()];
         let Ok(fields) = syn::parse_str::<SpecFields>(payload) else {
             continue;
         };

@@ -370,3 +370,23 @@ fn f(s: &str) {}"##;
     assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
     assert_eq!(format_file(expected, &Config::default()).unwrap(), expected);
 }
+
+#[test]
+fn comments_are_scoped_to_their_spec_payload() {
+    let source = r#"#[spec(requires:true /* skipped */)]
+fn first() {}
+#[spec(
+ // Matches "//".
+requires:s == "//") /* outside the payload */]
+fn second(s: &str) {}
+"#;
+    let expected = r#"#[spec(requires:true /* skipped */)]
+fn first() {}
+#[spec(
+    // Matches "//".
+    requires: s == "//",
+) /* outside the payload */]
+fn second(s: &str) {}
+"#;
+    assert_eq!(format_file(source, &Config::default()).unwrap(), expected);
+}
