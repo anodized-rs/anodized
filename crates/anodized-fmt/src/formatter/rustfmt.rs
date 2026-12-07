@@ -199,7 +199,41 @@ fn run_rustfmt(config: &Config, input: String) -> String {
     String::from_utf8(output.stdout).expect("rustfmt output is not UTF-8")
 }
 
+/// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
-    // For now, ignore `mangled_lists` and assume that list mangling did not happen.
-    todo!()
+    use ra_ap_rustc_lexer::TokenKind;
+
+    assert!(mangled_lists.is_empty(), "list decoding is not implemented");
+    let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
+    let [amp, paren, name, open] = std::array::from_fn(|_| code.next().expect("missing prefix"));
+    let [end, close] = std::array::from_fn(|_| code.next_back().expect("missing suffix"));
+    let first_field = code.clone().next().unwrap_or(close);
+    let after_fields = code.next_back().map_or(first_field, |i| i + 1);
+
+    // Rustfmt pads compact struct literals: `S { pure }` becomes `spec(pure)`.
+    let padding = [name + 1..open, open + 1..first_field, after_fields..close];
+    let mut decoded = Vec::new();
+    let mut cursor = amp;
+    for (index, expected, kind, text) in [
+        (amp, "&", TokenKind::Pound, "#"),
+        (paren, "(", TokenKind::OpenBracket, "["),
+        (name, "S", TokenKind::Ident, "spec"),
+        (open, "{", TokenKind::OpenParen, "("),
+        (close, "}", TokenKind::CloseParen, ")"),
+        (end, ")", TokenKind::CloseBracket, "]"),
+    ] {
+        assert_eq!(tokens[index].text, expected);
+        for i in cursor..index {
+            if tokens[i].text == " " && padding.contains(&(i..i + 1)) {
+                continue;
+            }
+            decoded.push(Token {
+                kind: tokens[i].kind,
+                text: tokens[i].text,
+            });
+        }
+        decoded.push(Token { kind, text });
+        cursor = index + 1;
+    }
+    decoded
 }
