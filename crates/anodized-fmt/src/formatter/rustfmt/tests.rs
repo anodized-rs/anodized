@@ -16,6 +16,12 @@ fn keeps_a_single_qualifier_compact() {
 }
 
 #[test]
+fn preserves_trivia_around_fields() {
+    let input = "#[spec( /* trivia 1 */ pure /* trivia 2 */ )]";
+    assert_eq!(format_attribute(input, &Config::default()), input);
+}
+
+#[test]
 fn formats_a_simple_precondition() {
     let input = "#[spec(requires:x>0)]";
     let expected = "#[spec(requires: x > 0)]";
