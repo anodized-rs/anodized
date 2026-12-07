@@ -144,25 +144,42 @@ fn default_instrument_item_fn() {
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_5));
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_6));
             if !__anodized_pre {}
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
-                ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
-            );
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             let __anodized_post = true;
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
+                    #[allow(unused_variables)]
+                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
+                        ::anodized::__::eval(|| EXPR_1),
+                        ::anodized::__::eval(|| EXPR_2),
+                    );
+                    COND_7
+                })), PAT_1),
                 __anodized_output,
             );
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
+                    #[allow(unused_variables)]
+                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
+                        ::anodized::__::eval(|| EXPR_1),
+                        ::anodized::__::eval(|| EXPR_2),
+                    );
+                    COND_8
+                })), PAT_1),
                 __anodized_output,
             );
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
+                    #[allow(unused_variables)]
+                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
+                        ::anodized::__::eval(|| EXPR_1),
+                        ::anodized::__::eval(|| EXPR_2),
+                    );
+                    COND_9
+                })), PAT_1),
                 __anodized_output,
             );
             if !__anodized_post {}
@@ -174,6 +191,60 @@ fn default_instrument_item_fn() {
         .instrument_item_fn(spec_item_fn.spec, spec_item_fn.node)
         .unwrap();
     assert_tokens_eq(&observed, &expected);
+}
+
+#[test]
+fn inert_captures_without_runtime_checks() {
+    let mut spec_item_fn: SpecItemFn = parse_quote! {
+        #[spec(
+            captures: [
+                ALIAS_1 = EXPR_1,
+                (ALIAS_2, ALIAS_3) = EXPR_2,
+            ],
+            ensures: |PAT_1| COND_1,
+            ensures: COND_2,
+        )]
+        fn FUNCTION() -> RET_TYPE { BODY }
+    };
+
+    let expected: Block = parse_quote! {
+        {
+            let __anodized_pre = true;
+            if !__anodized_pre {}
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
+            let __anodized_post = true;
+            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
+                    #[allow(unused_variables)]
+                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
+                        ::anodized::__::eval(|| EXPR_1),
+                        ::anodized::__::eval(|| EXPR_2),
+                    );
+                    COND_1
+                })), PAT_1),
+                __anodized_output,
+            );
+            let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| {
+                #[allow(unused_variables)]
+                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| EXPR_2),
+                );
+                COND_2
+            }));
+            if !__anodized_post {}
+            __anodized_output
+        }
+    };
+
+    CheckSettings::DEFAULT
+        .instrument_fn_sig_and_body(
+            &spec_item_fn.spec,
+            &spec_item_fn.node.sig,
+            &mut spec_item_fn.node.block,
+        )
+        .unwrap();
+    assert_tokens_eq(&spec_item_fn.node.block, &expected);
 }
 
 #[test]
