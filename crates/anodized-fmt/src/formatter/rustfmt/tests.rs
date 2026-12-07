@@ -17,7 +17,7 @@ fn keeps_a_single_qualifier_compact() {
 
 #[test]
 fn preserves_comments_around_fields() {
-    let input = "#[spec( /* comment 1 */ pure /* comment 2 */ )]";
+    let input = "#[spec(/* comment 1 */ pure /* comment 2 */ )]";
     assert_eq!(format_attribute(input, &Config::default()), input);
 }
 

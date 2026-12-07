@@ -95,7 +95,7 @@ pub(crate) fn format_spec_attribute(config: &Config, spec_attr: SpecAttrTokens<&
 ///
 /// Here FIELDS_1 is the input field tokens, and FIELD_2 is the list-mangled field tokens.
 ///
-/// NOTE: `spec` maps to `S` deliberately to leave room for 3 padding spaces added near `{` and `}`.
+/// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
 fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
     let t1 = spec_attr.trivia_1.display_iter();
     let t2 = spec_attr.trivia_2.display_iter();
@@ -106,7 +106,7 @@ fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
     // TODO: Handle the list-mangling later.
     let fields = spec_attr.fields.display_iter();
     let mangled_lists = vec![];
-    let expr = format!("&{t1}({t2}S {t3} {{ {t4} {fields} {t5} }} {t6})");
+    let expr = format!("&{t1}({t2}S{t3}{{{t4}{fields}{t5}}}{t6})");
     (expr, mangled_lists)
 }
 
