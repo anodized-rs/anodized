@@ -259,18 +259,28 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
     let attr = SpecAttrTokens::from_tokens_opt(tokens, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
-    // Rustfmt pads compact struct literals: `S { pure }` becomes `spec(pure)`.
-    let mut fields = attr.fields;
-    if let [Token { text: " ", .. }, rest @ ..] = fields
-        && rest.first().is_none_or(|t| !t.is_trivia())
-    {
-        fields = rest;
-    }
-    if let [rest @ .., Token { text: " ", .. }] = fields
-        && rest.last().is_none_or(|t| !t.is_trivia())
-    {
-        fields = rest;
-    }
+    let is_single_line = !attr
+        .fields
+        .iter()
+        .any(|token| token.text.contains(['\r', '\n']));
+
+    // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
+    let fields = if is_single_line {
+        let mut fields = attr.fields;
+        while let [first, rest @ ..] = fields
+            && first.kind == TokenKind::Whitespace
+        {
+            fields = rest;
+        }
+        while let [rest @ .., last] = fields
+            && last.kind == TokenKind::Whitespace
+        {
+            fields = rest;
+        }
+        fields
+    } else {
+        attr.fields
+    };
 
     let spec = SpecAttrTokenMapping::IDENTITY;
     let token = |kind, text| Token { kind, text };
