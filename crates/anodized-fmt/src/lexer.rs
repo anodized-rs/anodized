@@ -1,9 +1,37 @@
+use std::fmt;
+
 use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
 
 #[derive(Debug)]
 pub(crate) struct Token<S> {
     pub kind: TokenKind,
     pub text: S,
+}
+
+impl<S: fmt::Display> fmt::Display for Token<S> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.text.fmt(f)
+    }
+}
+
+pub(crate) trait DisplayIter {
+    /// Display the items in order, without adding separators.
+    fn display_iter(self) -> impl fmt::Display;
+}
+
+impl<I> DisplayIter for I
+where
+    I: IntoIterator<Item: fmt::Display, IntoIter: Clone>,
+{
+    fn display_iter(self) -> impl fmt::Display {
+        let iter = self.into_iter();
+        fmt::from_fn(move |f| {
+            for item in iter.clone() {
+                fmt::Display::fmt(&item, f)?;
+            }
+            Ok(())
+        })
+    }
 }
 
 impl<S> Token<S> {
@@ -47,6 +75,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn displays_an_iterator_twice_into_a_byte_buffer() {
+        use std::io::Write;
+
+        let items = (1..=3).display_iter();
+        let mut bytes = [0; 6];
+        write!(bytes.as_mut_slice(), "{items}{items}").unwrap();
+        assert_eq!(&bytes, b"123123");
+    }
+
+    #[test]
     fn preserves_each_nonempty_prefix_as_one_unknown_token() {
         for prefix in ["", "\u{feff}", "#!/bin/tool", "\u{feff}#!/bin/tool"] {
             let source = format!("{prefix}\n#[spec(pure)]");
@@ -57,8 +95,7 @@ mod tests {
                 assert_eq!(tokens[0].kind, TokenKind::Unknown);
                 assert_eq!(tokens[0].text, prefix);
             }
-            let reconstructed: String = tokens.iter().map(|token| token.text).collect();
-            assert_eq!(reconstructed, source);
+            assert_eq!(tokens.iter().display_iter().to_string(), source);
         }
     }
 }

@@ -1,4 +1,7 @@
-use crate::{Config, lexer::Token};
+use crate::{
+    Config,
+    lexer::{DisplayIter, Token},
+};
 
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
@@ -25,7 +28,7 @@ pub(crate) fn format_spec_attribute(config: &Config, spec_attr: SpecAttrTokens<&
     let fmt_output = run_rustfmt(config, fmt_input);
     let formatted_expr = unwrap_expr(config, &fmt_output);
     let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
-    format!("{formatted_spec}")
+    formatted_spec.iter().display_iter().to_string()
 }
 
 /// Encode a `spec` attribute's tokens as follows:
@@ -37,14 +40,14 @@ pub(crate) fn format_spec_attribute(config: &Config, spec_attr: SpecAttrTokens<&
 ///
 /// NOTE: `spec` maps to `S` deliberately to leave room for 3 padding spaces added near `{` and `}`.
 fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
-    let t1 = spec_attr.trivia_1;
-    let t2 = spec_attr.trivia_2;
-    let t3 = spec_attr.trivia_3;
-    let t4 = spec_attr.trivia_4;
-    let t5 = spec_attr.trivia_5;
-    let t6 = spec_attr.trivia_6;
+    let t1 = spec_attr.trivia_1.display_iter();
+    let t2 = spec_attr.trivia_2.display_iter();
+    let t3 = spec_attr.trivia_3.display_iter();
+    let t4 = spec_attr.trivia_4.display_iter();
+    let t5 = spec_attr.trivia_5.display_iter();
+    let t6 = spec_attr.trivia_6.display_iter();
     // TODO: Handle the list-mangling later.
-    let fields = spec_attr.fields;
+    let fields = spec_attr.fields.display_iter();
     let mangled_lists = vec![];
     let expr = format!("&{t1}({t2}S {t3} {{ {t4} {fields} {t5} }} {t6})");
     (expr, mangled_lists)
