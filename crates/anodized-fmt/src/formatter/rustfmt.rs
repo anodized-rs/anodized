@@ -1,3 +1,5 @@
+use ra_ap_rustc_lexer::TokenKind;
+
 use crate::{
     Config,
     lexer::{DisplayIter, Token, tokenize_file},
@@ -79,13 +81,30 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
     }
 }
 
-pub(crate) fn format_spec_attribute(config: &Config, spec_attr: SpecAttrTokens<&str>) -> String {
+/// Return `None` for comments between `#` and `[` or between `spec` and `(`:
+/// rustfmt can skip the encoded expression to preserve comments in those gaps.
+pub(crate) fn format_spec_attribute(
+    config: &Config,
+    spec_attr: SpecAttrTokens<&str>,
+) -> Option<String> {
+    if spec_attr
+        .trivia_1
+        .iter()
+        .chain(spec_attr.trivia_3)
+        .any(|token| token.kind != TokenKind::Whitespace)
+    {
+        // When tokens appear in those positions, `rustfmt` will refuses to format the payload.
+        // TODO: Revisit this simplification in case if it affects a real use case of Anodized.
+        return None;
+    }
+
     let (raw_expr, mangled_lists) = encode_payload(spec_attr);
     let fmt_input = wrap_expr(raw_expr);
     let fmt_output = run_rustfmt(config, fmt_input);
     let formatted_expr = unwrap_expr(config, &fmt_output);
     let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
-    formatted_spec.iter().display_iter().to_string()
+
+    Some(formatted_spec.iter().display_iter().to_string())
 }
 
 /// Encode a `spec` attribute's tokens as follows:
@@ -201,8 +220,6 @@ fn run_rustfmt(config: &Config, input: String) -> String {
 
 /// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
-    use ra_ap_rustc_lexer::TokenKind;
-
     assert!(mangled_lists.is_empty(), "list decoding is not implemented");
     let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
     let [amp, paren, name, open] = std::array::from_fn(|_| code.next().expect("missing prefix"));
