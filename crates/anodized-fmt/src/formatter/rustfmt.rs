@@ -101,9 +101,36 @@ fn find_top_level_groups<S>(tokens: &[Token<S>]) -> Vec<&[Token<S>]> {
 }
 
 fn run_rustfmt(config: &Config, input: String) -> String {
-    // TODO: Actually run `rustfmt` on `payload_file` here later.
-    //   For now, we just pretend it gives the input back unaltered.
-    input
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("rustfmt")
+        .args(["--edition", "2024", "--emit", "stdout", "--config"])
+        .arg(format!(
+            "max_width={},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
+            config.max_width, config.hard_tabs, config.tab_spaces
+        ))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("failed to start rustfmt");
+    let written = child
+        .stdin
+        .take()
+        .expect("rustfmt stdin is piped")
+        .write_all(input.as_bytes());
+    let output = child
+        .wait_with_output()
+        .expect("failed to wait for rustfmt");
+    assert!(
+        output.status.success(),
+        "rustfmt failed ({}): {}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr).trim_end()
+    );
+    written.expect("failed to write input to rustfmt");
+    String::from_utf8(output.stdout).expect("rustfmt output is not UTF-8")
 }
 
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
