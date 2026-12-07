@@ -16,6 +16,9 @@ pub use source_file::{check_file, format_file};
 
 #[derive(Debug, thiserror::Error)]
 pub enum FormatError {
+    #[error("Unmatched delimiter at byte {0}")]
+    UnmatchedDelimiter(usize),
+
     #[error("Failed to parse spec attribute: {0}")]
     SpecParseError(#[from] syn::Error),
 

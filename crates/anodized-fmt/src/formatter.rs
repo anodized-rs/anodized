@@ -11,7 +11,7 @@ mod spec;
 
 use expr::format_expr;
 
-pub use spec::format_spec_attribute;
+pub use spec::format_spec_payload;
 
 /// The main formatter struct that tracks state during formatting.
 pub struct Formatter<'a> {
@@ -21,24 +21,24 @@ pub struct Formatter<'a> {
     settings: &'a Config,
     /// Standalone comments keyed by source line
     comments: HashMap<usize, String>,
-    /// Current indentation level (in spaces)
-    base_indent: usize,
+    base_indent: &'a str,
+    field_indent: String,
 }
 
 impl<'a> Formatter<'a> {
     /// Create a formatter with comment map and base indentation (for comment-preserving formatting).
-    pub fn new(settings: &'a Config, base_indent: usize, comments: HashMap<usize, String>) -> Self {
+    pub fn new(
+        settings: &'a Config,
+        base_indent: &'a str,
+        comments: HashMap<usize, String>,
+    ) -> Self {
         Self {
             output: String::new(),
             settings,
             comments,
             base_indent,
+            field_indent: settings.nested_indent(base_indent),
         }
-    }
-
-    /// Set the current indentation level.
-    pub fn set_indent(&mut self, spaces: usize) {
-        self.base_indent = spaces;
     }
 
     /// Write a string to the output.
@@ -51,9 +51,9 @@ impl<'a> Formatter<'a> {
         self.output.push('\n');
     }
 
-    /// Write indentation spaces.
-    pub fn write_indent(&mut self) {
-        self.output.push_str(&" ".repeat(self.base_indent));
+    /// Indent a field or its leading comment.
+    pub fn write_field_indent(&mut self) {
+        self.output.push_str(&self.field_indent);
     }
 
     /// Get the formatted output.
@@ -69,7 +69,7 @@ impl<'a> Formatter<'a> {
         {
             self.write(&Self::format_cfg_attr(&meta));
             self.newline();
-            self.write_indent();
+            self.write_field_indent();
         }
 
         if field.colon_token.is_none() {
@@ -118,7 +118,7 @@ impl<'a> Formatter<'a> {
         }
 
         let mut result = String::from("[\n");
-        let elem_indent = " ".repeat(self.base_indent + self.settings.tab_spaces);
+        let elem_indent = self.settings.nested_indent(&self.field_indent);
 
         for (i, elem) in elems.iter().enumerate() {
             if let Some(lines) = elem_lines {
@@ -142,7 +142,7 @@ impl<'a> Formatter<'a> {
             result.push_str(",\n");
         }
 
-        result.push_str(&" ".repeat(self.base_indent));
+        result.push_str(&self.field_indent);
         result.push(']');
 
         result

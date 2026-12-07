@@ -1,18 +1,12 @@
 use std::collections::HashMap;
 
-use crop::Rope;
-use proc_macro2::LineColumn;
-
 /// Map zero-based source lines to the text following a standalone `//`.
-pub(crate) fn extract_standalone_comments(
-    source: &str,
-    start_line: usize,
-) -> HashMap<usize, String> {
+pub(crate) fn extract_standalone_comments(source: &str) -> HashMap<usize, String> {
     let mut result = HashMap::new();
 
     for (idx, line) in source.lines().enumerate() {
         if let Some(text) = line.trim_start().strip_prefix("//") {
-            result.insert(start_line + idx, text.trim().to_owned());
+            result.insert(idx, text.trim().to_owned());
         }
     }
 
@@ -65,14 +59,6 @@ pub(crate) fn has_problematic_comments(source: &str) -> bool {
     false
 }
 
-/// Convert a LineColumn position to a byte offset in the Rope.
-pub fn line_column_to_byte(source: &Rope, point: LineColumn) -> usize {
-    let line_byte = source.byte_of_line(point.line - 1);
-    let line = source.line(point.line - 1);
-    let char_byte: usize = line.chars().take(point.column).map(|c| c.len_utf8()).sum();
-    line_byte + char_byte
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,7 +66,7 @@ mod tests {
     #[test]
     fn test_extract_standalone_comments() {
         let source = "requires: x > 0,\n// This is a comment\nensures: *output > 0";
-        let comments = extract_standalone_comments(source, 0);
+        let comments = extract_standalone_comments(source);
 
         assert_eq!(
             comments.get(&1).map(String::as_str),
@@ -93,12 +79,12 @@ mod tests {
     #[test]
     fn test_extract_multiple_comments_and_empty_lines() {
         let source = "// First comment\n\n//\nrequires: x > 0";
-        let comments = extract_standalone_comments(source, 5);
+        let comments = extract_standalone_comments(source);
 
-        assert_eq!(comments.get(&5).map(String::as_str), Some("First comment"));
-        assert!(!comments.contains_key(&6));
-        assert_eq!(comments.get(&7).map(String::as_str), Some(""));
-        assert!(!comments.contains_key(&8)); // Code line
+        assert_eq!(comments.get(&0).map(String::as_str), Some("First comment"));
+        assert!(!comments.contains_key(&1));
+        assert_eq!(comments.get(&2).map(String::as_str), Some(""));
+        assert!(!comments.contains_key(&3)); // Code line
     }
 
     #[test]

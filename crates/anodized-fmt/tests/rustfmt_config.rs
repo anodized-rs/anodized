@@ -15,15 +15,26 @@ fn resolve_rustfmt_settings_per_file() {
     .unwrap();
     fs::write(
         nested.join(".rustfmt.toml"),
-        "max_width = 72\ntab_spaces = 8\n",
+        "max_width = 72\ntab_spaces = 8\nhard_tabs = true\n",
     )
     .unwrap();
     let files = [
-        (root.join("root.rs"), 88, 2),
-        (nested.join("inner file.rs"), 72, 8),
+        (root.join("root.rs"), 88, 2, false),
+        (nested.join("inner file.rs"), 72, 8, true),
     ];
-    for (path, _, _) in &files {
-        fs::write(path, "#[spec(pure,requires:true)]\nfn f() {}\n").unwrap();
+    for (path, ..) in &files {
+        fs::write(
+            path,
+            "mod m {\n#[spec(pure,requires:[true,false])]\nfn f() {}\n}\n",
+        )
+        .unwrap();
+        assert!(
+            Command::new("rustfmt")
+                .arg(path)
+                .status()
+                .unwrap()
+                .success()
+        );
     }
 
     let cli = env!("CARGO_BIN_EXE_anodized-fmt");
@@ -37,7 +48,7 @@ fn resolve_rustfmt_settings_per_file() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    for (path, width, indent) in files {
+    for (path, width, indent, hard_tabs) in files {
         let printed = Command::new(cli)
             .args(["--print-config", "current"])
             .arg(&path)
@@ -49,12 +60,28 @@ fn resolve_rustfmt_settings_per_file() {
             String::from_utf8_lossy(&printed.stderr)
         );
         let config: Config = toml::from_slice(&printed.stdout).unwrap();
-        assert_eq!((config.max_width, config.tab_spaces), (width, indent));
-        let spaces = " ".repeat(indent);
         assert_eq!(
-            fs::read_to_string(path).unwrap(),
-            format!("#[spec(\n{spaces}pure,\n{spaces}requires: true,\n)]\nfn f() {{}}\n")
+            (config.max_width, config.tab_spaces, config.hard_tabs),
+            (width, indent, hard_tabs)
         );
+        let unit = if hard_tabs {
+            String::from("\t")
+        } else {
+            " ".repeat(indent)
+        };
+        let expected = "mod m {
+    #[spec(
+        pure,
+        requires: [
+            true,
+            false,
+        ],
+    )]
+    fn f() {}
+}
+"
+        .replace("    ", &unit);
+        assert_eq!(fs::read_to_string(path).unwrap(), expected);
     }
     assert!(check.status().unwrap().success());
 }

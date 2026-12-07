@@ -67,7 +67,10 @@ Install `rustfmt` on your PATH and put shared settings in `rustfmt.toml` or `.ru
 If you previously used `anodized-fmt.toml`, move the settings you want to keep into your rustfmt configuration.
 
 ```toml
-# Number of spaces for indentation
+# Use tabs for indentation when true
+hard_tabs = false
+
+# Width of an indentation level in columns
 tab_spaces = 4
 
 # Reported width for future spec line wrapping
@@ -117,9 +120,9 @@ let formatted = format_file(source, &config)?;
 
 ## How It Works
 
-1. **Find** - Locate `#[spec(` patterns in source text using simple string search
+1. **Find** - Lex the source and locate outer `#[spec(...)]` attributes using balanced delimiters, including attributes inside macros
 2. **Parse** - Parse each spec using `anodized-core::SpecFields` for permissive parsing
 3. **Format** - Format the spec fields in source order
-4. **Replace** - Substitute the original attribute with the formatted version
+4. **Replace** - Replace each payload and copy the surrounding source verbatim
 
 Individual expressions (`syn::expr::Expr`) are formatted using `prettyplease`.
