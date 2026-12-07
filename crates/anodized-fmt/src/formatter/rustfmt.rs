@@ -29,7 +29,7 @@ pub(crate) struct SpecAttrTokens<'a, S> {
 pub(crate) struct SpecAttrTokenMapping<S> {
     pub hash: TokenKind,
     pub left_brack: TokenKind,
-    pub ident: S,
+    pub spec_ident: S,
     pub left_paren: TokenKind,
     pub right_paren: TokenKind,
     pub right_brack: TokenKind,
@@ -39,7 +39,7 @@ impl SpecAttrTokenMapping<&'static str> {
     const IDENTITY: Self = Self {
         hash: TokenKind::Pound,
         left_brack: TokenKind::OpenBracket,
-        ident: "spec",
+        spec_ident: "spec",
         left_paren: TokenKind::OpenParen,
         right_paren: TokenKind::CloseParen,
         right_brack: TokenKind::CloseBracket,
@@ -48,7 +48,7 @@ impl SpecAttrTokenMapping<&'static str> {
     const ENCODED: Self = Self {
         hash: TokenKind::And,
         left_brack: TokenKind::OpenParen,
-        ident: "S",
+        spec_ident: "S",
         left_paren: TokenKind::OpenBrace,
         right_paren: TokenKind::CloseBrace,
         right_brack: TokenKind::CloseParen,
@@ -79,7 +79,7 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
         if tokens[hash].kind != mapping.hash
             || tokens[left_brack].kind != mapping.left_brack
             || tokens[spec].kind != TokenKind::Ident
-            || tokens[spec].text != mapping.ident
+            || tokens[spec].text != mapping.spec_ident
             || tokens[left_paren].kind != mapping.left_paren
             || tokens[right_paren].kind != mapping.right_paren
             || tokens[right_brack].kind != mapping.right_brack
@@ -280,7 +280,7 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
         &[token(spec.left_brack, "[")],
         attr.trivia_2,
         &[
-            token(TokenKind::Ident, spec.ident),
+            token(TokenKind::Ident, spec.spec_ident),
             token(spec.left_paren, "("),
         ],
         fields,
