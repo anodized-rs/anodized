@@ -6,7 +6,7 @@ use crate::lexer::Token;
 
 /// Collect standalone line comments by payload-relative line. Return `None` if
 /// the renderer cannot preserve a comment's position or its documentation style.
-pub(crate) fn collect_comments(payload: &[Token<'_>]) -> Option<HashMap<usize, String>> {
+pub(crate) fn collect_comments<'a>(payload: &[Token<'a>]) -> Option<HashMap<usize, &'a str>> {
     let mut comments = HashMap::new();
     let mut line = 0;
     // The opening parenthesis precedes the payload on line zero.
@@ -20,7 +20,7 @@ pub(crate) fn collect_comments(payload: &[Token<'_>]) -> Option<HashMap<usize, S
             TokenKind::LineComment { doc_style: None }
                 if start_line != last_code_line && expression_depth == 0 =>
             {
-                comments.insert(start_line, token.text[2..].trim().to_owned());
+                comments.insert(start_line, token.text[2..].trim());
             }
             TokenKind::LineComment { .. } | TokenKind::BlockComment { .. } => return None,
             // Array elements can carry standalone comments. Parenthesized
@@ -45,11 +45,7 @@ mod tests {
         let comments = collect_comments(&tokens).unwrap();
         assert_eq!(
             comments,
-            HashMap::from([
-                (1, "First /* comment".to_owned()),
-                (3, String::new()),
-                (5, "second".to_owned()),
-            ])
+            HashMap::from([(1, "First /* comment"), (3, ""), (5, "second")])
         );
     }
 }

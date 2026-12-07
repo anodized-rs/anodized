@@ -17,7 +17,7 @@ pub fn format_spec_payload(
     spec_fields: &SpecFields,
     config: &Config,
     base_indent: &str,
-    comments: HashMap<usize, String>,
+    comments: HashMap<usize, &str>,
 ) -> Option<String> {
     let mut formatter = Formatter::new(config, base_indent, comments);
     formatter.spec_fields(spec_fields);
@@ -45,7 +45,7 @@ impl Formatter<'_> {
             for line in next_comment_line..field_line {
                 if let Some(comment) = self.comments.remove(&line) {
                     self.write_field_indent();
-                    write_comment_line(&mut self.output, &comment);
+                    write_comment_line(&mut self.output, comment);
                 }
             }
             // Span lines are one-based, so this is the next zero-based line.

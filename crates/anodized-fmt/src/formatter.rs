@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use quote::ToTokens;
 use syn::spanned::Spanned;
-use syn::{FieldValue, Meta};
+use syn::{ExprArray, FieldValue, Meta};
 
 use crate::config::Config;
 
@@ -20,7 +20,7 @@ pub struct Formatter<'a> {
     /// Configuration settings
     settings: &'a Config,
     /// Standalone comments keyed by source line
-    comments: HashMap<usize, String>,
+    comments: HashMap<usize, &'a str>,
     base_indent: &'a str,
     field_indent: String,
 }
@@ -30,7 +30,7 @@ impl<'a> Formatter<'a> {
     pub fn new(
         settings: &'a Config,
         base_indent: &'a str,
-        comments: HashMap<usize, String>,
+        comments: HashMap<usize, &'a str>,
     ) -> Self {
         Self {
             output: String::new(),
@@ -76,20 +76,7 @@ impl<'a> Formatter<'a> {
             self.write(&format!("{},", field.member.to_token_stream()));
         } else {
             let value_str = if let syn::Expr::Array(array) = &field.expr {
-                let elem_strs = Vec::from_iter(array.elems.iter().map(format_expr));
-                let elem_lines: Vec<usize> = array
-                    .elems
-                    .iter()
-                    .map(|e| e.span().start().line.saturating_sub(1))
-                    .collect();
-                let bracket_line = array
-                    .bracket_token
-                    .span
-                    .open()
-                    .start()
-                    .line
-                    .saturating_sub(1);
-                self.format_array(&elem_strs, Some(&elem_lines), Some(bracket_line))
+                self.format_array(array)
             } else {
                 format_expr(&field.expr)
             };
@@ -101,44 +88,29 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Format an array expression with proper indentation.
-    ///
-    /// When `elem_lines` is provided, comments from `self.comments`
-    /// are flushed before each element at the appropriate line positions.
-    /// `bracket_line` is the 0-indexed line of the opening `[`, used to determine
-    /// the comment range for the first element.
-    fn format_array(
-        &mut self,
-        elems: &[String],
-        elem_lines: Option<&[usize]>,
-        bracket_line: Option<usize>,
-    ) -> String {
-        if elems.is_empty() {
+    /// Format each array element with the standalone comments that precede it.
+    fn format_array(&mut self, array: &ExprArray) -> String {
+        if array.elems.is_empty() {
             return "[]".to_string();
         }
 
         let mut result = String::from("[\n");
         let elem_indent = self.settings.nested_indent(&self.field_indent);
-
-        for (i, elem) in elems.iter().enumerate() {
-            if let Some(lines) = elem_lines {
-                let target_line = lines[i];
-                let start_line = if i == 0 {
-                    bracket_line.map_or(target_line, |bl| bl + 1)
-                } else {
-                    lines[i - 1] + 1
-                };
-
-                for line_idx in start_line..target_line {
-                    if let Some(comment) = self.comments.remove(&line_idx) {
-                        result.push_str(&elem_indent);
-                        write_comment_line(&mut result, &comment);
-                    }
+        // Spans are one-based. The opening bracket's line number is also
+        // the zero-based index of the first possible comment on the next line.
+        let mut next_comment_line = array.bracket_token.span.open().start().line;
+        for elem in &array.elems {
+            let elem_line = elem.span().start().line;
+            for line in next_comment_line..elem_line.saturating_sub(1) {
+                if let Some(comment) = self.comments.remove(&line) {
+                    result.push_str(&elem_indent);
+                    write_comment_line(&mut result, comment);
                 }
             }
+            next_comment_line = elem_line;
 
             result.push_str(&elem_indent);
-            result.push_str(elem);
+            result.push_str(&format_expr(elem));
             result.push_str(",\n");
         }
 
