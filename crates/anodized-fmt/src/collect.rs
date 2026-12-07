@@ -22,45 +22,50 @@ pub fn collect_spec_attrs<'a>(
     source: &'a str,
     tokens: &'a [Token<'a>],
 ) -> Result<Vec<SpecAttr<'a>>> {
+    let mut offset = 0;
     let mut code = tokens
         .iter()
         .enumerate()
-        .filter(|(_, t)| !t.is_trivia())
+        .filter_map(|(index, token)| {
+            let start = offset;
+            offset += token.text.len();
+            (!token.is_trivia()).then_some((index, start, token))
+        })
         .peekable();
     let mut attrs = Vec::new();
     let mut delimiters = Vec::new();
     let mut previous = [(0, ""); 3];
     let mut active_spec = None;
 
-    while let Some((index, token)) = code.next() {
+    while let Some((index, start, token)) = code.next() {
         match token.kind {
             TokenKind::OpenParen => {
-                delimiters.push((index, TokenKind::CloseParen));
+                delimiters.push((start, TokenKind::CloseParen));
                 if let [(hash, "#"), (_, "["), (_, "spec")] = previous
                     && active_spec.is_none()
                 {
-                    active_spec = Some((hash, index));
+                    active_spec = Some((hash, start, index));
                 }
             }
-            TokenKind::OpenBracket => delimiters.push((index, TokenKind::CloseBracket)),
-            TokenKind::OpenBrace => delimiters.push((index, TokenKind::CloseBrace)),
+            TokenKind::OpenBracket => delimiters.push((start, TokenKind::CloseBracket)),
+            TokenKind::OpenBrace => delimiters.push((start, TokenKind::CloseBrace)),
             TokenKind::CloseParen | TokenKind::CloseBracket | TokenKind::CloseBrace => {
                 let Some((open, expected)) = delimiters.pop() else {
-                    return Err(FormatError::UnmatchedDelimiter(token.start));
+                    return Err(FormatError::UnmatchedDelimiter(start));
                 };
                 if token.kind != expected {
-                    return Err(FormatError::UnmatchedDelimiter(token.start));
+                    return Err(FormatError::UnmatchedDelimiter(start));
                 }
-                if let Some((hash, paren)) = active_spec
+                if let Some((hash, paren, paren_index)) = active_spec
                     && open == paren
                 {
                     if code
                         .peek()
-                        .is_some_and(|(_, next)| next.kind == TokenKind::CloseBracket)
+                        .is_some_and(|(_, _, next)| next.kind == TokenKind::CloseBracket)
                     {
                         attrs.push(SpecAttr {
-                            payload: tokens[open].start + 1..token.start,
-                            tokens: &tokens[open + 1..index],
+                            payload: open + 1..start,
+                            tokens: &tokens[paren_index + 1..index],
                             base_indent: line_indent(source, hash),
                         });
                     }
@@ -70,10 +75,10 @@ pub fn collect_spec_attrs<'a>(
             _ => {}
         }
         previous.rotate_left(1);
-        previous[2] = (token.start, token.text);
+        previous[2] = (start, token.text);
     }
     if let Some((open, _)) = delimiters.pop() {
-        return Err(FormatError::UnmatchedDelimiter(tokens[open].start));
+        return Err(FormatError::UnmatchedDelimiter(open));
     }
     Ok(attrs)
 }

@@ -3,7 +3,6 @@ use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
 #[derive(Debug)]
 pub(crate) struct Token<'a> {
     pub kind: TokenKind,
-    pub start: usize,
     pub text: &'a str,
 }
 
@@ -21,7 +20,7 @@ impl Token<'_> {
     }
 }
 
-/// Keep trivia and source offsets so consumers can use slices of the same tokens.
+/// Keep the original text of every token, including trivia.
 pub(crate) fn tokenize_file(source: &str) -> Vec<Token<'_>> {
     let input = source.strip_prefix('\u{feff}').unwrap_or(source);
     let mut offset = source.len() - input.len() + strip_shebang(input).unwrap_or(0);
@@ -29,7 +28,6 @@ pub(crate) fn tokenize_file(source: &str) -> Vec<Token<'_>> {
     if offset > 0 {
         tokens.push(Token {
             kind: TokenKind::Unknown,
-            start: 0,
             text: &source[..offset],
         });
     }
@@ -38,7 +36,6 @@ pub(crate) fn tokenize_file(source: &str) -> Vec<Token<'_>> {
         offset += token.len as usize;
         tokens.push(Token {
             kind: token.kind,
-            start,
             text: &source[start..offset],
         });
     }
@@ -60,11 +57,7 @@ mod tests {
                 assert_eq!(tokens[0].kind, TokenKind::Unknown);
                 assert_eq!(tokens[0].text, prefix);
             }
-            let mut reconstructed = String::new();
-            for token in tokens {
-                assert_eq!(token.start, reconstructed.len());
-                reconstructed.push_str(token.text);
-            }
+            let reconstructed: String = tokens.iter().map(|token| token.text).collect();
             assert_eq!(reconstructed, source);
         }
     }
