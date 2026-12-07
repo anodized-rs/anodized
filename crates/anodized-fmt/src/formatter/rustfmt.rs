@@ -12,18 +12,18 @@ mod tests;
 ///
 ///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
 pub(crate) struct SpecAttrTokens<'a, S> {
-    pub hash: &'a Token<S>,
+    pub hash: Token<S>,
     pub trivia_1: &'a [Token<S>],
-    pub left_brack: &'a Token<S>,
+    pub left_brack: Token<S>,
     pub trivia_2: &'a [Token<S>],
-    pub spec: &'a Token<S>,
+    pub spec: Token<S>,
     pub trivia_3: &'a [Token<S>],
-    pub left_paren: &'a Token<S>,
+    pub left_paren: Token<S>,
     /// All tokens inside the payload delimiters, including leading and trailing trivia.
     pub fields: &'a [Token<S>],
-    pub right_paren: &'a Token<S>,
+    pub right_paren: Token<S>,
     pub trivia_4: &'a [Token<S>],
-    pub right_brack: &'a Token<S>,
+    pub right_brack: Token<S>,
 }
 
 pub(crate) struct SpecAttrTokenMapping<S> {
@@ -64,7 +64,7 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
         Self::from_tokens_opt(tokens, SpecAttrTokenMapping::IDENTITY)
     }
 
-    /// Match the mapped wrapper, ignoring outer trivia and borrowing each interior gap.
+    /// Match the mapped wrapper and return `#[spec(...)]` tokens with borrowed fields and trivia.
     fn from_tokens_opt(
         tokens: &'a [Token<&'src str>],
         mapping: SpecAttrTokenMapping<&str>,
@@ -102,18 +102,19 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
             return None;
         }
 
+        let token = |kind, text| Token { kind, text };
         Some(Self {
-            hash: &tokens[hash],
+            hash: token(TokenKind::Pound, "#"),
             trivia_1: &tokens[hash + 1..left_brack],
-            left_brack: &tokens[left_brack],
+            left_brack: token(TokenKind::OpenBracket, "["),
             trivia_2: &tokens[left_brack + 1..spec],
-            spec: &tokens[spec],
+            spec: token(TokenKind::Ident, "spec"),
             trivia_3: &tokens[spec + 1..left_paren],
-            left_paren: &tokens[left_paren],
+            left_paren: token(TokenKind::OpenParen, "("),
             fields,
-            right_paren: &tokens[right_paren],
+            right_paren: token(TokenKind::CloseParen, ")"),
             trivia_4: &tokens[right_paren + 1..right_brack],
-            right_brack: &tokens[right_brack],
+            right_brack: token(TokenKind::CloseBracket, "]"),
         })
     }
 }
@@ -282,21 +283,16 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
         attr.fields
     };
 
-    let spec = SpecAttrTokenMapping::IDENTITY;
-    let token = |kind, text| Token { kind, text };
     [
-        &[token(spec.hash, "#")][..],
+        &[attr.hash][..],
         attr.trivia_1,
-        &[token(spec.left_brack, "[")],
+        &[attr.left_brack],
         attr.trivia_2,
-        &[
-            token(TokenKind::Ident, spec.spec_ident),
-            token(spec.left_paren, "("),
-        ],
+        &[attr.spec, attr.left_paren],
         fields,
-        &[token(spec.right_paren, ")")],
+        &[attr.right_paren],
         attr.trivia_4,
-        &[token(spec.right_brack, "]")],
+        &[attr.right_brack],
     ]
     .concat()
 }
