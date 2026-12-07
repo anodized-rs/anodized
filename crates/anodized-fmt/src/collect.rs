@@ -1,8 +1,8 @@
 use std::ops::Range;
 
-use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
+use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang};
 
-use crate::{FormatError, Result};
+use crate::{FormatError, Result, lexer::lex};
 
 #[derive(Debug)]
 pub struct SpecAttr<'a> {
@@ -21,16 +21,16 @@ fn line_indent(source: &str, offset: usize) -> &str {
 fn tokens(source: &str) -> impl Iterator<Item = (usize, &str)> {
     let input = source.strip_prefix('\u{feff}').unwrap_or(source);
     let mut offset = source.len() - input.len() + strip_shebang(input).unwrap_or(0);
-    tokenize(&source[offset..], FrontmatterAllowed::Yes).filter_map(move |token| {
+    lex(&source[offset..], FrontmatterAllowed::Yes).filter_map(move |(kind, text)| {
         let start = offset;
-        offset += token.len as usize;
-        match token.kind {
+        offset += text.len();
+        match kind {
             TokenKind::Whitespace
             | TokenKind::LineComment { doc_style: None }
             | TokenKind::BlockComment {
                 doc_style: None, ..
             } => None,
-            _ => Some((start, &source[start..offset])),
+            _ => Some((start, text)),
         }
     })
 }

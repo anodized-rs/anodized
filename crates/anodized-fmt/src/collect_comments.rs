@@ -1,62 +1,37 @@
 use std::collections::HashMap;
 
-/// Map zero-based source lines to the text following a standalone `//`.
-pub(crate) fn extract_standalone_comments(source: &str) -> HashMap<usize, String> {
-    let mut result = HashMap::new();
+use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind};
 
-    for (idx, line) in source.lines().enumerate() {
-        if let Some(text) = line.trim_start().strip_prefix("//") {
-            result.insert(idx, text.trim().to_owned());
-        }
-    }
+use crate::lexer::lex;
 
-    result
-}
-
-/// Check if source text has block comments, inline comments, or comments
-/// inside nested delimiters.
-///
-/// Comments inside `[]` brackets are allowed — those are handled by the formatter's
-/// comment-aware array formatting. Comments inside `{}` or `()` are problematic
-/// because prettyplease strips them when reformatting expressions.
-pub(crate) fn has_problematic_comments(source: &str) -> bool {
-    // A block comment is not represented in syn's tokens. As for inline line
-    // comments below, leave the original attribute alone when in doubt.
-    if source.contains("/*") {
-        return true;
-    }
-    for line in source.lines() {
-        if let Some((before, _after)) = line.split_once("//") {
-            let before_trimmed = before.trim();
-            if !before_trimmed.is_empty() && !before_trimmed.starts_with("//") {
-                return true;
+/// Collect standalone line comments by payload-relative line. Return `None` if
+/// the renderer cannot preserve a comment's position or its documentation style.
+pub(crate) fn collect_comments(payload: &str) -> Option<HashMap<usize, String>> {
+    let mut comments = HashMap::new();
+    let mut line = 0;
+    // The opening parenthesis precedes the payload on line zero.
+    let mut last_code_line = 0;
+    let mut nested = 0;
+    for (kind, text) in lex(payload, FrontmatterAllowed::No) {
+        let start_line = line;
+        line += text.bytes().filter(|&b| b == b'\n').count();
+        match kind {
+            TokenKind::Whitespace => continue,
+            TokenKind::LineComment { doc_style: None }
+                if start_line != last_code_line && nested == 0 =>
+            {
+                comments.insert(start_line, text[2..].trim().to_owned());
             }
+            TokenKind::LineComment { .. } | TokenKind::BlockComment { .. } => return None,
+            // Array elements can carry standalone comments. Parenthesized
+            // expressions and blocks are printed by prettyplease.
+            TokenKind::OpenParen | TokenKind::OpenBrace => nested += 1,
+            TokenKind::CloseParen | TokenKind::CloseBrace => nested -= 1,
+            _ => {}
         }
+        last_code_line = line;
     }
-
-    let mut block_depth: i32 = 0;
-
-    for line in source.lines() {
-        let trimmed = line.trim();
-
-        let code_part = trimmed
-            .split_once("//")
-            .map_or(trimmed, |(before, _)| before);
-
-        for ch in code_part.chars() {
-            match ch {
-                '{' => block_depth += 1,
-                '}' => block_depth = block_depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-
-        if block_depth > 0 && trimmed.starts_with("//") {
-            return true;
-        }
-    }
-
-    false
+    Some(comments)
 }
 
 #[cfg(test)]
@@ -64,51 +39,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_extract_standalone_comments() {
-        let source = "requires: x > 0,\n// This is a comment\nensures: *output > 0";
-        let comments = extract_standalone_comments(source);
-
+    fn collects_bare_and_standalone_comments_with_their_line_numbers() {
+        let source = "\n  // First /* comment\r\n\r\n//\nrequires: [\n  // second\ntrue]";
+        let comments = collect_comments(source).unwrap();
         assert_eq!(
-            comments.get(&1).map(String::as_str),
-            Some("This is a comment")
+            comments,
+            HashMap::from([
+                (1, "First /* comment".to_owned()),
+                (3, String::new()),
+                (5, "second".to_owned()),
+            ])
         );
-        assert!(!comments.contains_key(&0)); // Code line, not a comment
-        assert!(!comments.contains_key(&2)); // Code line, not a comment
     }
 
     #[test]
-    fn test_extract_multiple_comments_and_empty_lines() {
-        let source = "// First comment\n\n//\nrequires: x > 0";
-        let comments = extract_standalone_comments(source);
-
-        assert_eq!(comments.get(&0).map(String::as_str), Some("First comment"));
-        assert!(!comments.contains_key(&1));
-        assert_eq!(comments.get(&2).map(String::as_str), Some(""));
-        assert!(!comments.contains_key(&3)); // Code line
-    }
-
-    #[test]
-    fn test_has_problematic_comments_inline() {
-        let source = "requires: x > 0, // inline comment\nensures: *output > 0";
-        assert!(has_problematic_comments(source));
-    }
-
-    #[test]
-    fn test_has_problematic_comments_in_block() {
-        let source = "requires: {\n    // comment in block\n    x > 0\n}";
-        assert!(has_problematic_comments(source));
-    }
-
-    #[test]
-    fn test_has_no_problematic_comments_in_array() {
-        let source = "requires: [\n    // comment in array\n    x > 0,\n    y > 0\n]";
-        assert!(!has_problematic_comments(source));
-    }
-
-    #[test]
-    fn test_has_no_problematic_comments_standalone() {
-        let source =
-            "// standalone comment\nrequires: x > 0,\n// another standalone\nensures: *output > 0";
-        assert!(!has_problematic_comments(source));
+    fn counts_lines_inside_literals_without_collecting_their_contents() {
+        let source = "requires: r#\"{\n// in literal\n/*\"#,\n// real\nensures: true";
+        assert_eq!(
+            collect_comments(source).unwrap(),
+            HashMap::from([(3, "real".to_owned())])
+        );
     }
 }

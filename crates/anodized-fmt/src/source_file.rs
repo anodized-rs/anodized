@@ -1,9 +1,7 @@
 use anodized_core::syntax::SpecFields;
 
 use crate::{
-    Config, FormatError,
-    collect::collect_spec_attrs_in_file,
-    collect_comments::{extract_standalone_comments, has_problematic_comments},
+    Config, FormatError, collect::collect_spec_attrs_in_file, collect_comments::collect_comments,
     formatter::format_spec_payload,
 };
 
@@ -13,14 +11,12 @@ pub fn format_file(source: &str, config: &Config) -> Result<String, FormatError>
     let mut copied = 0;
     for attr in collect_spec_attrs_in_file(source)? {
         let payload = &source[attr.payload.clone()];
-        // Include the opening parenthesis when distinguishing inline comments.
-        if has_problematic_comments(&source[attr.payload.start - 1..attr.payload.end]) {
+        let Some(comments) = collect_comments(payload) else {
             continue;
-        }
+        };
         let Ok(fields) = syn::parse_str::<SpecFields>(payload) else {
             continue;
         };
-        let comments = extract_standalone_comments(payload);
         if let Some(formatted) = format_spec_payload(&fields, config, attr.base_indent, comments) {
             output.push_str(&source[copied..attr.payload.start]);
             output.push_str(&formatted);
