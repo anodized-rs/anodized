@@ -2,7 +2,7 @@ use std::fmt;
 
 use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Token<S> {
     pub kind: TokenKind,
     pub text: S,

@@ -27,10 +27,50 @@ pub(crate) struct SpecAttrTokens<'a, S> {
     pub right_brack: &'a Token<S>,
 }
 
+pub(crate) struct SpecAttrTokenMapping<S> {
+    pub hash: TokenKind,
+    pub left_brack: TokenKind,
+    pub ident: S,
+    pub left_paren: TokenKind,
+    pub right_paren: TokenKind,
+    pub right_brack: TokenKind,
+}
+
+impl SpecAttrTokenMapping<&'static str> {
+    const IDENTITY: Self = Self {
+        hash: TokenKind::Pound,
+        left_brack: TokenKind::OpenBracket,
+        ident: "spec",
+        left_paren: TokenKind::OpenParen,
+        right_paren: TokenKind::CloseParen,
+        right_brack: TokenKind::CloseBracket,
+    };
+
+    const ENCODED: Self = Self {
+        hash: TokenKind::And,
+        left_brack: TokenKind::OpenParen,
+        ident: "S",
+        left_paren: TokenKind::OpenBrace,
+        right_paren: TokenKind::CloseBrace,
+        right_brack: TokenKind::CloseParen,
+    };
+}
+
 impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
     /// Split one complete `#[spec(...)]` into borrowed token slices.
     /// A payload containing only trivia puts all of it in `trivia_4`.
     pub(crate) fn from_tokens(tokens: &'a [Token<&'src str>]) -> Option<Self> {
+        if tokens.first()?.is_trivia() || tokens.last()?.is_trivia() {
+            return None;
+        }
+        Self::from_tokens_opt(tokens, SpecAttrTokenMapping::IDENTITY)
+    }
+
+    /// Match the mapped wrapper, ignoring outer trivia and borrowing each interior gap.
+    fn from_tokens_opt(
+        tokens: &'a [Token<&'src str>],
+        mapping: SpecAttrTokenMapping<&str>,
+    ) -> Option<Self> {
         let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
         let hash = code.next()?;
         let left_brack = code.next()?;
@@ -38,10 +78,13 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
         let left_paren = code.next()?;
         let right_brack = code.next_back()?;
         let right_paren = code.next_back()?;
-        let wrapper = [hash, left_brack, spec, left_paren, right_paren, right_brack];
-        if hash != 0
-            || right_brack + 1 != tokens.len()
-            || wrapper.map(|i| tokens[i].text) != ["#", "[", "spec", "(", ")", "]"]
+        if tokens[hash].kind != mapping.hash
+            || tokens[left_brack].kind != mapping.left_brack
+            || tokens[spec].kind != TokenKind::Ident
+            || tokens[spec].text != mapping.ident
+            || tokens[left_paren].kind != mapping.left_paren
+            || tokens[right_paren].kind != mapping.right_paren
+            || tokens[right_brack].kind != mapping.right_brack
         {
             return None;
         }
@@ -221,36 +264,34 @@ fn run_rustfmt(config: &Config, input: String) -> String {
 /// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
     assert!(mangled_lists.is_empty(), "list decoding is not implemented");
-    let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
-    let [amp, paren, name, open] = std::array::from_fn(|_| code.next().expect("missing prefix"));
-    let [end, close] = std::array::from_fn(|_| code.next_back().expect("missing suffix"));
-    let first_field = code.clone().next().unwrap_or(close);
-    let after_fields = code.next_back().map_or(first_field, |i| i + 1);
+    let attr = SpecAttrTokens::from_tokens_opt(tokens, SpecAttrTokenMapping::ENCODED)
+        .expect("expected a rustfmt expression of the form &(S { ... })");
 
     // Rustfmt pads compact struct literals: `S { pure }` becomes `spec(pure)`.
-    let padding = [name + 1..open, open + 1..first_field, after_fields..close];
-    let mut decoded = Vec::new();
-    let mut cursor = amp;
-    for (index, expected, kind, text) in [
-        (amp, "&", TokenKind::Pound, "#"),
-        (paren, "(", TokenKind::OpenBracket, "["),
-        (name, "S", TokenKind::Ident, "spec"),
-        (open, "{", TokenKind::OpenParen, "("),
-        (close, "}", TokenKind::CloseParen, ")"),
-        (end, ")", TokenKind::CloseBracket, "]"),
-    ] {
-        assert_eq!(tokens[index].text, expected);
-        for i in cursor..index {
-            if tokens[i].text == " " && padding.contains(&(i..i + 1)) {
-                continue;
-            }
-            decoded.push(Token {
-                kind: tokens[i].kind,
-                text: tokens[i].text,
-            });
+    fn unpad<'a, 'src>(gap: &'a [Token<&'src str>]) -> &'a [Token<&'src str>] {
+        match gap {
+            [Token { text: " ", .. }] => &[],
+            _ => gap,
         }
-        decoded.push(Token { kind, text });
-        cursor = index + 1;
     }
-    decoded
+
+    let spec = SpecAttrTokenMapping::IDENTITY;
+    let token = |kind, text| Token { kind, text };
+    [
+        &[token(spec.hash, "#")][..],
+        attr.trivia_1,
+        &[token(spec.left_brack, "[")],
+        attr.trivia_2,
+        &[
+            token(TokenKind::Ident, spec.ident),
+            token(spec.left_paren, "("),
+        ],
+        unpad(attr.trivia_4),
+        attr.fields,
+        unpad(attr.trivia_5),
+        &[token(spec.right_paren, ")")],
+        attr.trivia_6,
+        &[token(spec.right_brack, "]")],
+    ]
+    .concat()
 }
