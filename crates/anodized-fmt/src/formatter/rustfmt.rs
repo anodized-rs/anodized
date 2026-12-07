@@ -1,6 +1,6 @@
 use crate::{
     Config,
-    lexer::{DisplayIter, Token},
+    lexer::{DisplayIter, Token, tokenize_file},
 };
 
 #[cfg(test)]
@@ -146,8 +146,17 @@ fn wrap_expr(input: String) -> String {
 ///     closure: |input| input + 42,
 /// })
 /// ```
-fn unwrap_expr<'a>(config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
-    todo!()
+fn unwrap_expr<'a>(_config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
+    let mut tokens = tokenize_file(input).into_iter();
+    for expected in ["fn", "f", "(", ")", "{"] {
+        let next = tokens.find(|token| !token.is_trivia());
+        assert_eq!(next.map(|token| token.text), Some(expected));
+    }
+    let closing_brace = tokens.rfind(|token| !token.is_trivia());
+    assert_eq!(closing_brace.map(|token| token.text), Some("}"));
+
+    // Keep the body's whitespace for the indentation pass.
+    tokens.collect()
 }
 
 /// A top-level group is:
