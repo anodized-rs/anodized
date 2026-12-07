@@ -16,9 +16,16 @@ fn keeps_a_single_qualifier_compact() {
 }
 
 #[test]
-fn preserves_trivia_around_fields() {
-    let input = "#[spec( /* trivia 1 */ pure /* trivia 2 */ )]";
+fn preserves_comments_around_fields() {
+    let input = "#[spec( /* comment 1 */ pure /* comment 2 */ )]";
     assert_eq!(format_attribute(input, &Config::default()), input);
+}
+
+#[test]
+fn preserves_comments_in_attr_syntax_forgiving_positions() {
+    let input = "#[ /*2*/ spec(pure) /*4*/ ]";
+    let expected = "#[/*2*/spec(pure)/*4*/]";
+    assert_eq!(format_attribute(input, &Config::default()), expected);
 }
 
 #[test]
