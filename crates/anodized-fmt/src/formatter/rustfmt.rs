@@ -10,7 +10,7 @@ mod tests;
 
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
-///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` /*4*/ FIELDS /*5*/ `)` /*6*/ `]`
+///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
 pub(crate) struct SpecAttrTokens<'a, S> {
     pub hash: &'a Token<S>,
     pub trivia_1: &'a [Token<S>],
@@ -19,11 +19,10 @@ pub(crate) struct SpecAttrTokens<'a, S> {
     pub spec: &'a Token<S>,
     pub trivia_3: &'a [Token<S>],
     pub left_paren: &'a Token<S>,
-    pub trivia_4: &'a [Token<S>],
+    /// All tokens inside the payload delimiters, including leading and trailing trivia.
     pub fields: &'a [Token<S>],
-    pub trivia_5: &'a [Token<S>],
     pub right_paren: &'a Token<S>,
-    pub trivia_6: &'a [Token<S>],
+    pub trivia_4: &'a [Token<S>],
     pub right_brack: &'a Token<S>,
 }
 
@@ -58,7 +57,6 @@ impl SpecAttrTokenMapping<&'static str> {
 
 impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
     /// Split one complete `#[spec(...)]` into borrowed token slices.
-    /// A payload containing only trivia puts all of it in `trivia_4`.
     pub(crate) fn from_tokens(tokens: &'a [Token<&'src str>]) -> Option<Self> {
         if tokens.first()?.is_trivia() || tokens.last()?.is_trivia() {
             return None;
@@ -89,9 +87,7 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
             return None;
         }
 
-        let start = code.clone().next().unwrap_or(right_paren);
-        let end = code.next_back().map_or(start, |i| i + 1);
-        let fields = &tokens[start..end];
+        let fields = &tokens[left_paren + 1..right_paren];
         let mut expected = Vec::new();
         for token in fields {
             match token.text {
@@ -114,11 +110,9 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
             spec: &tokens[spec],
             trivia_3: &tokens[spec + 1..left_paren],
             left_paren: &tokens[left_paren],
-            trivia_4: &tokens[left_paren + 1..start],
             fields,
-            trivia_5: &tokens[end..right_paren],
             right_paren: &tokens[right_paren],
-            trivia_6: &tokens[right_paren + 1..right_brack],
+            trivia_4: &tokens[right_paren + 1..right_brack],
             right_brack: &tokens[right_brack],
         })
     }
@@ -152,8 +146,8 @@ pub(crate) fn format_spec_attribute(
 
 /// Encode a `spec` attribute's tokens as follows:
 ///
-///   INPUT:  `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` /*4*/ FIELDS_1 /*5*/ `)` /*6*/ `]`
-///   OUTPUT: `&` /*1*/ `(` /*2*/ `S`    /*3*/ `{` /*4*/ FIELDS_2 /*5*/ `}` /*6*/ `)`
+///   INPUT:  `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS_1 `)` /*4*/ `]`
+///   OUTPUT: `&` /*1*/ `(` /*2*/ `S`    /*3*/ `{` FIELDS_2 `}` /*4*/ `)`
 ///
 /// Here FIELDS_1 is the input field tokens, and FIELD_2 is the list-mangled field tokens.
 ///
@@ -163,12 +157,10 @@ fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
     let t2 = spec_attr.trivia_2.display_iter();
     let t3 = spec_attr.trivia_3.display_iter();
     let t4 = spec_attr.trivia_4.display_iter();
-    let t5 = spec_attr.trivia_5.display_iter();
-    let t6 = spec_attr.trivia_6.display_iter();
     // TODO: Handle the list-mangling later.
     let fields = spec_attr.fields.display_iter();
     let mangled_lists = vec![];
-    let expr = format!("&{t1}({t2}S{t3}{{{t4}{fields}{t5}}}{t6})");
+    let expr = format!("&{t1}({t2}S{t3}{{{fields}}}{t4})");
     (expr, mangled_lists)
 }
 
@@ -268,11 +260,16 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
     // Rustfmt pads compact struct literals: `S { pure }` becomes `spec(pure)`.
-    fn unpad<'a, 'src>(gap: &'a [Token<&'src str>]) -> &'a [Token<&'src str>] {
-        match gap {
-            [Token { text: " ", .. }] => &[],
-            _ => gap,
-        }
+    let mut fields = attr.fields;
+    if let [Token { text: " ", .. }, rest @ ..] = fields
+        && rest.first().is_none_or(|t| !t.is_trivia())
+    {
+        fields = rest;
+    }
+    if let [rest @ .., Token { text: " ", .. }] = fields
+        && rest.last().is_none_or(|t| !t.is_trivia())
+    {
+        fields = rest;
     }
 
     let spec = SpecAttrTokenMapping::IDENTITY;
@@ -286,11 +283,9 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
             token(TokenKind::Ident, spec.ident),
             token(spec.left_paren, "("),
         ],
-        unpad(attr.trivia_4),
-        attr.fields,
-        unpad(attr.trivia_5),
+        fields,
         &[token(spec.right_paren, ")")],
-        attr.trivia_6,
+        attr.trivia_4,
         &[token(spec.right_brack, "]")],
     ]
     .concat()
