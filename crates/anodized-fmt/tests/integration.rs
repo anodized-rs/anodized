@@ -324,3 +324,69 @@ fn rejects_mismatched_or_unclosed_delimiters() {
         assert!(format_file(source, &Config::default()).is_err(), "{source}");
     }
 }
+
+#[test]
+fn comment_markers_in_literals_are_formatted_as_code() {
+    for expr in [
+        r#"s.starts_with("/*")"#,
+        r##"s.starts_with(r#"https://example.org"#)"##,
+        r#"s.as_bytes().starts_with(b"/* , */")"#,
+    ] {
+        let input = format!("#[spec(requires:{expr})]\nfn f(s: &str) {{}}");
+        let expected = format!("#[spec(requires: {expr})]\nfn f(s: &str) {{}}");
+        assert_eq!(format_file(&input, &Config::default()).unwrap(), expected);
+    }
+}
+
+#[test]
+fn real_comments_still_protect_their_payload() {
+    for input in [
+        "#[spec(requires:s.starts_with(\"/*\") /* a /* nested */ comment */)]",
+        "#[spec(// inline after the opening parenthesis\nrequires:true)]",
+        "#[spec(requires:{ let s = \"}\";\n// inside the block\ns.is_empty() })]",
+        "#[spec(requires:check(\n// inside the call\ntrue))]",
+        "#[spec(\n/// Field documentation\nrequires:true)]",
+    ] {
+        assert_eq!(format_file(input, &Config::default()).unwrap(), input);
+    }
+}
+
+#[test]
+fn preserves_a_multiline_literal_and_the_comment_after_it() {
+    let input = r##"#[spec(requires:s.starts_with(r#"{
+// literal text
+/*"#),
+// Explain /* in the prefix
+ensures:true)]
+fn f(s: &str) {}"##;
+    let expected = r##"#[spec(
+    requires: s.starts_with(r#"{
+// literal text
+/*"#),
+    // Explain /* in the prefix
+    ensures: true,
+)]
+fn f(s: &str) {}"##;
+    assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
+    assert_eq!(format_file(expected, &Config::default()).unwrap(), expected);
+}
+
+#[test]
+fn comments_are_scoped_to_their_spec_payload() {
+    let source = r#"#[spec(requires:true /* skipped */)]
+fn first() {}
+#[spec(
+ // Matches "//".
+requires:s == "//") /* outside the payload */]
+fn second(s: &str) {}
+"#;
+    let expected = r#"#[spec(requires:true /* skipped */)]
+fn first() {}
+#[spec(
+    // Matches "//".
+    requires: s == "//",
+) /* outside the payload */]
+fn second(s: &str) {}
+"#;
+    assert_eq!(format_file(source, &Config::default()).unwrap(), expected);
+}
