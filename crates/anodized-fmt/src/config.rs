@@ -9,7 +9,11 @@ pub struct Config {
     /// Maximum line width for spec attributes
     pub max_width: usize,
 
-    /// Number of spaces for indentation
+    /// Use a tab for each indentation level.
+    #[serde(default)]
+    pub hard_tabs: bool,
+
+    /// Width of one indentation level in columns
     pub tab_spaces: usize,
 }
 
@@ -17,12 +21,23 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             max_width: 100,
+            hard_tabs: false,
             tab_spaces: 4,
         }
     }
 }
 
 impl Config {
+    pub(crate) fn nested_indent(&self, prefix: &str) -> String {
+        let mut indent = prefix.to_owned();
+        if self.hard_tabs {
+            indent.push('\t');
+        } else {
+            indent.extend(std::iter::repeat_n(' ', self.tab_spaces));
+        }
+        indent
+    }
+
     /// Read the effective rustfmt settings for this source path.
     pub fn for_file(path: &Path) -> Result<Self, ConfigError> {
         let output = Command::new("rustfmt")

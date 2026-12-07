@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use anodized_core::syntax::{Keyword, SpecFields};
 use syn::spanned::Spanned;
 
-use crate::{collect::ParentIndent, config::Config};
+use crate::config::Config;
 
 use super::{Formatter, write_comment_line};
 
@@ -16,11 +16,10 @@ use super::{Formatter, write_comment_line};
 pub fn format_spec_payload(
     spec_fields: &SpecFields,
     config: &Config,
-    base_indent: &ParentIndent,
+    base_indent: &str,
     comments: HashMap<usize, String>,
 ) -> Option<String> {
-    let indent_spaces = base_indent.total_spaces(config.tab_spaces);
-    let mut formatter = Formatter::new(config, indent_spaces, comments);
+    let mut formatter = Formatter::new(config, base_indent, comments);
     formatter.spec_fields(spec_fields);
     formatter.comments.is_empty().then(|| formatter.finish())
 }
@@ -33,37 +32,31 @@ impl Formatter<'_> {
             return;
         }
 
-        let base_indent = self.base_indent;
-
         if spec_fields.fields.is_empty() {
             return;
         }
 
         // Use vertical layout
         self.newline();
-        let field_indent = base_indent + self.settings.tab_spaces;
-        self.set_indent(field_indent);
 
         let mut next_comment_line = 0;
         for field in &spec_fields.fields {
             let field_line = field.member.span().start().line.saturating_sub(1);
             for line in next_comment_line..field_line {
                 if let Some(comment) = self.comments.remove(&line) {
-                    self.write_indent();
+                    self.write_field_indent();
                     write_comment_line(&mut self.output, &comment);
                 }
             }
             // Span lines are one-based, so this is the next zero-based line.
             next_comment_line = field.expr.span().end().line;
 
-            self.write_indent();
+            self.write_field_indent();
             self.format_spec_field(field);
             self.newline();
         }
 
-        // Return to base indentation for closing bracket
-        self.set_indent(base_indent);
-        self.write_indent();
+        self.output.push_str(self.base_indent);
     }
 
     fn compact_spec(&self, spec_fields: &SpecFields) -> Option<String> {
@@ -105,7 +98,13 @@ impl Formatter<'_> {
         }
 
         let width = "#[spec()]".len() + body.chars().count();
-        let available_width = self.settings.max_width.saturating_sub(self.base_indent);
+        let tab_spaces = self.settings.tab_spaces;
+        let indent_width = self
+            .base_indent
+            .bytes()
+            .map(|b| if b == b'\t' { tab_spaces } else { 1 })
+            .sum();
+        let available_width = self.settings.max_width.saturating_sub(indent_width);
         (width <= available_width).then(|| body.to_owned())
     }
 }
@@ -120,9 +119,8 @@ mod tests {
         let spec_fields: SpecFields = parse_str("requires: x > 0").unwrap();
         let config = Config::default();
         let comments = HashMap::new();
-        let indent = ParentIndent::default();
 
-        let formatted = format_spec_payload(&spec_fields, &config, &indent, comments);
+        let formatted = format_spec_payload(&spec_fields, &config, "", comments);
 
         assert_eq!(formatted.as_deref(), Some("requires: x > 0"));
     }
@@ -132,9 +130,8 @@ mod tests {
         let spec_fields: SpecFields = parse_str("").unwrap();
         let config = Config::default();
         let comments = HashMap::new();
-        let indent = ParentIndent::default();
 
-        let formatted = format_spec_payload(&spec_fields, &config, &indent, comments);
+        let formatted = format_spec_payload(&spec_fields, &config, "", comments);
 
         assert_eq!(formatted.as_deref(), Some(""));
     }

@@ -67,7 +67,10 @@ Install `rustfmt` on your PATH and put shared settings in `rustfmt.toml` or `.ru
 If you previously used `anodized-fmt.toml`, move the settings you want to keep into your rustfmt configuration.
 
 ```toml
-# Number of spaces for indentation
+# Use tabs for indentation when true
+hard_tabs = false
+
+# Width of an indentation level in columns
 tab_spaces = 4
 
 # Reported width for future spec line wrapping

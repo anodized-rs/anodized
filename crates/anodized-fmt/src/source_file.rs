@@ -21,7 +21,7 @@ pub fn format_file(source: &str, config: &Config) -> Result<String, FormatError>
             continue;
         };
         let comments = extract_standalone_comments(payload);
-        if let Some(formatted) = format_spec_payload(&fields, config, &attr.base_indent, comments) {
+        if let Some(formatted) = format_spec_payload(&fields, config, attr.base_indent, comments) {
             output.push_str(&source[copied..attr.payload.start]);
             output.push_str(&formatted);
             copied = attr.payload.end;

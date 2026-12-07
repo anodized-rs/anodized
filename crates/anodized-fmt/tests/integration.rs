@@ -215,18 +215,24 @@ fn test_blank_lines_and_bare_comments() {
 
 #[test]
 fn test_compact_spec_respects_width_including_indent() {
-    let attr = "    #[spec(requires: x > 0)]";
-    let input = format!("mod demo {{\n{attr}\n    fn f(x: u8) {{}}\n}}\n");
-    let mut config = Config {
-        max_width: attr.len(),
-        ..Config::default()
-    };
-    assert_eq!(format_file(&input, &config).unwrap(), input);
+    for (indent, hard_tabs) in [("    ", false), ("\t", true)] {
+        let input = format!(
+            "mod demo {{\n{indent}#[spec(requires: x > 0)]\n{indent}fn f(x: u8) {{}}\n}}\n"
+        );
+        let mut config = Config {
+            max_width: "    #[spec(requires: x > 0)]".len(),
+            hard_tabs,
+            ..Config::default()
+        };
+        assert_eq!(format_file(&input, &config).unwrap(), input);
 
-    config.max_width -= 1;
-    let formatted = format_file(&input, &config).unwrap();
-    assert!(formatted.contains("    #[spec(\n        requires: x > 0,\n    )]"));
-    assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+        config.max_width -= 1;
+        let formatted = format_file(&input, &config).unwrap();
+        assert!(formatted.contains(&format!(
+            "{indent}#[spec(\n{indent}{indent}requires: x > 0,\n{indent})]"
+        )));
+        assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+    }
 }
 
 #[test]
@@ -299,16 +305,17 @@ fn f() {}
 #[test]
 fn replaces_only_payload_bytes_and_preserves_indentation() {
     let input = "\u{feff}// 日本語\r\n\t# /*a*/ [ spec /*b*/ (requires:call([(\"字)]\", {1})]),pure) /*c*/ ]\r\n\tfn f() {}\r\n";
+    let config = Config {
+        hard_tabs: true,
+        ..Config::default()
+    };
     let expected = input.replace(
         "requires:call([(\"字)]\", {1})]),pure",
-        "\n        requires: call([(\"字)]\", { 1 })]),\n        pure,\n    ",
+        "\n\t\trequires: call([(\"字)]\", { 1 })]),\n\t\tpure,\n\t",
     );
-    let formatted = format_file(input, &Config::default()).unwrap();
+    let formatted = format_file(input, &config).unwrap();
     assert_eq!(formatted, expected);
-    assert_eq!(
-        format_file(&formatted, &Config::default()).unwrap(),
-        formatted
-    );
+    assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
 }
 
 #[test]

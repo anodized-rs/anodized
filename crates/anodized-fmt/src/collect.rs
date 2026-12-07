@@ -5,36 +5,16 @@ use ra_ap_rustc_lexer::{FrontmatterAllowed, TokenKind, strip_shebang, tokenize};
 use crate::{FormatError, Result};
 
 #[derive(Debug)]
-pub struct SpecAttr {
+pub struct SpecAttr<'a> {
     /// Bytes between the payload's opening and closing parentheses.
     pub payload: Range<usize>,
-    pub base_indent: ParentIndent,
+    pub base_indent: &'a str,
 }
 
-#[derive(Debug, Default)]
-pub struct ParentIndent {
-    tabs: usize,
-    spaces: usize,
-}
-
-impl ParentIndent {
-    fn at(source: &str, offset: usize) -> Self {
-        let prefix = source[..offset].trim_start_matches('\u{feff}');
-        let line = prefix.rsplit('\n').next().unwrap_or_default();
-        let mut indent = Self::default();
-        for byte in line.bytes() {
-            match byte {
-                b'\t' => indent.tabs += 1,
-                b' ' => indent.spaces += 1,
-                _ => break,
-            }
-        }
-        indent
-    }
-
-    pub fn total_spaces(&self, tab_width: usize) -> usize {
-        self.tabs * tab_width + self.spaces
-    }
+fn line_indent(source: &str, offset: usize) -> &str {
+    let prefix = source[..offset].trim_start_matches('\u{feff}');
+    let line = prefix.rsplit('\n').next().unwrap_or_default();
+    &line[..line.find(|c| c != ' ' && c != '\t').unwrap_or(line.len())]
 }
 
 /// Yield the byte position and original spelling of each non-trivia token.
@@ -55,7 +35,7 @@ fn tokens(source: &str) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 
-pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr>> {
+pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr<'_>>> {
     let mut tokens = tokens(source).peekable();
     let mut attrs = Vec::new();
     let mut delimiters = Vec::new();
@@ -87,7 +67,7 @@ pub fn collect_spec_attrs_in_file(source: &str) -> Result<Vec<SpecAttr>> {
                     if matches!(tokens.peek(), Some((_, "]"))) {
                         attrs.push(SpecAttr {
                             payload: open + 1..start,
-                            base_indent: ParentIndent::at(source, hash),
+                            base_indent: line_indent(source, hash),
                         });
                     }
                     active_spec = None;
