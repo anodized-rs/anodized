@@ -261,6 +261,20 @@ fn formats_capture_and_postcondition_lists_in_one_attribute() {
 }
 
 #[test]
+fn adds_a_terminal_comma_before_a_trailing_list_comment() {
+    let input = indoc! {"
+        #[spec(requires: [is_ready(x) // checked last
+        ],)]"};
+    let expected = indoc! {"
+        #[spec(
+            requires: [
+                is_ready(x), // checked last
+            ],
+        )]"};
+    assert_formats(input, expected);
+}
+
+#[test]
 fn preserves_a_single_item_list_with_a_comment() {
     let input = indoc! {"
         #[spec(requires: [

@@ -172,6 +172,7 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
 ///
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
+/// Add a missing terminal comma before any trailing trivia so rustfmt sees it in the macro input.
 /// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let marker = tokenize_file("_,//\n");
@@ -179,10 +180,19 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let children = fields.children();
     for (index, tree) in children.iter().enumerate() {
         let tokens = tree.tokens();
-        if is_field_list(children, index) {
+        if is_field_list(children, index)
+            && let Some(last) = find_last_non_trivial_token(&tokens[..tokens.len() - 1])
+        {
             output.push(tokens[0].clone());
             output.extend_from_slice(&marker);
-            output.extend_from_slice(&tokens[1..]);
+            output.extend_from_slice(&tokens[1..=last]);
+            if tokens[last].kind != TokenKind::Comma {
+                output.push(Token {
+                    kind: TokenKind::Comma,
+                    text: ",",
+                });
+            }
+            output.extend_from_slice(&tokens[last + 1..]);
         } else {
             output.extend_from_slice(tokens);
         }
@@ -196,7 +206,6 @@ fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
         return false;
     };
     group.delimiter() == TokenKind::OpenBracket
-        && group.children().iter().any(|child| !child.is_trivia())
         && children[..index]
             .iter()
             .rev()
@@ -206,6 +215,10 @@ fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
             .iter()
             .find(|tree| !tree.is_trivia())
             .is_none_or(|tree| tree.tokens()[0].kind == TokenKind::Comma)
+}
+
+fn find_last_non_trivial_token<S>(tokens: &[Token<S>]) -> Option<usize> {
+    tokens.iter().rposition(|token| !token.is_trivia())
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
