@@ -123,6 +123,18 @@ fn formats_a_slice_capture_followed_by_assignment() {
 }
 
 #[test]
+fn preserves_a_wildcard_and_bare_comment_in_a_slice_capture() {
+    let input = indoc! {"
+        #[spec(
+            captures: [
+                _, //
+                value
+            ] = pair,
+        )]"};
+    assert_formats(input, input);
+}
+
+#[test]
 fn formats_a_list_of_slice_and_struct_captures() {
     let input = indoc! {"
         #[spec(

@@ -169,19 +169,17 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
     format!("m!{t1}({t2}S{t3}{{{fields}}}{t4});")
 }
 
-/// Ensure that every non-empty list at the top level will be broken into multiple lines.
+/// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
 ///
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
 /// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let marker = tokenize_file("_,//\n");
     let mut output = Vec::with_capacity(fields.interior().len());
-    for tree in fields.children() {
+    let children = fields.children();
+    for (index, tree) in children.iter().enumerate() {
         let tokens = tree.tokens();
-        if let TokenTree::Group(group) = tree
-            && group.delimiter() == TokenKind::OpenBracket
-            && group.children().iter().any(|child| !child.is_trivia())
-        {
+        if is_field_list(children, index) {
             output.push(tokens[0].clone());
             output.extend_from_slice(&marker);
             output.extend_from_slice(&tokens[1..]);
@@ -190,6 +188,24 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
         }
     }
     output
+}
+
+/// Match a non-empty bracket group between a field's colon and its comma or the end of the fields.
+fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
+    let TokenTree::Group(group) = &children[index] else {
+        return false;
+    };
+    group.delimiter() == TokenKind::OpenBracket
+        && group.children().iter().any(|child| !child.is_trivia())
+        && children[..index]
+            .iter()
+            .rev()
+            .find(|tree| !tree.is_trivia())
+            .is_some_and(|tree| tree.tokens()[0].kind == TokenKind::Colon)
+        && children[index + 1..]
+            .iter()
+            .find(|tree| !tree.is_trivia())
+            .is_none_or(|tree| tree.tokens()[0].kind == TokenKind::Comma)
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
@@ -290,9 +306,10 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
 /// The inverse of `mangle_lists`.
 fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let mut output = Vec::with_capacity(fields.interior().len());
-    for tree in fields.children() {
+    let children = fields.children();
+    for (index, tree) in children.iter().enumerate() {
         let tokens = tree.tokens();
-        if tokens[0].kind == TokenKind::OpenBracket {
+        if is_field_list(children, index) {
             let mut rest = tokens[1..].iter();
             let has_marker = rest
                 .by_ref()
