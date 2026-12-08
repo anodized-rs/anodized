@@ -26,7 +26,7 @@ pub(crate) struct SpecAttr<'a, S> {
 }
 
 pub(crate) struct SpecAttrTokenMapping<S> {
-    pub hash: TokenKind,
+    pub hash_is_m_bang: bool,
     pub left_brack: TokenKind,
     pub spec_ident: S,
     pub left_paren: TokenKind,
@@ -36,7 +36,7 @@ pub(crate) struct SpecAttrTokenMapping<S> {
 
 impl SpecAttrTokenMapping<&'static str> {
     const IDENTITY: Self = Self {
-        hash: TokenKind::Pound,
+        hash_is_m_bang: false,
         left_brack: TokenKind::OpenBracket,
         spec_ident: "spec",
         left_paren: TokenKind::OpenParen,
@@ -45,7 +45,7 @@ impl SpecAttrTokenMapping<&'static str> {
     };
 
     const ENCODED: Self = Self {
-        hash: TokenKind::And,
+        hash_is_m_bang: true,
         left_brack: TokenKind::OpenParen,
         spec_ident: "S",
         left_paren: TokenKind::OpenBrace,
@@ -132,126 +132,26 @@ pub(crate) fn format_spec_attribute(
         return None;
     }
 
-    let (raw_expr, mangled_lists) = encode_payload(spec_attr);
-    let fmt_input = wrap_expr(raw_expr);
+    let fmt_input = encode_payload(spec_attr);
     let fmt_output = run_rustfmt(config, fmt_input)?;
-    let indent = config.indent();
-    let formatted_expr = unwrap_expr(&indent, &fmt_output, base_indent);
-    let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
+    let formatted_spec = decode_payload(&fmt_output, base_indent);
 
     Some(formatted_spec.iter().display_iter().to_string())
 }
 
 /// Encode a `spec` attribute's tokens as follows:
 ///
-///   INPUT:  `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS_1 `)` /*4*/ `]`
-///   OUTPUT: `&` /*1*/ `(` /*2*/ `S`    /*3*/ `{` FIELDS_2 `}` /*4*/ `)`
-///
-/// Here FIELDS_1 is the input field tokens, and FIELD_2 is the list-mangled field tokens.
+///   INPUT:   `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
+///   OUTPUT: `m!` /*1*/ `(` /*2*/ `S`    /*3*/ `{` FIELDS `}` /*4*/ `)`
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
-fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
+fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
     let t1 = tokens_in(spec_attr.trivia_1).display_iter();
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
-    let (fields, mangled_lists) = mangle_lists(spec_attr.fields);
-    let fields = fields.display_iter();
-    let expr = format!("&{t1}({t2}S{t3}{{{fields}}}{t4})");
-    (expr, mangled_lists)
-}
-
-/// Rewrite spec lists as Rust blocks for formatting and return the rewritten field tokens.
-///
-/// The indices identify the rewritten groups so the decoder can restore them after formatting.
-/// They count all outermost delimiter groups in source order, starting at zero. For example,
-/// `#[cfg(test)] requires: [p(), q()]` yields `[1]` because `[cfg(test)]` is group zero.
-///
-/// Within each rewritten list, replace each item-separating or trailing comma with `;`.
-/// If the item's last non-trivia token is `}`, use `; let _ = ();` so the item boundary
-/// survives even when `rustfmt` drops the first semicolon. Apply the same rule after a final
-/// item that lacks a trailing comma, before its trailing trivia. Commas within an item,
-/// such as those in `f::<A, B>(x, y)`, are copied verbatim.
-fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
-    todo!()
-}
-
-/// Wrap the expression in a `fn` to make it a valid input for a Rust parser i.e. `rustfmt`.
-fn wrap_expr(input: String) -> String {
-    format!("fn f() {{ {input} }}")
-}
-
-/// Tokenize the input, undo `wrap_expr`, and replace its indentation with the attribute's.
-///
-/// Example with an empty base indent:
-///
-/// ```text
-/// fn f() {
-///     &(S {
-///         // Comment
-///         list: [
-///             "one",
-///             // Another comment
-///             "two",
-///         ],
-///         closure: |input| input + 42,
-///     })
-/// }
-/// ```
-///
-/// Should become the tokenized version of the following:
-///
-/// ```text
-/// &(S {
-///     // Comment
-///     list: [
-///         "one",
-///         // Another comment
-///         "two",
-///     ],
-///     closure: |input| input + 42,
-/// })
-/// ```
-fn unwrap_expr<'a>(indent: &str, input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str>> {
-    let mut tokens = tokenize_file(input).into_iter();
-    for expected in ["fn", "f", "(", ")", "{"] {
-        let next = tokens.find(|token| !token.is_trivia());
-        assert_eq!(next.map(|token| token.text), Some(expected));
-    }
-    let closing_brace = tokens.rfind(|token| !token.is_trivia());
-    assert_eq!(closing_brace.map(|token| token.text), Some("}"));
-
-    let mut body = Vec::with_capacity(tokens.len());
-    for token in tokens {
-        if token.kind != TokenKind::Whitespace || !token.text.contains(['\r', '\n']) {
-            body.push(token);
-            continue;
-        }
-
-        let mut rest = token.text;
-        while let Some(newline) = rest.find(['\r', '\n']) {
-            let (line, next) = rest.split_at(newline + 1);
-            body.push(Token {
-                text: line,
-                ..token
-            });
-            rest = next.strip_prefix(indent).unwrap_or(next);
-        }
-        // Only the final line of a whitespace token is followed by attribute content.
-        if !base_indent.is_empty() {
-            body.push(Token {
-                text: base_indent,
-                ..token
-            });
-        }
-        if !rest.is_empty() {
-            body.push(Token {
-                text: rest,
-                ..token
-            });
-        }
-    }
-    body
+    let fields = spec_attr.fields.interior().display_iter();
+    format!("m!{t1}({t2}S{t3}{{{fields}}}{t4})")
 }
 
 fn run_rustfmt(config: &Config, input: String) -> Option<String> {
@@ -281,9 +181,10 @@ fn run_rustfmt(config: &Config, input: String) -> Option<String> {
     }
 }
 
-/// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
-fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
-    let trees = token_trees(tokens).expect("expected balanced rustfmt output");
+/// Tokenize the input and map `m!(S { ... })` back to `#[spec(...)]`.
+fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str>> {
+    let tokens = tokenize_file(input);
+    let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
     let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
