@@ -130,7 +130,7 @@ fn preserves_a_wildcard_and_bare_comment_in_a_slice_capture() {
         #[spec(
             captures: [
                 _, //
-                value
+                value,
             ] = pair,
         )]"};
     assert_formats(input, input);
