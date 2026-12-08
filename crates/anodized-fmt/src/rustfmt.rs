@@ -279,21 +279,32 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt macro invocation of the form m!(S { ... });");
 
-    let fields = demangle_lists(attr.fields);
-    let mut fields = fields.as_slice();
+    let mut fields = demangle_lists(attr.fields);
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
 
     // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
     if is_single_line {
-        while let [first, rest @ ..] = fields
-            && first.kind == TokenKind::Whitespace
-        {
-            fields = rest;
-        }
-        while let [rest @ .., last] = fields
-            && last.kind == TokenKind::Whitespace
-        {
-            fields = rest;
+        let leading = fields
+            .iter()
+            .take_while(|token| token.kind == TokenKind::Whitespace)
+            .count();
+        fields.drain(..leading);
+        trim_end_padding(&mut fields);
+    }
+
+    if let Some(last) = fields.iter().rposition(|token| !token.is_trivia()) {
+        let has_comma = fields[last].kind == TokenKind::Comma;
+        if is_single_line && has_comma {
+            fields.remove(last);
+            trim_end_padding(&mut fields);
+        } else if !is_single_line && !has_comma {
+            fields.insert(
+                last + 1,
+                Token {
+                    kind: TokenKind::Comma,
+                    text: ",",
+                },
+            );
         }
     }
 
@@ -306,7 +317,7 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
         kind: TokenKind::OpenParen,
         text: "(",
     });
-    decoded.extend_from_slice(fields);
+    decoded.extend(fields);
     decoded.push(Token {
         kind: TokenKind::CloseParen,
         text: ")",
@@ -314,6 +325,15 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     decoded.extend(tokens_in(attr.trivia_4).cloned());
     decoded.push(attr.right_brack);
     decoded
+}
+
+fn trim_end_padding(fields: &mut Vec<Token<&str>>) {
+    while fields
+        .last()
+        .is_some_and(|token| token.kind == TokenKind::Whitespace)
+    {
+        fields.pop();
+    }
 }
 
 /// The inverse of `mangle_lists`.

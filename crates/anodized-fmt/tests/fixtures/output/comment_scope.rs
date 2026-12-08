@@ -2,6 +2,6 @@
 fn first() {}
 #[spec(
     // Matches "//".
-    requires: s == "//"
+    requires: s == "//",
 ) /* outside the payload */]
 fn second(s: &str) {}
