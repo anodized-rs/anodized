@@ -7,7 +7,7 @@ fn format_attribute(input: &str, config: &Config) -> Option<String> {
     let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).unwrap();
     let attribute = SpecAttrTokens::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
-    format_spec_attribute(config, attribute)
+    format_spec_attribute(config, attribute, "")
 }
 
 #[test]

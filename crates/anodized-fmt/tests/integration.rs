@@ -236,6 +236,32 @@ fn test_compact_spec_respects_width_including_indent() {
 }
 
 #[test]
+fn indents_a_nested_attribute_and_preserves_its_multiline_literal() {
+    let input = indoc::indoc! {r#"
+        mod demo {
+            #[spec(requires:r"first
+              second".is_empty(), pure)]
+            fn f() {}
+        }
+    "#};
+    let expected = indoc::indoc! {r#"
+        mod demo {
+            #[spec(
+                requires: r"first
+              second"
+                    .is_empty(),
+                pure,
+            )]
+            fn f() {}
+        }
+    "#};
+    let config = Config::default();
+    let formatted = format_file(input, &config).unwrap();
+    assert_eq!(formatted, expected);
+    assert_eq!(format_file(&formatted, &config).unwrap(), formatted);
+}
+
+#[test]
 fn test_comments_and_conditional_fields_prevent_compaction() {
     let input = "\
 #[spec(

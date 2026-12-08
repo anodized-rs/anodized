@@ -128,6 +128,7 @@ fn tokens_in<'a, S>(trees: &'a [TokenTree<'a, S>]) -> impl Iterator<Item = &'a T
 pub(crate) fn format_spec_attribute(
     config: &Config,
     spec_attr: SpecAttrTokens<&str>,
+    base_indent: &str,
 ) -> Option<String> {
     if tokens_in(spec_attr.trivia_1)
         .chain(tokens_in(spec_attr.trivia_3))
@@ -141,7 +142,8 @@ pub(crate) fn format_spec_attribute(
     let (raw_expr, mangled_lists) = encode_payload(spec_attr);
     let fmt_input = wrap_expr(raw_expr);
     let fmt_output = run_rustfmt(config, fmt_input)?;
-    let formatted_expr = unwrap_expr(config, &fmt_output);
+    let indent = config.nested_indent("");
+    let formatted_expr = unwrap_expr(&indent, &fmt_output, base_indent);
     let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
 
     Some(formatted_spec.iter().display_iter().to_string())
@@ -172,9 +174,9 @@ fn wrap_expr(input: String) -> String {
     format!("fn f() {{ {input} }}")
 }
 
-/// Tokenize the input, undo `wrap_expr`, and un-indent the remaining expression by one level.
+/// Tokenize the input, undo `wrap_expr`, and replace its indentation with the attribute's.
 ///
-/// Example:
+/// Example with an empty base indent:
 ///
 /// ```text
 /// fn f() {
@@ -203,7 +205,7 @@ fn wrap_expr(input: String) -> String {
 ///     closure: |input| input + 42,
 /// })
 /// ```
-fn unwrap_expr<'a>(config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
+fn unwrap_expr<'a>(indent: &str, input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str>> {
     let mut tokens = tokenize_file(input).into_iter();
     for expected in ["fn", "f", "(", ")", "{"] {
         let next = tokens.find(|token| !token.is_trivia());
@@ -212,24 +214,34 @@ fn unwrap_expr<'a>(config: &Config, input: &'a str) -> Vec<Token<&'a str>> {
     let closing_brace = tokens.rfind(|token| !token.is_trivia());
     assert_eq!(closing_brace.map(|token| token.text), Some("}"));
 
-    let indent = config.nested_indent("");
     let mut body = Vec::with_capacity(tokens.len());
     for token in tokens {
-        if token.kind != TokenKind::Whitespace {
+        if token.kind != TokenKind::Whitespace || !token.text.contains(['\r', '\n']) {
             body.push(token);
             continue;
         }
 
-        // Only pieces following a line break can contain the wrapper's indentation.
-        for (i, piece) in token.text.split_inclusive(['\r', '\n']).enumerate() {
-            let text = if i == 0 {
-                piece
-            } else {
-                piece.strip_prefix(&indent).unwrap_or(piece)
-            };
-            if !text.is_empty() {
-                body.push(Token { text, ..token });
-            }
+        let mut rest = token.text;
+        while let Some(newline) = rest.find(['\r', '\n']) {
+            let (line, next) = rest.split_at(newline + 1);
+            body.push(Token {
+                text: line,
+                ..token
+            });
+            rest = next.strip_prefix(indent).unwrap_or(next);
+        }
+        // Only the final line of a whitespace token is followed by attribute content.
+        if !base_indent.is_empty() {
+            body.push(Token {
+                text: base_indent,
+                ..token
+            });
+        }
+        if !rest.is_empty() {
+            body.push(Token {
+                text: rest,
+                ..token
+            });
         }
     }
     body
