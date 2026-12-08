@@ -250,7 +250,8 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt macro invocation of the form m!(S { ... });");
 
-    let mut fields = attr.fields.interior();
+    let fields = demangle_lists(attr.fields);
+    let mut fields = fields.as_slice();
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
 
     // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
@@ -286,21 +287,7 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     decoded
 }
 
-fn unmangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
-    let marker = tokenize_file("_,//\n");
-    let mut output = Vec::with_capacity(fields.interior().len());
-    for tree in fields.children() {
-        let tokens = tree.tokens();
-        if let TokenTree::Group(group) = tree
-            && group.delimiter() == TokenKind::OpenBracket
-            && group.children().iter().any(|child| !child.is_trivia())
-        {
-            output.push(tokens[0].clone());
-            output.extend_from_slice(&marker);
-            output.extend_from_slice(&tokens[1..]);
-        } else {
-            output.extend_from_slice(tokens);
-        }
-    }
-    output
+/// The inverse of `mangle_lists`.
+fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+    todo!()
 }
