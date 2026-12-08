@@ -5,7 +5,7 @@ use anodized::spec;
     // This is a comment for the requires clause
     requires: x > 0,
     // This is a comment for the ensures clause
-    ensures: *output > 0,
+    ensures: |output| output > 0,
 )]
 fn foo(x: i32) -> i32 {
     x + 1
@@ -14,7 +14,7 @@ fn foo(x: i32) -> i32 {
 // Preserve field order and the comments on each field
 #[spec(
     // This ensures the output is positive
-    ensures: *output > x,
+    ensures: |output| output > x,
     // This is a precondition
     requires: x > 0,
 )]
@@ -28,7 +28,7 @@ fn double_positive(x: i32) -> i32 {
     // Another comment about the precondition
     requires: a > 0,
     // Result is positive
-    ensures: *output > 0,
+    ensures: |output| output > 0,
 )]
 fn add(a: i32, b: i32) -> i32 {
     a + b
@@ -69,7 +69,7 @@ impl Calculator {
         // Value must not be zero
         requires: value != 0,
         // Must return positive result
-        ensures: *output > 0,
+        ensures: |output| output > 0,
     )]
     fn inverse(&self, value: f64) -> f64 {
         1.0 / value
@@ -81,7 +81,7 @@ impl Calculator {
         // Base must be positive
         requires: self.base > 0,
         // Result combines base and value
-        ensures: *output == initial_base + value,
+        ensures: |output| output == initial_base + value,
     )]
     fn add_to_base(&self, value: i32) -> i32 {
         todo!()
@@ -95,7 +95,7 @@ trait Validator {
         // Input must be in valid range
         requires: input >= 0 && input <= 100,
         // Output indicates validity
-        ensures: *output == true,
+        ensures: |output| output == true,
     )]
     fn validate(&self, input: i32) -> bool;
 
@@ -105,7 +105,7 @@ trait Validator {
         // Data must not be empty
         requires: !data.is_empty(),
         // Result reflects the snapshot
-        ensures: *output == snapshot.len(),
+        ensures: |output| output == snapshot.len(),
     )]
     fn process(&self, data: &[u8]) -> usize;
 }
@@ -114,7 +114,7 @@ trait Validator {
 #[spec(
     // Preconditions for all three inputs
     requires: x > 0 && y > 0 && z > 0,
-    ensures: *output > 0,
+    ensures: |output| output > 0,
 )]
 fn requires_multiple_clauses(x: i32, y: i32, z: i32) -> i32 {
     todo!()
@@ -124,7 +124,7 @@ fn requires_multiple_clauses(x: i32, y: i32, z: i32) -> i32 {
 #[spec(
     requires: x > 0,
     // Post-conditions about the result
-    ensures: *output > x && *output < 100,
+    ensures: |output| output > x && output < 100,
 )]
 fn ensures_multiple_clauses(x: i32) -> i32 {
     todo!()
@@ -134,7 +134,7 @@ fn ensures_multiple_clauses(x: i32) -> i32 {
 #[spec(
     // Invariants for the method
     maintains: self.count >= 0 && self.active,
-    ensures: *output == self.count,
+    ensures: |output| output == self.count,
 )]
 fn maintains_multiple_clauses(&self) -> i32 {
     todo!()
@@ -145,8 +145,8 @@ fn maintains_multiple_clauses(&self) -> i32 {
     requires: x > 0,
     // Multiple post-conditions using array syntax
     ensures: [
-        *output > x,
-        *output < 100,
+        |output| output > x,
+        |output| output < 100,
     ],
 )]
 fn ensures_array_syntax(x: i32) -> i32 {
@@ -161,7 +161,7 @@ fn ensures_array_syntax(x: i32) -> i32 {
         y > 0,
         z > 0,
     ],
-    ensures: *output > 0,
+    ensures: |output| output > 0,
 )]
 fn requires_array_syntax(x: i32, y: i32, z: i32) -> i32 {
     todo!()
@@ -177,8 +177,8 @@ fn requires_array_syntax(x: i32, y: i32, z: i32) -> i32 {
     ],
     // Multiple post-conditions
     ensures: [
-        *output > old_x,
-        *output > old_y,
+        |output| output > old_x,
+        |output| output > old_y,
     ],
 )]
 fn mixed_array_syntax(x: i32, y: i32) -> i32 {

@@ -103,13 +103,14 @@ fn f(x: i32) {}";
 }
 
 #[test]
-fn test_skipped_formatting() {
-    let input = include_str!("fixtures/input/skipped_formatting.rs");
+fn test_format_block_and_inline_comments() {
+    let input = include_str!("fixtures/input/block_and_inline_comments.rs");
+    let expected = include_str!("fixtures/expected/block_and_inline_comments.rs");
 
     let config = Config::default();
     let formatted = format_file(input, &config).expect("Failed to format");
 
-    assert_eq!(formatted, input);
+    assert_eq!(formatted, expected);
 }
 
 #[test]
@@ -365,15 +366,51 @@ fn comment_markers_in_literals_are_formatted_as_code() {
 }
 
 #[test]
-fn real_comments_still_protect_their_payload() {
-    for input in [
-        "#[spec(requires:s.starts_with(\"/*\") /* a /* nested */ comment */)]",
-        "#[spec(// inline after the opening parenthesis\nrequires:true)]",
-        "#[spec(requires:{ let s = \"}\";\n// inside the block\ns.is_empty() })]",
-        "#[spec(requires:check(\n// inside the call\ntrue))]",
-        "#[spec(\n/// Field documentation\nrequires:true)]",
+fn preserves_comments_while_formatting_the_payload() {
+    for (input, expected) in [
+        (
+            "#[spec(requires:s.starts_with(\"/*\") /* a /* nested */ comment */)]",
+            "#[spec(requires: s.starts_with(\"/*\") /* a /* nested */ comment */)]",
+        ),
+        (
+            "#[spec(// inline after the opening parenthesis\nrequires:true)]",
+            indoc::indoc! {"
+                #[spec(
+                    // inline after the opening parenthesis
+                    requires: true,
+                )]"},
+        ),
+        (
+            "#[spec(requires:{ let s = \"}\";\n// inside the block\ns.is_empty() })]",
+            indoc::indoc! {"
+                #[spec(
+                    requires: {
+                        let s = \"}\";
+                        // inside the block
+                        s.is_empty()
+                    },
+                )]"},
+        ),
+        (
+            "#[spec(requires:check(\n// inside the call\ntrue))]",
+            indoc::indoc! {"
+                #[spec(
+                    requires: check(
+                        // inside the call
+                        true,
+                    ),
+                )]"},
+        ),
+        (
+            "#[spec(\n/// Field documentation\nrequires:true)]",
+            indoc::indoc! {"
+                #[spec(
+                    /// Field documentation
+                    requires: true,
+                )]"},
+        ),
     ] {
-        assert_eq!(format_file(input, &Config::default()).unwrap(), input);
+        assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
     }
 }
 
@@ -386,9 +423,11 @@ fn preserves_a_multiline_literal_and_the_comment_after_it() {
 ensures:true)]
 fn f(s: &str) {}"##;
     let expected = r##"#[spec(
-    requires: s.starts_with(r#"{
+    requires: s.starts_with(
+        r#"{
 // literal text
-/*"#),
+/*"#,
+    ),
     // Explain /* in the prefix
     ensures: true,
 )]
@@ -399,19 +438,19 @@ fn f(s: &str) {}"##;
 
 #[test]
 fn comments_are_scoped_to_their_spec_payload() {
-    let source = r#"#[spec(requires:true /* skipped */)]
+    let source = r#"#[spec(requires:true /* first attribute */)]
 fn first() {}
 #[spec(
  // Matches "//".
 requires:s == "//") /* outside the payload */]
 fn second(s: &str) {}
 "#;
-    let expected = r#"#[spec(requires:true /* skipped */)]
+    let expected = r#"#[spec(requires: true /* first attribute */)]
 fn first() {}
 #[spec(
     // Matches "//".
     requires: s == "//",
-) /* outside the payload */]
+)/* outside the payload */]
 fn second(s: &str) {}
 "#;
     assert_eq!(format_file(source, &Config::default()).unwrap(), expected);

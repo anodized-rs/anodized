@@ -27,7 +27,7 @@ fn capture_multiple(values: [i32; 3], state: &State) -> bool {
                 // z must be positive
         z > 0,
     ],
-    ensures: *output > 0,
+    ensures: |output| output > 0,
 )]
 fn requires_multiple_clauses_with_comments(x: i32, y: i32, z: i32) -> i32 {
     todo!()
@@ -36,11 +36,11 @@ fn requires_multiple_clauses_with_comments(x: i32, y: i32, z: i32) -> i32 {
 // Multiple clauses in ensures with comments on individual clauses
 #[spec(
     requires: x > 0,
-    ensures: [
+    ensures: |output| [
                 // result is greater than input
-        *output > x,
+        output > x,
         // result is less than 100
-        *output < 100,
+        output < 100,
     ],
 )]
 fn ensures_multiple_clauses_with_comments(x: i32) -> i32 {
@@ -55,7 +55,7 @@ fn ensures_multiple_clauses_with_comments(x: i32) -> i32 {
             // state is active
         self.active,
     ],
-    ensures: *output == self.count,
+    ensures: |output| output == self.count,
 )]
 fn maintains_multiple_clauses_with_comments(&self) -> i32 {
     todo!()

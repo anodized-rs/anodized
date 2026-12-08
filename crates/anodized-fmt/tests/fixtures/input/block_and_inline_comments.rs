@@ -1,0 +1,25 @@
+use anodized::spec;
+
+// Block expressions with comments
+#[spec(
+    requires: {
+        // Just a longer way of writing `true` :)
+        let x = a;
+        x > 0
+    },
+            // Result is positive
+    ensures: *output > 0,
+)]
+fn block_expr(a: i32, b: i32) -> i32 {
+    todo!()
+}
+
+// Inline comments
+#[spec(
+          // Requires must be positive
+    requires: x > 0,      // Inline comment for requires
+    ensures: *output > 0,     // Inline comment for ensures
+)]
+fn inline_comments(x: i32) -> i32 {
+    todo!()
+}

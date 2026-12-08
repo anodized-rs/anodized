@@ -81,19 +81,3 @@ fn withdraw_with_capture(balance: &mut u64, amount: u64) -> u64 {
 fn update_physics(position: (f64, f64), velocity: (f64, f64), state: &PhysicsState) -> bool {
     todo!()
 }
-
-// Helper types for tests
-struct Person {
-    name: String,
-    age: i32,
-}
-
-struct State {
-    active: bool,
-    count: i32,
-}
-
-struct PhysicsState {
-    mass: f64,
-    friction: f64,
-}

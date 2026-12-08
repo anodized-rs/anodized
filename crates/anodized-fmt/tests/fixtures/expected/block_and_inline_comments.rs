@@ -1,8 +1,5 @@
 use anodized::spec;
 
-// Following cases are not supported and skipped by the
-// current anodized-fmt
-
 // Block expressions with comments
 #[spec(
     requires: {
@@ -10,7 +7,7 @@ use anodized::spec;
         let x = a;
         x > 0
     },
-            // Result is positive
+    // Result is positive
     ensures: *output > 0,
 )]
 fn block_expr(a: i32, b: i32) -> i32 {
@@ -19,9 +16,9 @@ fn block_expr(a: i32, b: i32) -> i32 {
 
 // Inline comments
 #[spec(
-          // Requires must be positive
+    // Requires must be positive
     requires: x > 0,      // Inline comment for requires
-    ensures: *output > 0,     // Inline comment for ensures
+    ensures: *output > 0, // Inline comment for ensures
 )]
 fn inline_comments(x: i32) -> i32 {
     todo!()
