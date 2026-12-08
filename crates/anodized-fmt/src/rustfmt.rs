@@ -164,38 +164,92 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
 /// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+    let tokens = fields.interior();
+    let mut output = Vec::with_capacity(tokens.len());
+    let mut copied = 0;
+
     let marker = tokenize_file("_,//\n");
-    let mut output = Vec::with_capacity(fields.interior().len());
-    let children = fields.children();
-    for (index, tree) in children.iter().enumerate() {
-        let tokens = tree.tokens();
-        if is_field_list(children, index) {
-            output.push(tokens[0].clone());
-            output.extend_from_slice(&marker);
-            output.extend_from_slice(&tokens[1..]);
-        } else {
-            output.extend_from_slice(tokens);
+    // Give the closure a multiline block and move its list into a second field.
+    let closure_body = tokenize_file("{\n// list\n},");
+
+    for (header, prefix) in field_lists(fields) {
+        let bracket = header.end + prefix.len();
+        output.extend_from_slice(&tokens[copied..bracket]);
+        if let Some(closure_start) = prefix.iter().position(|token| !token.is_trivia()) {
+            output.extend_from_slice(&closure_body);
+            output.extend_from_slice(&tokens[header.start..header.end + closure_start]);
         }
+        output.push(tokens[bracket].clone());
+        output.extend_from_slice(&marker);
+        copied = bracket + 1;
     }
+
+    output.extend_from_slice(&tokens[copied..]);
     output
 }
 
-/// Match a non-empty bracket group between a field's colon and its comma or the end of the fields.
-fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
-    let TokenTree::Group(group) = &children[index] else {
-        return false;
+/// Yield each list's field header (through the colon) and the tokens before its opening bracket.
+fn field_lists<'a, 'src>(
+    fields: &Group<'a, &'src str>,
+) -> impl Iterator<Item = (std::ops::Range<usize>, &'a [Token<&'src str>])> {
+    let children = fields.children();
+    let tokens = fields.interior();
+    let mut field_start = 0;
+    let mut offset = 0;
+    let mut skip_until = 0;
+    children.iter().enumerate().filter_map(move |(i, tree)| {
+        let child = tree.tokens();
+        offset += child.len();
+        match child[0].kind {
+            TokenKind::Colon if offset > skip_until => {
+                let prefix = is_field_list(&children[i + 1..], &tokens[offset..])?;
+                // Colons in a typed closure parameter belong to this field.
+                skip_until = offset + prefix.len();
+                Some((field_start..offset, prefix))
+            }
+            TokenKind::Comma => {
+                field_start = offset;
+                None
+            }
+            _ => None,
+        }
+    })
+}
+
+/// Return the tokens between the field colon and a non-empty list, including trivia.
+/// The list may be the entire value or the body of a closure.
+fn is_field_list<'a, 'src>(
+    value: &[TokenTree<&'src str>],
+    tokens: &'a [Token<&'src str>],
+) -> Option<&'a [Token<&'src str>]> {
+    let mut trees = value
+        .iter()
+        .enumerate()
+        .filter(|(_, tree)| !tree.is_trivia())
+        .peekable();
+    if trees.peek()?.1.tokens()[0].kind != TokenKind::OpenBracket {
+        for qualifier in ["async", "move"] {
+            trees.next_if(|(_, tree)| tree.tokens()[0].text == qualifier);
+        }
+        trees.next_if(|(_, tree)| tree.tokens()[0].kind == TokenKind::Or)?;
+        if trees.next()?.1.tokens()[0].kind == TokenKind::Or {
+            return None;
+        }
+        trees.find(|(_, tree)| tree.tokens()[0].kind == TokenKind::Or)?;
+    }
+    let (index, TokenTree::Group(list)) = trees.next()? else {
+        return None;
     };
-    group.delimiter() == TokenKind::OpenBracket
-        && group.children().iter().any(|child| !child.is_trivia())
-        && children[..index]
-            .iter()
-            .rev()
-            .find(|tree| !tree.is_trivia())
-            .is_some_and(|tree| tree.tokens()[0].kind == TokenKind::Colon)
-        && children[index + 1..]
-            .iter()
-            .find(|tree| !tree.is_trivia())
-            .is_none_or(|tree| tree.tokens()[0].kind == TokenKind::Comma)
+    if list.delimiter() != TokenKind::OpenBracket
+        || list.children().iter().all(TokenTree::is_trivia)
+        || trees
+            .next()
+            .is_some_and(|(_, next)| next.tokens()[0].kind != TokenKind::Comma)
+    {
+        return None;
+    }
+    let len = value[..index].iter().map(|tree| tree.tokens().len()).sum();
+    Some(&tokens[..len])
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
@@ -317,25 +371,23 @@ fn reindent<'a>(
 
 /// The inverse of `mangle_lists`.
 fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
-    let mut output = Vec::with_capacity(fields.interior().len());
-    let children = fields.children();
-    for (index, tree) in children.iter().enumerate() {
-        let tokens = tree.tokens();
-        if is_field_list(children, index) {
-            let mut rest = tokens[1..].iter();
-            let has_marker = rest
-                .by_ref()
-                .filter(|token| token.kind != TokenKind::Whitespace)
-                .map(|token| token.text)
-                .take(3)
-                .eq(["_", ",", "//"]);
-            if has_marker {
-                output.push(tokens[0].clone());
-                output.extend_from_slice(rest.as_slice());
-                continue;
-            }
+    let tokens = fields.interior();
+    let mut output = Vec::with_capacity(tokens.len());
+    let mut copied = 0;
+    for (header, prefix) in field_lists(fields) {
+        let bracket_end = header.end + prefix.len() + 1;
+        let mut rest = tokens[bracket_end..].iter();
+        let has_marker = rest
+            .by_ref()
+            .filter(|token| token.kind != TokenKind::Whitespace)
+            .map(|token| token.text)
+            .take(3)
+            .eq(["_", ",", "//"]);
+        if has_marker {
+            output.extend_from_slice(&tokens[copied..bracket_end]);
+            copied = tokens.len() - rest.as_slice().len();
         }
-        output.extend_from_slice(tokens);
     }
+    output.extend_from_slice(&tokens[copied..]);
     output
 }
