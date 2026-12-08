@@ -2,13 +2,13 @@ mod comments;
 mod layout;
 mod lists;
 
-use super::{SpecAttrTokens, format_spec_attribute};
+use super::{SpecAttr, format_spec_attribute};
 use crate::{Config, lexer::tokenize_file, token_tree::token_trees};
 
 fn format_attribute(input: &str, config: &Config) -> Option<String> {
     let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).unwrap();
-    let attribute = SpecAttrTokens::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
+    let attribute = SpecAttr::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
     format_spec_attribute(config, attribute, "")
 }
 

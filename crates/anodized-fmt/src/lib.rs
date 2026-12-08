@@ -13,7 +13,7 @@ mod token_tree;
 pub use config::{Config, ConfigError};
 use lexer::tokenize_file;
 use ra_ap_rustc_lexer::TokenKind;
-use rustfmt::{SpecAttrTokens, format_spec_attribute};
+use rustfmt::{SpecAttr, format_spec_attribute};
 use token_tree::{TokenTree, token_trees};
 
 #[derive(Debug, thiserror::Error)]
@@ -77,7 +77,7 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
         let (consumed, remaining, formatted) = if matches!(tree, TokenTree::Leaf(token) if token.kind == TokenKind::Pound)
             && let Some(next) = rest.iter().position(|tree| !tree.is_trivia())
             && let (candidate, remaining) = siblings.split_at(next + 2)
-            && let Some(spec) = SpecAttrTokens::from_tokens(candidate)
+            && let Some(spec) = SpecAttr::from_tokens(candidate)
         {
             (
                 candidate,

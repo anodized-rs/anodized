@@ -12,7 +12,7 @@ mod tests;
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
 ///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
-pub(crate) struct SpecAttrTokens<'a, S> {
+pub(crate) struct SpecAttr<'a, S> {
     pub hash: Token<S>,
     pub trivia_1: &'a [TokenTree<'a, S>],
     pub left_brack: Token<S>,
@@ -54,7 +54,7 @@ impl SpecAttrTokenMapping<&'static str> {
     };
 }
 
-impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
+impl<'a, 'src> SpecAttr<'a, &'src str> {
     /// Match one complete `#[spec(...)]` and borrow its payload group and trivia.
     pub(crate) fn from_tokens(trees: &'a [TokenTree<'a, &'src str>]) -> Option<Self> {
         if trees.first()?.is_trivia() || trees.last()?.is_trivia() {
@@ -120,7 +120,7 @@ fn tokens_in<'a, S>(trees: &'a [TokenTree<'a, S>]) -> impl Iterator<Item = &'a T
 /// or when rustfmt fails to format the encoded expression.
 pub(crate) fn format_spec_attribute(
     config: &Config,
-    spec_attr: SpecAttrTokens<&str>,
+    spec_attr: SpecAttr<&str>,
     base_indent: &str,
 ) -> Option<String> {
     if tokens_in(spec_attr.trivia_1)
@@ -150,7 +150,7 @@ pub(crate) fn format_spec_attribute(
 /// Here FIELDS_1 is the input field tokens, and FIELD_2 is the list-mangled field tokens.
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
-fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
+fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
     let t1 = tokens_in(spec_attr.trivia_1).display_iter();
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
@@ -271,7 +271,7 @@ fn run_rustfmt(config: &Config, input: String) -> Option<String> {
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
     assert!(mangled_lists.is_empty(), "list decoding is not implemented");
     let trees = token_trees(tokens).expect("expected balanced rustfmt output");
-    let attr = SpecAttrTokens::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
+    let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
     let mut fields = attr.fields.interior();
