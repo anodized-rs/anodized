@@ -26,7 +26,7 @@ pub(crate) struct SpecAttr<'a, S> {
 }
 
 pub(crate) struct SpecAttrTokenMapping<S> {
-    pub hash_is_m_bang: bool,
+    pub hash: TokenKind,
     pub left_brack: TokenKind,
     pub spec_ident: S,
     pub left_paren: TokenKind,
@@ -36,7 +36,7 @@ pub(crate) struct SpecAttrTokenMapping<S> {
 
 impl SpecAttrTokenMapping<&'static str> {
     const IDENTITY: Self = Self {
-        hash_is_m_bang: false,
+        hash: TokenKind::Pound,
         left_brack: TokenKind::OpenBracket,
         spec_ident: "spec",
         left_paren: TokenKind::OpenParen,
@@ -45,7 +45,7 @@ impl SpecAttrTokenMapping<&'static str> {
     };
 
     const ENCODED: Self = Self {
-        hash_is_m_bang: true,
+        hash: TokenKind::And,
         left_brack: TokenKind::OpenParen,
         spec_ident: "S",
         left_paren: TokenKind::OpenBrace,
@@ -68,18 +68,6 @@ impl<'a, 'src> SpecAttr<'a, &'src str> {
         trees: &'a [TokenTree<'a, &'src str>],
         mapping: SpecAttrTokenMapping<&str>,
     ) -> Option<Self> {
-        let (trees, prefix_kind) = if mapping.hash_is_m_bang {
-            let end = trees.iter().rposition(|tree| !tree.is_trivia())?;
-            let [TokenTree::Leaf(name), call @ .., TokenTree::Leaf(semi)] = &trees[..=end] else {
-                return None;
-            };
-            if name.kind != TokenKind::Ident || name.text != "m" || semi.kind != TokenKind::Semi {
-                return None;
-            }
-            (call, TokenKind::Bang)
-        } else {
-            (trees, TokenKind::Pound)
-        };
         let (prefix_index, bracket) = pair_indices(trees)?;
         let (TokenTree::Leaf(prefix), TokenTree::Group(wrapper)) =
             (&trees[prefix_index], &trees[bracket])
@@ -92,7 +80,7 @@ impl<'a, 'src> SpecAttr<'a, &'src str> {
         else {
             return None;
         };
-        if prefix.kind != prefix_kind
+        if prefix.kind != mapping.hash
             || wrapper.delimiter() != mapping.left_brack
             || trees[bracket].tokens().last()?.kind != mapping.right_brack
             || ident.kind != TokenKind::Ident
@@ -145,9 +133,11 @@ pub(crate) fn format_spec_attribute(
     }
 
     let fmt_input = encode_payload(spec_attr);
+    // The expression starts one indent into the synthetic function.
     let max_width_override = config
         .max_width
-        .saturating_sub(config.count_indent_width(base_indent));
+        .saturating_sub(config.count_indent_width(base_indent))
+        .saturating_add(config.tab_spaces);
     let fmt_output = run_rustfmt(config, fmt_input, max_width_override)?;
     let formatted_spec = decode_payload(&fmt_output, base_indent);
 
@@ -157,7 +147,7 @@ pub(crate) fn format_spec_attribute(
 /// Encode a `spec` attribute's tokens as follows:
 ///
 ///   INPUT:   `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
-///   OUTPUT: `m!` /*1*/ `(` /*2*/ `S`    /*3*/ `{` FIELDS `}` /*4*/ `);`
+///   OUTPUT inside `fn f()`: `&` /*1*/ `(` /*2*/ `S` /*3*/ `{` FIELDS `}` /*4*/ `)`
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
 fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
@@ -166,13 +156,12 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
     let fields = mangle_lists(spec_attr.fields).display_iter();
-    format!("m!{t1}({t2}S{t3}{{{fields}}}{t4});")
+    format!("fn f() {{ &{t1}({t2}S{t3}{{{fields}}}{t4}) }}")
 }
 
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
 ///
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
-/// Add a missing terminal comma before any trailing trivia so rustfmt sees it in the macro input.
 /// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let marker = tokenize_file("_,//\n");
@@ -180,19 +169,10 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     let children = fields.children();
     for (index, tree) in children.iter().enumerate() {
         let tokens = tree.tokens();
-        if is_field_list(children, index)
-            && let Some(last) = find_last_non_trivial_token(&tokens[..tokens.len() - 1])
-        {
+        if is_field_list(children, index) {
             output.push(tokens[0].clone());
             output.extend_from_slice(&marker);
-            output.extend_from_slice(&tokens[1..=last]);
-            if tokens[last].kind != TokenKind::Comma {
-                output.push(Token {
-                    kind: TokenKind::Comma,
-                    text: ",",
-                });
-            }
-            output.extend_from_slice(&tokens[last + 1..]);
+            output.extend_from_slice(&tokens[1..]);
         } else {
             output.extend_from_slice(tokens);
         }
@@ -206,6 +186,7 @@ fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
         return false;
     };
     group.delimiter() == TokenKind::OpenBracket
+        && group.children().iter().any(|child| !child.is_trivia())
         && children[..index]
             .iter()
             .rev()
@@ -215,10 +196,6 @@ fn is_field_list(children: &[TokenTree<&str>], index: usize) -> bool {
             .iter()
             .find(|tree| !tree.is_trivia())
             .is_none_or(|tree| tree.tokens()[0].kind == TokenKind::Comma)
-}
-
-fn find_last_non_trivial_token<S>(tokens: &[Token<S>]) -> Option<usize> {
-    tokens.iter().rposition(|token| !token.is_trivia())
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
@@ -248,36 +225,19 @@ fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Opt
     }
 }
 
-/// Apply the source indentation and map `m!(S { ... });` back to `#[spec(...)]`.
+/// Unwrap the formatted function body and map `&(S { ... })` back to `#[spec(...)]`.
 fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str>> {
-    let mut tokens = Vec::new();
-    for token in tokenize_file(input) {
-        if token.kind == TokenKind::Whitespace
-            && !base_indent.is_empty()
-            && let Some(newline) = token.text.rfind(['\r', '\n'])
-        {
-            let (lines, indent) = token.text.split_at(newline + 1);
-            tokens.push(Token {
-                text: lines,
-                ..token
-            });
-            tokens.push(Token {
-                text: base_indent,
-                ..token
-            });
-            if !indent.is_empty() {
-                tokens.push(Token {
-                    text: indent,
-                    ..token
-                });
-            }
-        } else {
-            tokens.push(token);
-        }
-    }
+    let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
-    let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
-        .expect("expected a rustfmt macro invocation of the form m!(S { ... });");
+    let Some(TokenTree::Group(body)) = trees.iter().rev().find(|tree| !tree.is_trivia()) else {
+        panic!("expected a function body");
+    };
+    let attr = SpecAttr::from_tokens_opt(body.children(), SpecAttrTokenMapping::ENCODED)
+        .expect("expected a function body containing &(S { ... })");
+    let wrapper_indent = body.interior()[0]
+        .text
+        .rsplit_once(['\r', '\n'])
+        .map_or("", |(_, indent)| indent);
 
     let mut fields = demangle_lists(attr.fields);
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
@@ -289,22 +249,11 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
             .take_while(|token| token.kind == TokenKind::Whitespace)
             .count();
         fields.drain(..leading);
-        trim_end_padding(&mut fields);
-    }
-
-    if let Some(last) = fields.iter().rposition(|token| !token.is_trivia()) {
-        let has_comma = fields[last].kind == TokenKind::Comma;
-        if is_single_line && has_comma {
-            fields.remove(last);
-            trim_end_padding(&mut fields);
-        } else if !is_single_line && !has_comma {
-            fields.insert(
-                last + 1,
-                Token {
-                    kind: TokenKind::Comma,
-                    text: ",",
-                },
-            );
+        while fields
+            .last()
+            .is_some_and(|token| token.kind == TokenKind::Whitespace)
+        {
+            fields.pop();
         }
     }
 
@@ -324,16 +273,46 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     });
     decoded.extend(tokens_in(attr.trivia_4).cloned());
     decoded.push(attr.right_brack);
-    decoded
+    reindent(decoded, wrapper_indent, base_indent)
 }
 
-fn trim_end_padding(fields: &mut Vec<Token<&str>>) {
-    while fields
-        .last()
-        .is_some_and(|token| token.kind == TokenKind::Whitespace)
-    {
-        fields.pop();
+/// Replace one function-body indent on each new line, preserving text inside literals.
+fn reindent<'a>(
+    tokens: Vec<Token<&'a str>>,
+    wrapper_indent: &str,
+    base_indent: &'a str,
+) -> Vec<Token<&'a str>> {
+    if wrapper_indent == base_indent {
+        return tokens;
     }
+    let mut output = Vec::with_capacity(tokens.len());
+    for token in tokens {
+        if token.kind == TokenKind::Whitespace
+            && let Some(newline) = token.text.rfind(['\r', '\n'])
+        {
+            let (lines, indent) = token.text.split_at(newline + 1);
+            output.push(Token {
+                text: lines,
+                ..token
+            });
+            if !base_indent.is_empty() {
+                output.push(Token {
+                    text: base_indent,
+                    ..token
+                });
+            }
+            let indent = indent.strip_prefix(wrapper_indent).unwrap_or(indent);
+            if !indent.is_empty() {
+                output.push(Token {
+                    text: indent,
+                    ..token
+                });
+            }
+        } else {
+            output.push(token);
+        }
+    }
+    output
 }
 
 /// The inverse of `mangle_lists`.

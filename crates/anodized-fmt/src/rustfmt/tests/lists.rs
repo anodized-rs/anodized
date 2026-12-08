@@ -2,6 +2,12 @@ use super::assert_formats;
 use indoc::indoc;
 
 #[test]
+fn keeps_empty_and_comment_only_lists_compact() {
+    let input = "#[spec(requires: [], ensures: [/* note */])]";
+    assert_formats(input, input);
+}
+
+#[test]
 fn keeps_comments_on_capture_patterns() {
     let input = indoc! {"
         #[spec(
@@ -114,11 +120,7 @@ fn keeps_comments_on_invariants() {
 #[test]
 fn formats_a_slice_capture_followed_by_assignment() {
     let input = "#[spec(captures: [r,g,b] = rgb, ensures: r + g + b == 255)]";
-    let expected = indoc! {"
-        #[spec(
-            captures: [r, g, b] = rgb,
-            ensures: r + g + b == 255,
-        )]"};
+    let expected = "#[spec(captures: [r, g, b] = rgb, ensures: r + g + b == 255)]";
     assert_formats(input, expected);
 }
 

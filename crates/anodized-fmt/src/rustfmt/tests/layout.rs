@@ -85,33 +85,20 @@ fn compacts_a_postcondition_with_a_named_binding() {
 #[test]
 fn formats_a_tuple_capture() {
     let input = "#[spec(captures: (x,   y,    z) = point, ensures: x < 100 && y < 100 && z < 100)]";
-    let expected = indoc! {"
-        #[spec(
-            captures: (x, y, z) = point,
-            ensures: x < 100 && y < 100 && z < 100,
-        )]"};
+    let expected = "#[spec(captures: (x, y, z) = point, ensures: x < 100 && y < 100 && z < 100)]";
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_struct_capture() {
     let input = "#[spec(captures: Person { name, age } = person.clone(), ensures: age >= 0)]";
-    let expected = indoc! {"
-        #[spec(
-            captures: Person { name, age } = person.clone(),
-            ensures: age >= 0,
-        )]"};
-    assert_formats(input, expected);
+    assert_formats(input, input);
 }
 
 #[test]
 fn formats_a_nested_tuple_capture() {
     let input = "#[spec(captures: Some( (a,   b)) = data.as_ref(), ensures: a > 0 && b > 0)]";
-    let expected = indoc! {"
-        #[spec(
-            captures: Some((a, b)) = data.as_ref(),
-            ensures: a > 0 && b > 0,
-        )]"};
+    let expected = "#[spec(captures: Some((a, b)) = data.as_ref(), ensures: a > 0 && b > 0)]";
     assert_formats(input, expected);
 }
 
@@ -120,11 +107,7 @@ fn formats_a_capture_binding() {
     let input = indoc! {"
         #[spec(captures: inner_tuple = data,
                     ensures: inner_tuple.is_some())]"};
-    let expected = indoc! {"
-        #[spec(
-            captures: inner_tuple = data,
-            ensures: inner_tuple.is_some(),
-        )]"};
+    let expected = "#[spec(captures: inner_tuple = data, ensures: inner_tuple.is_some())]";
     assert_formats(input, expected);
 }
 

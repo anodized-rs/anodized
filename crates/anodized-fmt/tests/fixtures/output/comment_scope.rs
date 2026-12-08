@@ -3,5 +3,5 @@ fn first() {}
 #[spec(
     // Matches "//".
     requires: s == "//",
-) /* outside the payload */]
+)/* outside the payload */]
 fn second(s: &str) {}
