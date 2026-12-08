@@ -28,14 +28,6 @@ impl Default for Config {
 }
 
 impl Config {
-    pub(crate) fn indent(&self) -> String {
-        if self.hard_tabs {
-            "\t".to_owned()
-        } else {
-            " ".repeat(self.tab_spaces)
-        }
-    }
-
     /// Read the effective rustfmt settings for this source path.
     pub fn for_file(path: &Path) -> Result<Self, ConfigError> {
         let output = Command::new("rustfmt")
