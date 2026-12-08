@@ -174,7 +174,22 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
 /// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
-    todo!()
+    let marker = tokenize_file("_,//\n");
+    let mut output = Vec::with_capacity(fields.interior().len());
+    for tree in fields.children() {
+        let tokens = tree.tokens();
+        if let TokenTree::Group(group) = tree
+            && group.delimiter() == TokenKind::OpenBracket
+            && group.children().iter().any(|child| !child.is_trivia())
+        {
+            output.push(tokens[0].clone());
+            output.extend_from_slice(&marker);
+            output.extend_from_slice(&tokens[1..]);
+        } else {
+            output.extend_from_slice(tokens);
+        }
+    }
+    output
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
@@ -269,4 +284,23 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     decoded.extend(tokens_in(attr.trivia_4).cloned());
     decoded.push(attr.right_brack);
     decoded
+}
+
+fn unmangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+    let marker = tokenize_file("_,//\n");
+    let mut output = Vec::with_capacity(fields.interior().len());
+    for tree in fields.children() {
+        let tokens = tree.tokens();
+        if let TokenTree::Group(group) = tree
+            && group.delimiter() == TokenKind::OpenBracket
+            && group.children().iter().any(|child| !child.is_trivia())
+        {
+            output.push(tokens[0].clone());
+            output.extend_from_slice(&marker);
+            output.extend_from_slice(&tokens[1..]);
+        } else {
+            output.extend_from_slice(tokens);
+        }
+    }
+    output
 }
