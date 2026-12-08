@@ -142,7 +142,7 @@ pub(crate) fn format_spec_attribute(
     let (raw_expr, mangled_lists) = encode_payload(spec_attr);
     let fmt_input = wrap_expr(raw_expr);
     let fmt_output = run_rustfmt(config, fmt_input)?;
-    let indent = config.nested_indent("");
+    let indent = config.indent();
     let formatted_expr = unwrap_expr(&indent, &fmt_output, base_indent);
     let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
 
@@ -245,13 +245,6 @@ fn unwrap_expr<'a>(indent: &str, input: &'a str, base_indent: &'a str) -> Vec<To
         }
     }
     body
-}
-
-/// A top-level group is:
-/// - *not* followed by `=`, and
-/// - well-formed in terms of parens, brackets, and braces.
-fn find_top_level_groups<S>(tokens: &[Token<S>]) -> Vec<&[Token<S>]> {
-    todo!()
 }
 
 fn run_rustfmt(config: &Config, input: String) -> Option<String> {

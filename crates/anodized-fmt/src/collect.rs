@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use ra_ap_rustc_lexer::TokenKind;
 
-use crate::{formatter::rustfmt::SpecAttrTokens, token_tree::TokenTree};
+use crate::{rustfmt::SpecAttrTokens, token_tree::TokenTree};
 
 pub(crate) struct SpecAttr<'a> {
     /// Bytes from the opening `#` through the closing `]`.

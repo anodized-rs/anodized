@@ -1,6 +1,6 @@
 use crate::{
-    Config, FormatError, collect::collect_spec_attrs, formatter::rustfmt::format_spec_attribute,
-    lexer::tokenize_file, token_tree::token_trees,
+    Config, FormatError, collect::collect_spec_attrs, lexer::tokenize_file,
+    rustfmt::format_spec_attribute, token_tree::token_trees,
 };
 
 /// Format spec attributes and copy the surrounding source verbatim.

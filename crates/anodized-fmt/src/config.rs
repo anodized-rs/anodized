@@ -28,14 +28,12 @@ impl Default for Config {
 }
 
 impl Config {
-    pub(crate) fn nested_indent(&self, prefix: &str) -> String {
-        let mut indent = prefix.to_owned();
+    pub(crate) fn indent(&self) -> String {
         if self.hard_tabs {
-            indent.push('\t');
+            "\t".to_owned()
         } else {
-            indent.extend(std::iter::repeat_n(' ', self.tab_spaces));
+            " ".repeat(self.tab_spaces)
         }
-        indent
     }
 
     /// Read the effective rustfmt settings for this source path.

@@ -7,9 +7,8 @@ pub mod config;
 
 // Comment-preserving formatting modules
 mod collect;
-mod collect_comments;
-mod formatter;
 mod lexer;
+mod rustfmt;
 pub mod source_file;
 mod token_tree;
 
@@ -20,9 +19,6 @@ pub use source_file::{check_file, format_file};
 pub enum FormatError {
     #[error("Unmatched delimiter at byte {0}")]
     UnmatchedDelimiter(usize),
-
-    #[error("Failed to parse spec attribute: {0}")]
-    SpecParseError(#[from] syn::Error),
 
     #[error("IO error: {0}")]
     IoError(#[from] std::io::Error),
