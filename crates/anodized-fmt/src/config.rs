@@ -28,6 +28,24 @@ impl Default for Config {
 }
 
 impl Config {
+    /// Measure leading spaces and tabs in columns, starting at column zero.
+    /// Tabs advance to the next tab stop in either indentation mode.
+    pub fn count_indent_width(&self, text: &str) -> usize {
+        let mut columns = 0;
+        for byte in text.bytes() {
+            match byte {
+                b' ' => columns += 1,
+                b'\t' => {
+                    if self.tab_spaces > 0 {
+                        columns += self.tab_spaces - columns % self.tab_spaces;
+                    }
+                }
+                _ => break,
+            }
+        }
+        columns
+    }
+
     /// Read the effective rustfmt settings for this source path.
     pub fn for_file(path: &Path) -> Result<Self, ConfigError> {
         let output = Command::new("rustfmt")
@@ -77,4 +95,28 @@ pub enum ConfigError {
         path: PathBuf,
         source: toml::de::Error,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Config;
+
+    #[test]
+    fn count_indent_width_uses_the_configured_tab_stops() {
+        for hard_tabs in [false, true] {
+            let config = Config {
+                tab_spaces: 8,
+                hard_tabs,
+                ..Config::default()
+            };
+            assert_eq!(config.count_indent_width(""), 0);
+            assert_eq!(config.count_indent_width("   "), 3);
+            assert_eq!(config.count_indent_width("  \t\t  #[spec(pure)]"), 18);
+        }
+        let config = Config {
+            tab_spaces: 0,
+            ..Config::default()
+        };
+        assert_eq!(config.count_indent_width(" \t "), 2);
+    }
 }

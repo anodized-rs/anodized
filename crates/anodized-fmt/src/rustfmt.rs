@@ -145,7 +145,10 @@ pub(crate) fn format_spec_attribute(
     }
 
     let fmt_input = encode_payload(spec_attr);
-    let fmt_output = run_rustfmt(config, fmt_input)?;
+    let max_width_override = config
+        .max_width
+        .saturating_sub(config.count_indent_width(base_indent));
+    let fmt_output = run_rustfmt(config, fmt_input, max_width_override)?;
     let formatted_spec = decode_payload(&fmt_output, base_indent);
 
     Some(formatted_spec.iter().display_iter().to_string())
@@ -166,15 +169,15 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
     format!("m!{t1}({t2}S{t3}{{{fields}}}{t4});")
 }
 
-fn run_rustfmt(config: &Config, input: String) -> Option<String> {
+fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
     let mut child = Command::new("rustfmt")
         .args(["--edition", "2024", "--emit", "stdout", "--config"])
         .arg(format!(
-            "max_width={},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
-            config.max_width, config.hard_tabs, config.tab_spaces
+            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
+            config.hard_tabs, config.tab_spaces
         ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
