@@ -289,5 +289,24 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
 
 /// The inverse of `mangle_lists`.
 fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
-    todo!()
+    let mut output = Vec::with_capacity(fields.interior().len());
+    for tree in fields.children() {
+        let tokens = tree.tokens();
+        if tokens[0].kind == TokenKind::OpenBracket {
+            let mut rest = tokens[1..].iter();
+            let has_marker = rest
+                .by_ref()
+                .filter(|token| token.kind != TokenKind::Whitespace)
+                .map(|token| token.text)
+                .take(3)
+                .eq(["_", ",", "//"]);
+            if has_marker {
+                output.push(tokens[0].clone());
+                output.extend_from_slice(rest.as_slice());
+                continue;
+            }
+        }
+        output.extend_from_slice(tokens);
+    }
+    output
 }
