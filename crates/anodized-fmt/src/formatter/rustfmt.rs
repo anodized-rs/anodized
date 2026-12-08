@@ -123,8 +123,8 @@ fn tokens_in<'a, S>(trees: &'a [TokenTree<'a, S>]) -> impl Iterator<Item = &'a T
     trees.iter().flat_map(TokenTree::tokens)
 }
 
-/// Return `None` for comments between `#` and `[` or between `spec` and `(`:
-/// rustfmt can skip the encoded expression to preserve comments in those gaps.
+/// Return `None` for comments between `#` and `[` or between `spec` and `(`,
+/// or when rustfmt fails to format the encoded expression.
 pub(crate) fn format_spec_attribute(
     config: &Config,
     spec_attr: SpecAttrTokens<&str>,
@@ -140,7 +140,7 @@ pub(crate) fn format_spec_attribute(
 
     let (raw_expr, mangled_lists) = encode_payload(spec_attr);
     let fmt_input = wrap_expr(raw_expr);
-    let fmt_output = run_rustfmt(config, fmt_input);
+    let fmt_output = run_rustfmt(config, fmt_input)?;
     let formatted_expr = unwrap_expr(config, &fmt_output);
     let formatted_spec = decode_payload(&formatted_expr, &mangled_lists);
 
@@ -242,7 +242,7 @@ fn find_top_level_groups<S>(tokens: &[Token<S>]) -> Vec<&[Token<S>]> {
     todo!()
 }
 
-fn run_rustfmt(config: &Config, input: String) -> String {
+fn run_rustfmt(config: &Config, input: String) -> Option<String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
 
@@ -254,25 +254,19 @@ fn run_rustfmt(config: &Config, input: String) -> String {
         ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::null())
         .spawn()
-        .expect("failed to start rustfmt");
-    let written = child
+        .ok()?;
+    let input_written = child
         .stdin
         .take()
-        .expect("rustfmt stdin is piped")
-        .write_all(input.as_bytes());
-    let output = child
-        .wait_with_output()
-        .expect("failed to wait for rustfmt");
-    assert!(
-        output.status.success(),
-        "rustfmt failed ({}): {}",
-        output.status,
-        String::from_utf8_lossy(&output.stderr).trim_end()
-    );
-    written.expect("failed to write input to rustfmt");
-    String::from_utf8(output.stdout).expect("rustfmt output is not UTF-8")
+        .is_some_and(|mut stdin| stdin.write_all(input.as_bytes()).is_ok());
+    let output = child.wait_with_output().ok()?;
+    if input_written && output.status.success() {
+        String::from_utf8(output.stdout).ok()
+    } else {
+        None
+    }
 }
 
 /// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
