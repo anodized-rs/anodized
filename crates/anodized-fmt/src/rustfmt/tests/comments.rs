@@ -12,7 +12,7 @@ fn preserves_comments_around_fields() {
 #[test]
 fn preserves_comments_in_attr_syntax_forgiving_positions() {
     let input = "#[ /*2*/ spec(pure) /*4*/ ]";
-    let expected = "#[/*2*/spec(pure)/*4*/]";
+    let expected = "#[/*2*/ spec(pure) /*4*/]";
     assert_formats(input, expected);
 }
 

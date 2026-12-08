@@ -14,6 +14,6 @@ mod demo {
 #[other(#[spec(requires: true)])]
 #[other::spec(pure ,total)]
 #[spec]
-#[spec(malformed: )]
+#[spec(malformed:)]
 #[spec(requires: true)]
 fn f() {}
