@@ -11,6 +11,7 @@ mod collect_comments;
 mod formatter;
 mod lexer;
 pub mod source_file;
+mod token_tree;
 
 pub use config::{Config, ConfigError};
 pub use source_file::{check_file, format_file};

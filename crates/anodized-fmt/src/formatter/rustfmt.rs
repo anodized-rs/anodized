@@ -3,6 +3,7 @@ use ra_ap_rustc_lexer::TokenKind;
 use crate::{
     Config,
     lexer::{DisplayIter, Token, tokenize_file},
+    token_tree::{TokenTree, token_trees},
 };
 
 #[cfg(test)]
@@ -13,16 +14,14 @@ mod tests;
 ///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
 pub(crate) struct SpecAttrTokens<'a, S> {
     pub hash: Token<S>,
-    pub trivia_1: &'a [Token<S>],
+    pub trivia_1: &'a [TokenTree<'a, S>],
     pub left_brack: Token<S>,
-    pub trivia_2: &'a [Token<S>],
+    pub trivia_2: &'a [TokenTree<'a, S>],
     pub spec: Token<S>,
-    pub trivia_3: &'a [Token<S>],
-    pub left_paren: Token<S>,
-    /// All tokens inside the payload delimiters, including leading and trailing trivia.
-    pub fields: &'a [Token<S>],
-    pub right_paren: Token<S>,
-    pub trivia_4: &'a [Token<S>],
+    pub trivia_3: &'a [TokenTree<'a, S>],
+    /// The complete payload group, including delimiters and trivia.
+    pub fields: &'a TokenTree<'a, S>,
+    pub trivia_4: &'a [TokenTree<'a, S>],
     pub right_brack: Token<S>,
 }
 
@@ -56,67 +55,72 @@ impl SpecAttrTokenMapping<&'static str> {
 }
 
 impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
-    /// Split one complete `#[spec(...)]` into borrowed token slices.
-    pub(crate) fn from_tokens(tokens: &'a [Token<&'src str>]) -> Option<Self> {
-        if tokens.first()?.is_trivia() || tokens.last()?.is_trivia() {
+    /// Match one complete `#[spec(...)]` and borrow its payload group and trivia.
+    pub(crate) fn from_tokens(trees: &'a [TokenTree<'a, &'src str>]) -> Option<Self> {
+        if trees.first()?.is_trivia() || trees.last()?.is_trivia() {
             return None;
         }
-        Self::from_tokens_opt(tokens, SpecAttrTokenMapping::IDENTITY)
+        Self::from_tokens_opt(trees, SpecAttrTokenMapping::IDENTITY)
     }
 
     /// Match the mapped wrapper and return `#[spec(...)]` tokens with borrowed fields and trivia.
     fn from_tokens_opt(
-        tokens: &'a [Token<&'src str>],
+        trees: &'a [TokenTree<'a, &'src str>],
         mapping: SpecAttrTokenMapping<&str>,
     ) -> Option<Self> {
-        let mut code = (0..tokens.len()).filter(|&i| !tokens[i].is_trivia());
-        let hash = code.next()?;
-        let left_brack = code.next()?;
-        let spec = code.next()?;
-        let left_paren = code.next()?;
-        let right_brack = code.next_back()?;
-        let right_paren = code.next_back()?;
-        if tokens[hash].kind != mapping.hash
-            || tokens[left_brack].kind != mapping.left_brack
-            || tokens[spec].kind != TokenKind::Ident
-            || tokens[spec].text != mapping.spec_ident
-            || tokens[left_paren].kind != mapping.left_paren
-            || tokens[right_paren].kind != mapping.right_paren
-            || tokens[right_brack].kind != mapping.right_brack
-        {
+        // Each wrapper level has two non-trivia children: a leaf followed by a group.
+        let (hash, bracket) = pair_indices(trees)?;
+        let (TokenTree::Leaf(prefix), TokenTree::Group(wrapper)) = (&trees[hash], &trees[bracket])
+        else {
             return None;
-        }
-
-        let fields = &tokens[left_paren + 1..right_paren];
-        let mut expected = Vec::new();
-        for token in fields {
-            match token.text {
-                "(" => expected.push(")"),
-                "[" => expected.push("]"),
-                "{" => expected.push("}"),
-                ")" | "]" | "}" if expected.pop() != Some(token.text) => return None,
-                _ => {}
-            }
-        }
-        if !expected.is_empty() {
+        };
+        let inner = wrapper.children();
+        let (spec, fields) = pair_indices(inner)?;
+        let (TokenTree::Leaf(ident), TokenTree::Group(payload)) = (&inner[spec], &inner[fields])
+        else {
+            return None;
+        };
+        if prefix.kind != mapping.hash
+            || wrapper.delimiter() != mapping.left_brack
+            || trees[bracket].tokens().last()?.kind != mapping.right_brack
+            || ident.kind != TokenKind::Ident
+            || ident.text != mapping.spec_ident
+            || payload.delimiter() != mapping.left_paren
+            || inner[fields].tokens().last()?.kind != mapping.right_paren
+        {
             return None;
         }
 
         let token = |kind, text| Token { kind, text };
         Some(Self {
             hash: token(TokenKind::Pound, "#"),
-            trivia_1: &tokens[hash + 1..left_brack],
+            trivia_1: &trees[hash + 1..bracket],
             left_brack: token(TokenKind::OpenBracket, "["),
-            trivia_2: &tokens[left_brack + 1..spec],
+            trivia_2: &inner[..spec],
             spec: token(TokenKind::Ident, "spec"),
-            trivia_3: &tokens[spec + 1..left_paren],
-            left_paren: token(TokenKind::OpenParen, "("),
-            fields,
-            right_paren: token(TokenKind::CloseParen, ")"),
-            trivia_4: &tokens[right_paren + 1..right_brack],
+            trivia_3: &inner[spec + 1..fields],
+            fields: &inner[fields],
+            trivia_4: &inner[fields + 1..],
             right_brack: token(TokenKind::CloseBracket, "]"),
         })
     }
+
+    fn field_tokens(&self) -> &'a [Token<&'src str>] {
+        let TokenTree::Group(group) = self.fields else {
+            unreachable!("the matched payload is a group");
+        };
+        group.interior()
+    }
+}
+
+fn pair_indices<S>(trees: &[TokenTree<S>]) -> Option<(usize, usize)> {
+    let mut indices = (0..trees.len()).filter(|&i| !trees[i].is_trivia());
+    let pair = (indices.next()?, indices.next()?);
+    indices.next().is_none().then_some(pair)
+}
+
+fn tokens_in<'a, S>(trees: &'a [TokenTree<'a, S>]) -> impl Iterator<Item = &'a Token<S>> + Clone {
+    trees.iter().flat_map(TokenTree::tokens)
 }
 
 /// Return `None` for comments between `#` and `[` or between `spec` and `(`:
@@ -125,10 +129,8 @@ pub(crate) fn format_spec_attribute(
     config: &Config,
     spec_attr: SpecAttrTokens<&str>,
 ) -> Option<String> {
-    if spec_attr
-        .trivia_1
-        .iter()
-        .chain(spec_attr.trivia_3)
+    if tokens_in(spec_attr.trivia_1)
+        .chain(tokens_in(spec_attr.trivia_3))
         .any(|token| token.kind != TokenKind::Whitespace)
     {
         // When tokens appear in those positions, `rustfmt` will refuses to format the payload.
@@ -154,12 +156,12 @@ pub(crate) fn format_spec_attribute(
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
 fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
-    let t1 = spec_attr.trivia_1.display_iter();
-    let t2 = spec_attr.trivia_2.display_iter();
-    let t3 = spec_attr.trivia_3.display_iter();
-    let t4 = spec_attr.trivia_4.display_iter();
+    let t1 = tokens_in(spec_attr.trivia_1).display_iter();
+    let t2 = tokens_in(spec_attr.trivia_2).display_iter();
+    let t3 = tokens_in(spec_attr.trivia_3).display_iter();
+    let t4 = tokens_in(spec_attr.trivia_4).display_iter();
     // TODO: Handle the list-mangling later.
-    let fields = spec_attr.fields.display_iter();
+    let fields = spec_attr.field_tokens().display_iter();
     let mangled_lists = vec![];
     let expr = format!("&{t1}({t2}S{t3}{{{fields}}}{t4})");
     (expr, mangled_lists)
@@ -276,17 +278,15 @@ fn run_rustfmt(config: &Config, input: String) -> String {
 /// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
     assert!(mangled_lists.is_empty(), "list decoding is not implemented");
-    let attr = SpecAttrTokens::from_tokens_opt(tokens, SpecAttrTokenMapping::ENCODED)
+    let trees = token_trees(tokens).expect("expected balanced rustfmt output");
+    let attr = SpecAttrTokens::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
-    let is_single_line = !attr
-        .fields
-        .iter()
-        .any(|token| token.text.contains(['\r', '\n']));
+    let mut fields = attr.field_tokens();
+    let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
 
     // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
-    let fields = if is_single_line {
-        let mut fields = attr.fields;
+    if is_single_line {
         while let [first, rest @ ..] = fields
             && first.kind == TokenKind::Whitespace
         {
@@ -297,21 +297,23 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
         {
             fields = rest;
         }
-        fields
-    } else {
-        attr.fields
-    };
+    }
 
-    [
-        &[attr.hash][..],
-        attr.trivia_1,
-        &[attr.left_brack],
-        attr.trivia_2,
-        &[attr.spec, attr.left_paren],
-        fields,
-        &[attr.right_paren],
-        attr.trivia_4,
-        &[attr.right_brack],
-    ]
-    .concat()
+    let mut decoded = vec![attr.hash];
+    decoded.extend(tokens_in(attr.trivia_1).cloned());
+    decoded.push(attr.left_brack);
+    decoded.extend(tokens_in(attr.trivia_2).cloned());
+    decoded.push(attr.spec);
+    decoded.push(Token {
+        kind: TokenKind::OpenParen,
+        text: "(",
+    });
+    decoded.extend_from_slice(fields);
+    decoded.push(Token {
+        kind: TokenKind::CloseParen,
+        text: ")",
+    });
+    decoded.extend(tokens_in(attr.trivia_4).cloned());
+    decoded.push(attr.right_brack);
+    decoded
 }

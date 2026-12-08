@@ -1,8 +1,6 @@
 use crate::{
-    Config, FormatError,
-    collect::collect_spec_attrs,
-    formatter::rustfmt::{SpecAttrTokens, format_spec_attribute},
-    lexer::tokenize_file,
+    Config, FormatError, collect::collect_spec_attrs, formatter::rustfmt::format_spec_attribute,
+    lexer::tokenize_file, token_tree::token_trees,
 };
 
 /// Format spec attributes and copy the surrounding source verbatim.
@@ -10,10 +8,9 @@ pub fn format_file(source: &str, config: &Config) -> Result<String, FormatError>
     let mut output = String::with_capacity(source.len());
     let mut copied = 0;
     let tokens = tokenize_file(source);
-    for attr in collect_spec_attrs(&tokens)? {
-        if let Some(spec) = SpecAttrTokens::from_tokens(attr.tokens)
-            && let Some(formatted) = format_spec_attribute(config, spec)
-        {
+    let trees = token_trees(&tokens)?;
+    for attr in collect_spec_attrs(&trees) {
+        if let Some(formatted) = format_spec_attribute(config, attr.spec) {
             output.push_str(&source[copied..attr.range.start]);
             output.push_str(&formatted);
             copied = attr.range.end;

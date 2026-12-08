@@ -1,11 +1,12 @@
 use indoc::indoc;
 
 use super::{SpecAttrTokens, format_spec_attribute};
-use crate::{Config, lexer::tokenize_file};
+use crate::{Config, lexer::tokenize_file, token_tree::token_trees};
 
 fn format_attribute(input: &str, config: &Config) -> Option<String> {
     let tokens = tokenize_file(input);
-    let attribute = SpecAttrTokens::from_tokens(&tokens).expect("expected a #[spec(...)] fixture");
+    let trees = token_trees(&tokens).unwrap();
+    let attribute = SpecAttrTokens::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
     format_spec_attribute(config, attribute)
 }
 
