@@ -132,14 +132,14 @@ pub(crate) fn format_spec_attribute(
         return None;
     }
 
-    let fmt_input = encode_payload(spec_attr);
+    let (fmt_input, closure_body_list_indices) = encode_payload(spec_attr);
     // The expression starts one indent into the synthetic function.
     let max_width_override = config
         .max_width
         .saturating_sub(config.count_indent_width(base_indent))
         .saturating_add(config.tab_spaces);
     let fmt_output = run_rustfmt(config, fmt_input, max_width_override)?;
-    let formatted_spec = decode_payload(&fmt_output, base_indent);
+    let formatted_spec = decode_payload(&fmt_output, base_indent, &closure_body_list_indices)?;
 
     Some(formatted_spec.iter().display_iter().to_string())
 }
@@ -150,32 +150,38 @@ pub(crate) fn format_spec_attribute(
 ///   OUTPUT inside `fn f()`: `&` /*1*/ `(` /*2*/ `S` /*3*/ `{` FIELDS `}` /*4*/ `)`
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
-fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
+fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
     let t1 = tokens_in(spec_attr.trivia_1).display_iter();
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
-    let fields = mangle_lists(spec_attr.fields).display_iter();
-    format!("fn f() {{ &{t1}({t2}S{t3}{{{fields}}}{t4}) }}")
+    let (fields, closure_lists) = mangle_lists(spec_attr.fields);
+    let fields = fields.display_iter();
+    (
+        format!("fn f() {{ &{t1}({t2}S{t3}{{{fields}}}{t4}) }}"),
+        closure_lists,
+    )
 }
 
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
 ///
 /// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
-/// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
-fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+/// Record the zero-based indices among marked lists whose closure headers must be rejoined.
+fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
     let tokens = fields.interior();
     let mut output = Vec::with_capacity(tokens.len());
+    let mut closure_body_lists_idxs = Vec::new();
     let mut copied = 0;
 
     let marker = tokenize_file("_,//\n");
     // Give the closure a multiline block and move its list into a second field.
     let closure_body = tokenize_file("{\n// list\n},");
 
-    for (header, prefix) in field_lists(fields) {
+    for (index, (header, prefix)) in field_lists(fields).enumerate() {
         let bracket = header.end + prefix.len();
         output.extend_from_slice(&tokens[copied..bracket]);
         if let Some(closure_start) = prefix.iter().position(|token| !token.is_trivia()) {
+            closure_body_lists_idxs.push(index);
             output.extend_from_slice(&closure_body);
             output.extend_from_slice(&tokens[header.start..header.end + closure_start]);
         }
@@ -185,7 +191,7 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
     }
 
     output.extend_from_slice(&tokens[copied..]);
-    output
+    (output, closure_body_lists_idxs)
 }
 
 /// Yield each list's field header (through the colon) and the tokens before its opening bracket.
@@ -280,7 +286,11 @@ fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Opt
 }
 
 /// Unwrap the formatted function body and map `&(S { ... })` back to `#[spec(...)]`.
-fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str>> {
+fn decode_payload<'a>(
+    input: &'a str,
+    base_indent: &'a str,
+    closure_body_list_idxs: &[usize],
+) -> Option<Vec<Token<&'a str>>> {
     let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
     let Some(TokenTree::Group(body)) = trees.iter().rev().find(|tree| !tree.is_trivia()) else {
@@ -293,7 +303,7 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
         .rsplit_once(['\r', '\n'])
         .map_or("", |(_, indent)| indent);
 
-    let mut fields = demangle_lists(attr.fields);
+    let mut fields = demangle_lists(attr.fields, closure_body_list_idxs)?;
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
 
     // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
@@ -327,7 +337,7 @@ fn decode_payload<'a>(input: &'a str, base_indent: &'a str) -> Vec<Token<&'a str
     });
     decoded.extend(tokens_in(attr.trivia_4).cloned());
     decoded.push(attr.right_brack);
-    reindent(decoded, wrapper_indent, base_indent)
+    Some(reindent(decoded, wrapper_indent, base_indent))
 }
 
 /// Replace one function-body indent on each new line, preserving text inside literals.
@@ -370,10 +380,15 @@ fn reindent<'a>(
 }
 
 /// The inverse of `mangle_lists`.
-fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+fn demangle_lists<'a>(
+    fields: &Group<&'a str>,
+    closure_body_list_idxs: &[usize],
+) -> Option<Vec<Token<&'a str>>> {
     let tokens = fields.interior();
     let mut output = Vec::with_capacity(tokens.len());
     let mut copied = 0;
+    let mut closure_body_list_idxs = closure_body_list_idxs.iter().copied().peekable();
+    let mut marked_index = 0;
     for (header, prefix) in field_lists(fields) {
         let bracket_end = header.end + prefix.len() + 1;
         let mut rest = tokens[bracket_end..].iter();
@@ -383,11 +398,30 @@ fn demangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
             .map(|token| token.text)
             .take(3)
             .eq(["_", ",", "//"]);
-        if has_marker {
-            output.extend_from_slice(&tokens[copied..bracket_end]);
-            copied = tokens.len() - rest.as_slice().len();
+        if !has_marker {
+            continue;
         }
+        if closure_body_list_idxs.next_if_eq(&marked_index).is_some() {
+            // Keep the first field through its closure header, then take the second field's list.
+            let mut first_field = tokens.get(copied..header.start)?.iter();
+            let has_placeholder = first_field
+                .by_ref()
+                .rev()
+                .filter(|token| token.kind != TokenKind::Whitespace)
+                .map(|token| token.text)
+                .take(4)
+                .eq([",", "}", "// list", "{"]);
+            if !has_placeholder {
+                return None;
+            }
+            output.extend_from_slice(first_field.as_slice());
+            output.push(tokens[bracket_end - 1].clone());
+        } else {
+            output.extend_from_slice(&tokens[copied..bracket_end]);
+        }
+        copied = tokens.len() - rest.as_slice().len();
+        marked_index += 1;
     }
     output.extend_from_slice(&tokens[copied..]);
-    output
+    closure_body_list_idxs.next().is_none().then_some(output)
 }

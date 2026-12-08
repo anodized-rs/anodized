@@ -93,6 +93,28 @@ fn preserves_a_closure_returning_a_list() {
 }
 
 #[test]
+fn rejoins_only_the_recorded_closure_lists() {
+    let input = indoc! {"
+        #[spec(
+            ensures: |_| {
+                // list
+            },
+            requires: [
+                ready,
+            ],
+            // Check the bounds.
+            #[cfg(unix)]
+            ensures: |(lo, hi)| [
+                lo < hi,
+            ],
+            ensures: |x| [
+                x > 0,
+            ],
+        )]"};
+    assert_formats(input, input);
+}
+
+#[test]
 fn keeps_comments_on_invariants() {
     let input = indoc! {"
         #[spec(
