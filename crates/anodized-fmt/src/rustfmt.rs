@@ -165,8 +165,16 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> String {
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
-    let fields = spec_attr.fields.interior().display_iter();
+    let fields = mangle_lists(spec_attr.fields).display_iter();
     format!("m!{t1}({t2}S{t3}{{{fields}}}{t4});")
+}
+
+/// Ensure that every non-empty list at the top level will be broken into multiple lines.
+///
+/// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
+/// On the decoding side, that marker can be safely removed from the beginning of a top-level list.
+fn mangle_lists<'a>(fields: &Group<&'a str>) -> Vec<Token<&'a str>> {
+    todo!()
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
