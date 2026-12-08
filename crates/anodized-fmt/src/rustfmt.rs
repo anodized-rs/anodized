@@ -11,7 +11,7 @@ mod tests;
 
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
-///   tokens: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
+///   TOKENS: `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
 pub(crate) struct SpecAttr<'a, S> {
     pub hash: Token<S>,
     pub trivia_1: &'a [TokenTree<'a, S>],
