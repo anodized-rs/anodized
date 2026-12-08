@@ -155,11 +155,25 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
-    // TODO: Handle the list-mangling later.
-    let fields = spec_attr.fields.interior().display_iter();
-    let mangled_lists = vec![];
+    let (fields, mangled_lists) = mangle_lists(spec_attr.fields);
+    let fields = fields.display_iter();
     let expr = format!("&{t1}({t2}S{t3}{{{fields}}}{t4})");
     (expr, mangled_lists)
+}
+
+/// Rewrite spec lists as Rust blocks for formatting and return the rewritten field tokens.
+///
+/// The indices identify the rewritten groups so the decoder can restore them after formatting.
+/// They count all outermost delimiter groups in source order, starting at zero. For example,
+/// `#[cfg(test)] requires: [p(), q()]` yields `[1]` because `[cfg(test)]` is group zero.
+///
+/// Within each rewritten list, replace each item-separating or trailing comma with `;`.
+/// If the item's last non-trivia token is `}`, use `; let _ = ();` so the item boundary
+/// survives even when `rustfmt` drops the first semicolon. Apply the same rule after a final
+/// item that lacks a trailing comma, before its trailing trivia. Commas within an item,
+/// such as those in `f::<A, B>(x, y)`, are copied verbatim.
+fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
+    todo!()
 }
 
 /// Wrap the expression in a `fn` to make it a valid input for a Rust parser i.e. `rustfmt`.
@@ -269,7 +283,6 @@ fn run_rustfmt(config: &Config, input: String) -> Option<String> {
 
 /// Map the outer `&(S { ... })` tokens back to `#[spec(...)]`.
 fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec<Token<&'a str>> {
-    assert!(mangled_lists.is_empty(), "list decoding is not implemented");
     let trees = token_trees(tokens).expect("expected balanced rustfmt output");
     let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
