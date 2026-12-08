@@ -3,7 +3,7 @@ use ra_ap_rustc_lexer::TokenKind;
 use crate::{
     Config,
     lexer::{DisplayIter, Token, tokenize_file},
-    token_tree::{TokenTree, token_trees},
+    token_tree::{Group, TokenTree, token_trees},
 };
 
 #[cfg(test)]
@@ -20,7 +20,7 @@ pub(crate) struct SpecAttrTokens<'a, S> {
     pub spec: Token<S>,
     pub trivia_3: &'a [TokenTree<'a, S>],
     /// The complete payload group, including delimiters and trivia.
-    pub fields: &'a TokenTree<'a, S>,
+    pub fields: &'a Group<'a, S>,
     pub trivia_4: &'a [TokenTree<'a, S>],
     pub right_brack: Token<S>,
 }
@@ -99,17 +99,10 @@ impl<'a, 'src> SpecAttrTokens<'a, &'src str> {
             trivia_2: &inner[..spec],
             spec: token(TokenKind::Ident, "spec"),
             trivia_3: &inner[spec + 1..fields],
-            fields: &inner[fields],
+            fields: payload,
             trivia_4: &inner[fields + 1..],
             right_brack: token(TokenKind::CloseBracket, "]"),
         })
-    }
-
-    fn field_tokens(&self) -> &'a [Token<&'src str>] {
-        let TokenTree::Group(group) = self.fields else {
-            unreachable!("the matched payload is a group");
-        };
-        group.interior()
     }
 }
 
@@ -163,7 +156,7 @@ fn encode_payload(spec_attr: SpecAttrTokens<&str>) -> (String, Vec<usize>) {
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
     // TODO: Handle the list-mangling later.
-    let fields = spec_attr.field_tokens().display_iter();
+    let fields = spec_attr.fields.interior().display_iter();
     let mangled_lists = vec![];
     let expr = format!("&{t1}({t2}S{t3}{{{fields}}}{t4})");
     (expr, mangled_lists)
@@ -281,7 +274,7 @@ fn decode_payload<'a>(tokens: &[Token<&'a str>], mangled_lists: &[usize]) -> Vec
     let attr = SpecAttrTokens::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
         .expect("expected a rustfmt expression of the form &(S { ... })");
 
-    let mut fields = attr.field_tokens();
+    let mut fields = attr.fields.interior();
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
 
     // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
