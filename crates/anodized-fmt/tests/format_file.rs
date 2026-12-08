@@ -1,0 +1,139 @@
+use anodized_fmt::{Config, format_file};
+use pretty_assertions::assert_eq;
+
+#[track_caller]
+fn assert_formats_file(input: &str, expected: &str) {
+    assert_formats_file_with_config(input, expected, &Config::default());
+}
+
+#[track_caller]
+fn assert_formats_file_with_config(input: &str, expected: &str, config: &Config) {
+    let formatted = format_file(input, config).unwrap();
+    assert_eq!(formatted, expected);
+    assert_eq!(format_file(&formatted, config).unwrap(), formatted);
+}
+
+// Attribute discovery
+
+#[test]
+fn discovers_specs_on_items_methods_and_loops() {
+    assert_formats_file(
+        include_str!("fixtures/input/items.rs"),
+        include_str!("fixtures/output/items.rs"),
+    );
+}
+
+#[test]
+fn formats_specs_in_macros_and_skips_lookalikes() {
+    assert_formats_file(
+        include_str!("fixtures/input/macros.rs"),
+        include_str!("fixtures/output/macros.rs"),
+    );
+}
+
+#[test]
+fn rejects_mismatched_or_unclosed_delimiters() {
+    for source in ["#[spec(requires: [x))] fn f() {}", "m!{", "fn f() {}]"] {
+        assert!(format_file(source, &Config::default()).is_err(), "{source}");
+    }
+}
+
+// Source preservation and indentation
+
+#[test]
+fn preserves_surrounding_code() {
+    let source = include_str!("fixtures/input/surrounding_code.rs");
+    assert_formats_file(source, source);
+}
+
+#[test]
+fn replaces_only_payload_bytes_and_preserves_indentation() {
+    let config = Config {
+        hard_tabs: true,
+        ..Config::default()
+    };
+    assert_formats_file_with_config(
+        include_str!("fixtures/input/payload_bytes.rs"),
+        include_str!("fixtures/output/payload_bytes.rs"),
+        &config,
+    );
+}
+
+#[test]
+fn compact_spec_respects_width_including_indent() {
+    for (input, wrapped, hard_tabs) in [
+        (
+            include_str!("fixtures/input/width_spaces.rs"),
+            include_str!("fixtures/output/width_spaces.rs"),
+            false,
+        ),
+        (
+            concat!(
+                "mod demo {\n",
+                "\t#[spec(requires: x > 0)]\n",
+                "\tfn f(x: u8) {}\n",
+                "}\n",
+            ),
+            concat!(
+                "mod demo {\n",
+                "\t#[spec(\n",
+                "\t\trequires: x > 0,\n",
+                "\t)]\n",
+                "\tfn f(x: u8) {}\n",
+                "}\n",
+            ),
+            true,
+        ),
+    ] {
+        let mut config = Config {
+            max_width: 28, // Width of the compact attribute, including its indentation.
+            hard_tabs,
+            ..Config::default()
+        };
+        assert_formats_file_with_config(input, input, &config);
+        config.max_width -= 1;
+        assert_formats_file_with_config(input, wrapped, &config);
+    }
+}
+
+#[test]
+fn indents_a_nested_attribute_and_preserves_its_multiline_literal() {
+    assert_formats_file(
+        include_str!("fixtures/input/multiline_literal.rs"),
+        include_str!("fixtures/output/multiline_literal.rs"),
+    );
+}
+
+#[test]
+fn comments_are_scoped_to_their_spec_payload() {
+    assert_formats_file(
+        include_str!("fixtures/input/comment_scope.rs"),
+        include_str!("fixtures/output/comment_scope.rs"),
+    );
+}
+
+// Functions, traits, and methods
+
+#[test]
+fn formats_attributes_on_trait_methods() {
+    assert_formats_file(
+        include_str!("fixtures/input/traits.rs"),
+        include_str!("fixtures/output/traits.rs"),
+    );
+}
+
+#[test]
+fn formats_attributes_in_an_impl_and_on_a_free_function() {
+    assert_formats_file(
+        include_str!("fixtures/input/fns.rs"),
+        include_str!("fixtures/output/fns.rs"),
+    );
+}
+
+#[test]
+fn preserves_comments_across_functions_and_methods() {
+    assert_formats_file(
+        include_str!("fixtures/input/comments.rs"),
+        include_str!("fixtures/output/comments.rs"),
+    );
+}
