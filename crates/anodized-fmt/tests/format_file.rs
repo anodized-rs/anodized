@@ -47,6 +47,14 @@ fn preserves_surrounding_code() {
 }
 
 #[test]
+fn uses_the_line_indent_when_an_attribute_follows_a_block_comment() {
+    assert_formats_file(
+        "/* first\n  */   #[spec(// keep\npure)]",
+        "/* first\n  */   #[spec(\n      // keep\n      pure,\n  )]",
+    );
+}
+
+#[test]
 fn replaces_only_payload_bytes_and_preserves_indentation() {
     let config = Config {
         hard_tabs: true,

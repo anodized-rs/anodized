@@ -45,11 +45,15 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
     let trees = token_trees(&tokens)?;
     let mut siblings = trees.as_slice();
     let mut parents = Vec::new();
-    let mut lines = source
-        .strip_prefix('\u{feff}')
-        .unwrap_or(source)
-        .split(['\r', '\n'])
-        .peekable();
+    let mut indent = String::new();
+    let mut at_line_start = true;
+
+    if let [TokenTree::Leaf(bom), rest @ ..] = siblings
+        && bom.text == "\u{feff}"
+    {
+        output.push_str(bom.text);
+        siblings = rest;
+    }
 
     loop {
         let Some((tree, rest)) = siblings.split_first() else {
@@ -57,12 +61,14 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
                 break;
             };
             output.push_str(close);
+            at_line_start = false;
             siblings = remaining;
             continue;
         };
         if let TokenTree::Group(group) = tree {
             let tokens = tree.tokens();
             output.push_str(tokens[0].text);
+            at_line_start = false;
             parents.push((rest, tokens[tokens.len() - 1].text));
             siblings = group.children();
             continue;
@@ -73,12 +79,10 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
             && let (candidate, remaining) = siblings.split_at(next + 2)
             && let Some(spec) = SpecAttrTokens::from_tokens(candidate)
         {
-            let line = lines.peek().unwrap();
-            let indent = &line[..line.find(|c| c != ' ' && c != '\t').unwrap_or(line.len())];
             (
                 candidate,
                 remaining,
-                format_spec_attribute(config, spec, indent),
+                format_spec_attribute(config, spec, &indent),
             )
         } else {
             (std::slice::from_ref(tree), rest, None)
@@ -88,12 +92,19 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
             output.push_str(text);
         }
         for token in consumed.iter().flat_map(TokenTree::tokens) {
+            let mut text = token.text;
+            if let Some((_, last_line)) = text.rsplit_once(['\r', '\n']) {
+                indent.clear();
+                at_line_start = true;
+                text = last_line;
+            }
+            if at_line_start {
+                let len = text.find(|c| c != ' ' && c != '\t').unwrap_or(text.len());
+                indent.push_str(&text[..len]);
+                at_line_start = len == text.len();
+            }
             if formatted.is_none() {
                 output.push_str(token.text);
-            }
-            // Follow the original lines even when formatting changed their layout.
-            for _ in token.text.matches(['\r', '\n']) {
-                lines.next();
             }
         }
     }
