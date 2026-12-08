@@ -1,9 +1,16 @@
-use super::assert_formats;
+use super::{assert_formats, format_attribute};
+use crate::Config;
 use indoc::indoc;
 
 #[test]
 fn keeps_empty_and_comment_only_lists_compact() {
     let input = "#[spec(requires: [], ensures: [/* note */])]";
+    assert_formats(input, input);
+}
+
+#[test]
+fn preserves_whitespace_after_a_verbatim_list_marker() {
+    let input = "#[spec(requires: /* contract */ [\n\n  ready])]";
     assert_formats(input, input);
 }
 
@@ -112,6 +119,155 @@ fn rejoins_only_the_recorded_closure_lists() {
             ],
         )]"};
     assert_formats(input, input);
+}
+
+#[test]
+fn keeps_list_indices_across_all_three_field_combinations() {
+    let fields = [
+        ("ensures:|x|[x>0]", "ensures: |x| [\n        x > 0,\n    ]"),
+        ("requires:[ready]", "requires: [\n        ready,\n    ]"),
+        ("ensures:|_|[]", "ensures: |_| []"),
+        ("captures:[a,b]=pair", "captures: [a, b] = pair"),
+    ];
+    for (first, expected_first) in fields {
+        for (middle, expected_middle) in fields {
+            for (last, expected_last) in fields {
+                let input = format!("#[spec(\n// contracts\n{first},{middle},{last})]");
+                let expected = format!(
+                    "#[spec(\n    // contracts\n    {expected_first},\n    {expected_middle},\n    {expected_last},\n)]"
+                );
+                assert_formats(&input, &expected);
+            }
+        }
+    }
+}
+
+#[test]
+fn rejoins_qualified_closures_with_typed_or_destructured_inputs() {
+    let input = indoc! {"
+        #[spec(
+            ensures:async move |(a,b): (i32,i32)| [a>b],
+            ensures:move |bytes: [u8; 2],| [bytes[0]>0],
+            ensures:|result: Result<A,B>| [result.is_ok()]
+        )]"};
+    let expected = indoc! {"
+        #[spec(
+            ensures: async move |(a, b): (i32, i32)| [
+                a > b,
+            ],
+            ensures: move |bytes: [u8; 2]| [
+                bytes[0] > 0,
+            ],
+            ensures: |result: Result<A, B>| [
+                result.is_ok(),
+            ],
+        )]"};
+    assert_formats(input, expected);
+}
+
+#[test]
+fn distinguishes_pattern_pipes_from_operators_and_indexing() {
+    let input = indoc! {"
+        #[spec(
+            ensures:|y| mask | [y],
+            ensures:|z| [z][0],
+            ensures:|(Ok(x) | Err(x))| [x>0]
+        )]"};
+    let expected = indoc! {"
+        #[spec(
+            ensures: |y| mask | [y],
+            ensures: |z| [z][0],
+            ensures: |(Ok(x) | Err(x))| [
+                x > 0,
+            ],
+        )]"};
+    assert_formats(input, expected);
+}
+
+#[test]
+fn preserves_comments_on_both_sides_of_a_duplicated_field_header() {
+    let input = indoc! {"
+        #[spec(requires:[ready], // prior field
+        // bounds
+        #[cfg(any(unix,windows))] ensures: |x| [
+        //
+        x>0, // list
+        //
+        x<4])]"};
+    let expected = indoc! {"
+        #[spec(
+            requires: [
+                ready,
+            ], // prior field
+            // bounds
+            #[cfg(any(unix, windows))]
+            ensures: |x| [
+                //
+                x > 0, // list
+                //
+                x < 4,
+            ],
+        )]"};
+    assert_formats(input, expected);
+}
+
+#[test]
+fn rejoins_a_comment_only_closure_list_between_empty_and_nonempty_lists() {
+    let input = "#[spec(requires: [], ensures: |_| [/* note */], ensures: |x| [x > 0])]";
+    let expected = indoc! {"
+        #[spec(
+            requires: [],
+            ensures: |_| [/* note */],
+            ensures: |x| [
+                x > 0,
+            ],
+        )]"};
+    assert_formats(input, expected);
+}
+
+#[test]
+fn preserves_a_comment_only_closure_array_as_an_array() {
+    let input = indoc! {"
+        #[spec(
+            ensures: |_| [
+                // No conditions here.
+            ],
+            ensures: |x| [
+                x > 0,
+            ],
+        )]"};
+    let formatted = format_attribute(input, &Config::default()).unwrap();
+    let compact = formatted.split_whitespace().collect::<String>();
+    assert!(compact.contains("ensures:|_|["), "{formatted}");
+}
+
+#[test]
+fn rustfmt_adding_a_block_to_an_earlier_closure_does_not_shift_list_indices() {
+    let input = indoc! {r#"
+        #[spec(
+            requires:[ready],
+            ensures: |x| check(
+                // ordinary call
+                x),
+            ensures: |x| [matches!(x, Some(_)), tag::<A,B>(x) == "}, ensures: [_, // list"]
+        )]"#};
+    let expected = indoc! {r#"
+        #[spec(
+            requires: [
+                ready,
+            ],
+            ensures: |x| {
+                check(
+                    // ordinary call
+                    x,
+                )
+            },
+            ensures: |x| [
+                matches!(x, Some(_)),
+                tag::<A, B>(x) == "}, ensures: [_, // list",
+            ],
+        )]"#};
+    assert_formats(input, expected);
 }
 
 #[test]

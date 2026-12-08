@@ -113,6 +113,48 @@ fn indents_a_nested_attribute_and_preserves_its_multiline_literal() {
 }
 
 #[test]
+fn wrapped_closure_parameters_keep_tab_indentation_and_literal_contents() {
+    let config = Config {
+        max_width: 60,
+        hard_tabs: true,
+        ..Config::default()
+    };
+    let input = concat!(
+        "mod example {\n",
+        "\t#[spec(ensures: move |(first_component, second_component, third_component)| ",
+        "[first_component == r#\"first\n\t  second\"#, check::<A,B>(third_component)])]\n",
+        "\tfn f() {}\n",
+        "}\n",
+    );
+    let expected = concat!(
+        "mod example {\n",
+        "\t#[spec(\n",
+        "\t\tensures: move |(\n",
+        "\t\t\tfirst_component,\n",
+        "\t\t\tsecond_component,\n",
+        "\t\t\tthird_component,\n",
+        "\t\t)| [\n",
+        "\t\t\tfirst_component\n",
+        "\t\t\t\t== r#\"first\n\t  second\"#,\n",
+        "\t\t\tcheck::<A, B>(third_component),\n",
+        "\t\t],\n",
+        "\t)]\n",
+        "\tfn f() {}\n",
+        "}\n",
+    );
+    assert_formats_file_with_config(input, expected, &config);
+}
+
+#[test]
+fn a_comment_between_the_colon_and_closure_does_not_accumulate_blank_lines() {
+    let input = "#[spec(ensures: /* contract */ |x| [x > 0])]\nfn f() {}\n";
+    let config = Config::default();
+    let once = format_file(input, &config).unwrap();
+    let twice = format_file(&once, &config).unwrap();
+    assert_eq!(twice, once);
+}
+
+#[test]
 fn comments_are_scoped_to_their_spec_payload() {
     assert_formats_file(
         include_str!("fixtures/input/comment_scope.rs"),

@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use ra_ap_rustc_lexer::TokenKind;
 
 use crate::{
@@ -165,8 +167,8 @@ fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
 
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
 ///
-/// The trick is to insert `_, //\n` (an ident followed by a line comment) just after the `[`.
-/// Record the zero-based indices among marked lists whose closure headers must be rejoined.
+/// The trick is to insert `_,//\n` (an ident followed by a line comment) just after the `[`.
+/// Split every closure-body list, including empty ones, and record its index among all field lists.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
     let tokens = fields.interior();
     let mut output = Vec::with_capacity(tokens.len());
@@ -177,29 +179,29 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>
     // Give the closure a multiline block and move its list into a second field.
     let closure_body = tokenize_file("{\n// list\n},");
 
-    for (index, (header, prefix)) in field_lists(fields).enumerate() {
-        let bracket = header.end + prefix.len();
-        output.extend_from_slice(&tokens[copied..bracket]);
+    for (index, (header, list)) in field_lists(fields).enumerate() {
+        let prefix = &tokens[header.end..list.start];
+        output.extend_from_slice(&tokens[copied..list.start]);
         if let Some(closure_start) = prefix.iter().position(|token| !token.is_trivia()) {
             closure_body_lists_idxs.push(index);
             output.extend_from_slice(&closure_body);
             output.extend_from_slice(&tokens[header.start..header.end + closure_start]);
         }
-        output.push(tokens[bracket].clone());
-        output.extend_from_slice(&marker);
-        copied = bracket + 1;
+        output.push(tokens[list.start].clone());
+        let interior = &tokens[list.start + 1..list.end - 1];
+        if interior.iter().any(|token| !token.is_trivia()) {
+            output.extend_from_slice(&marker);
+        }
+        copied = list.start + 1;
     }
 
     output.extend_from_slice(&tokens[copied..]);
     (output, closure_body_lists_idxs)
 }
 
-/// Yield each list's field header (through the colon) and the tokens before its opening bracket.
-fn field_lists<'a, 'src>(
-    fields: &Group<'a, &'src str>,
-) -> impl Iterator<Item = (std::ops::Range<usize>, &'a [Token<&'src str>])> {
+/// Yield token ranges for each field header (through the colon) and its bracketed list.
+fn field_lists(fields: &Group<&str>) -> impl Iterator<Item = (Range<usize>, Range<usize>)> {
     let children = fields.children();
-    let tokens = fields.interior();
     let mut field_start = 0;
     let mut offset = 0;
     let mut skip_until = 0;
@@ -208,10 +210,10 @@ fn field_lists<'a, 'src>(
         offset += child.len();
         match child[0].kind {
             TokenKind::Colon if offset > skip_until => {
-                let prefix = is_field_list(&children[i + 1..], &tokens[offset..])?;
+                let list = field_list_range(&children[i + 1..], offset)?;
                 // Colons in a typed closure parameter belong to this field.
-                skip_until = offset + prefix.len();
-                Some((field_start..offset, prefix))
+                skip_until = list.start;
+                Some((field_start..offset, list))
             }
             TokenKind::Comma => {
                 field_start = offset;
@@ -222,12 +224,9 @@ fn field_lists<'a, 'src>(
     })
 }
 
-/// Return the tokens between the field colon and a non-empty list, including trivia.
+/// Return the range of the bracketed list within the field group's tokens.
 /// The list may be the entire value or the body of a closure.
-fn is_field_list<'a, 'src>(
-    value: &[TokenTree<&'src str>],
-    tokens: &'a [Token<&'src str>],
-) -> Option<&'a [Token<&'src str>]> {
+fn field_list_range(value: &[TokenTree<&str>], offset: usize) -> Option<Range<usize>> {
     let mut trees = value
         .iter()
         .enumerate()
@@ -247,15 +246,18 @@ fn is_field_list<'a, 'src>(
         return None;
     };
     if list.delimiter() != TokenKind::OpenBracket
-        || list.children().iter().all(TokenTree::is_trivia)
         || trees
             .next()
             .is_some_and(|(_, next)| next.tokens()[0].kind != TokenKind::Comma)
     {
         return None;
     }
-    let len = value[..index].iter().map(|tree| tree.tokens().len()).sum();
-    Some(&tokens[..len])
+    let start = offset
+        + value[..index]
+            .iter()
+            .map(|tree| tree.tokens().len())
+            .sum::<usize>();
+    Some(start..start + value[index].tokens().len())
 }
 
 fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
@@ -388,20 +390,9 @@ fn demangle_lists<'a>(
     let mut output = Vec::with_capacity(tokens.len());
     let mut copied = 0;
     let mut closure_body_list_idxs = closure_body_list_idxs.iter().copied().peekable();
-    let mut marked_index = 0;
-    for (header, prefix) in field_lists(fields) {
-        let bracket_end = header.end + prefix.len() + 1;
-        let mut rest = tokens[bracket_end..].iter();
-        let has_marker = rest
-            .by_ref()
-            .filter(|token| token.kind != TokenKind::Whitespace)
-            .map(|token| token.text)
-            .take(3)
-            .eq(["_", ",", "//"]);
-        if !has_marker {
-            continue;
-        }
-        if closure_body_list_idxs.next_if_eq(&marked_index).is_some() {
+    for (index, (header, list)) in field_lists(fields).enumerate() {
+        let bracket_end = list.start + 1;
+        if closure_body_list_idxs.next_if_eq(&index).is_some() {
             // Keep the first field through its closure header, then take the second field's list.
             let mut first_field = tokens.get(copied..header.start)?.iter();
             let has_placeholder = first_field
@@ -419,8 +410,34 @@ fn demangle_lists<'a>(
         } else {
             output.extend_from_slice(&tokens[copied..bracket_end]);
         }
-        copied = tokens.len() - rest.as_slice().len();
-        marked_index += 1;
+        copied = bracket_end;
+
+        let interior = &tokens[bracket_end..list.end - 1];
+        let mut rest = interior.iter();
+        let formatted = interior
+            .first()
+            .is_some_and(|first| first.kind == TokenKind::Whitespace && first.text.contains('\n'));
+        let has_marker = rest
+            .by_ref()
+            .filter(|token| !formatted || token.kind != TokenKind::Whitespace)
+            .map(|token| token.text.strip_suffix('\r').unwrap_or(token.text))
+            .take(3)
+            .eq(["_", ",", "//"]);
+        if !has_marker {
+            continue;
+        }
+        if !formatted {
+            // A verbatim marker still owns the first newline after its line comment.
+            let whitespace = rest.next()?;
+            let text = whitespace.text.strip_prefix('\n')?;
+            if !text.is_empty() {
+                output.push(Token {
+                    text,
+                    ..*whitespace
+                });
+            }
+        }
+        copied += interior.len() - rest.as_slice().len();
     }
     output.extend_from_slice(&tokens[copied..]);
     closure_body_list_idxs.next().is_none().then_some(output)
