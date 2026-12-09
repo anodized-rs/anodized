@@ -145,7 +145,7 @@ pub(crate) fn format_spec_attribute(
     let wrapped_output = run_rustfmt(config, max_width_override, wrapped_input)?;
 
     let (detected_indent, unwrapped_output) = unwrap_expr(&wrapped_output);
-    let unindented_output = unindent_tokens(&detected_indent, &unwrapped_output);
+    let unindented_output = unindent_tokens(detected_indent, &unwrapped_output);
     let decoded_output = decode_payload(&unindented_output, &closure_body_list_indices)?;
 
     let reindented_output = indent_multi_line_tokens(base_indent, &decoded_output);
@@ -187,12 +187,20 @@ fn run_rustfmt(config: &Config, max_width_override: usize, input: String) -> Opt
 ///
 /// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` may add around `{` and before `}`.
 fn encode_payload<'a>(spec_attr: SpecAttr<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
-    let t1 = tokens_in(spec_attr.trivia_1).display_iter();
-    let t2 = tokens_in(spec_attr.trivia_2).display_iter();
-    let t3 = tokens_in(spec_attr.trivia_3).display_iter();
-    let t4 = tokens_in(spec_attr.trivia_4).display_iter();
     let (fields, closure_lists) = mangle_lists(spec_attr.fields);
-    todo!()
+    let token = |kind, text| Token { kind, text };
+    let mut encoded = vec![token(TokenKind::And, "&")];
+    encoded.extend(tokens_in(spec_attr.trivia_1).cloned());
+    encoded.push(token(TokenKind::OpenParen, "("));
+    encoded.extend(tokens_in(spec_attr.trivia_2).cloned());
+    encoded.push(token(TokenKind::Ident, "S"));
+    encoded.extend(tokens_in(spec_attr.trivia_3).cloned());
+    encoded.push(token(TokenKind::OpenBrace, "{"));
+    encoded.extend(fields);
+    encoded.push(token(TokenKind::CloseBrace, "}"));
+    encoded.extend(tokens_in(spec_attr.trivia_4).cloned());
+    encoded.push(token(TokenKind::CloseParen, ")"));
+    (encoded, closure_lists)
 }
 
 /// Translate the encoded `&(S { ... })` back to `#[spec(...)]`, unmangling field value lists.
@@ -244,15 +252,44 @@ fn decode_payload<'a>(
 
 /// Unindent the input tokens by trimming `indent_prefix` from each line.
 fn unindent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
-    todo!()
+    replace_line_indent(tokens, indent_prefix, "")
 }
 
 /// Indent the tokens after the first line break by adding `indent_prefix` to each line.
 fn indent_multi_line_tokens<'a>(
-    indent_prefix: &str,
+    indent_prefix: &'a str,
     tokens: &[Token<&'a str>],
 ) -> Vec<Token<&'a str>> {
-    todo!()
+    replace_line_indent(tokens, "", indent_prefix)
+}
+
+/// Adjust the indent after a line break in whitespace, preserving blank lines and literal contents.
+fn replace_line_indent<'a>(
+    tokens: &[Token<&'a str>],
+    from: &str,
+    to: &'a str,
+) -> Vec<Token<&'a str>> {
+    if from == to {
+        return tokens.to_vec();
+    }
+    let mut output = Vec::with_capacity(tokens.len());
+    for token in tokens {
+        if token.kind == TokenKind::Whitespace
+            && let Some(last_break) = token.text.rfind(['\r', '\n'])
+        {
+            let (lines, indent) = token.text.split_at(last_break + 1);
+            if let Some(rest) = indent.strip_prefix(from) {
+                for text in [lines, to, rest] {
+                    if !text.is_empty() {
+                        output.push(Token { text, ..*token });
+                    }
+                }
+                continue;
+            }
+        }
+        output.push(token.clone());
+    }
+    output
 }
 
 /// Wrap the input tokens in a `fn f() { ... }` for `rustfmt` to format.
@@ -261,11 +298,30 @@ fn wrap_expr(tokens: &[Token<&str>]) -> String {
     format!("fn f() {{\n{expr}\n}}\n")
 }
 
-/// Tokenize the input text and discard the `fn f() { ... }` wapper.
-///
-/// Detect the unwrapped tokens and the detected indentation of the first token.
-fn unwrap_expr(text: &str) -> (String, Vec<Token<&str>>) {
-    todo!()
+/// Extract the expression from the `fn f() { ... }` and measure the indent before its first token.
+fn unwrap_expr(text: &str) -> (&str, Vec<Token<&str>>) {
+    let tokens = tokenize_file(text);
+    let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
+    let Some(TokenTree::Group(body)) = trees.iter().rfind(|tree| !tree.is_trivia()) else {
+        panic!("expected a function body");
+    };
+    let mut expr = body.interior();
+    let mut indent = "";
+    if let [leading, rest @ ..] = expr
+        && leading.kind == TokenKind::Whitespace
+    {
+        indent = leading
+            .text
+            .rsplit_once(['\r', '\n'])
+            .map_or("", |(_, indent)| indent);
+        expr = rest;
+    }
+    if let [rest @ .., trailing] = expr
+        && trailing.kind == TokenKind::Whitespace
+    {
+        expr = rest;
+    }
+    (indent, expr.to_vec())
 }
 
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
