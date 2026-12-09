@@ -23,6 +23,7 @@ pub(crate) fn format_spec_attribute(
     config: &Config,
     spec_attr: SpecAttr<&str>,
     base_indent: &str,
+    use_crlf: bool,
 ) -> Option<String> {
     let (encoded_input, closure_body_list_indices) = encode_payload(spec_attr);
     let wrapped_input = wrap_expr(&encoded_input);
@@ -44,7 +45,41 @@ pub(crate) fn format_spec_attribute(
 
     let reindented_output = indent_multi_line_tokens(base_indent, &decoded_output);
 
-    Some(reindented_output.iter().display_iter().to_string())
+    Some(render_tokens(&reindented_output, use_crlf))
+}
+
+fn render_tokens(tokens: &[Token<&str>], use_crlf: bool) -> String {
+    if !use_crlf {
+        return tokens.iter().display_iter().to_string();
+    }
+    let mut output = String::new();
+    let mut prev_ended_with_cr = false;
+    for token in tokens {
+        if token.kind == TokenKind::Whitespace {
+            let mut rest = token.text;
+            let mut after_cr = prev_ended_with_cr;
+            while let Some(pos) = rest.find('\n') {
+                let (before, after) = rest.split_at(pos);
+                output.push_str(before);
+                let has_cr = if before.is_empty() {
+                    after_cr
+                } else {
+                    before.ends_with('\r')
+                };
+                if !has_cr {
+                    output.push('\r');
+                }
+                output.push('\n');
+                rest = &after[1..];
+                after_cr = false;
+            }
+            output.push_str(rest);
+        } else {
+            output.push_str(token.text);
+        }
+        prev_ended_with_cr = token.text.ends_with('\r');
+    }
+    output
 }
 
 fn compare_tokens(left: &[Token<&str>], right: &[Token<&str>]) -> Ordering {
@@ -60,7 +95,7 @@ fn run_rustfmt(config: &Config, max_width_override: usize, input: String) -> Opt
     let mut child = Command::new("rustfmt")
         .args(["--edition", "2024", "--emit", "stdout", "--config"])
         .arg(format!(
-            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
+            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max,newline_style=Unix",
             config.hard_tabs, config.tab_spaces
         ))
         .stdin(Stdio::piped())

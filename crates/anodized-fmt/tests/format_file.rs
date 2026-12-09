@@ -37,3 +37,24 @@ fn keeps_payload_bytes() {
     let source = include_str!("../fixtures/file/keep/payload_bytes.rs");
     assert_formats_file(source, source);
 }
+
+#[test]
+fn preserves_crlf_line_endings_without_altering_raw_strings() {
+    assert_formats_file(
+        "#[spec(requires:[true,false])]\r\nfn f() {}\r\n",
+        "#[spec(\r\n    requires: [\r\n        true,\r\n        false,\r\n    ],\r\n)]\r\nfn f() {}\r\n",
+    );
+
+    // Line comments and blank lines inside a CRLF file also stay CRLF without `\r\r\n`,
+    // while newlines inside raw string literals remain verbatim.
+    assert_formats_file(
+        "#[spec(// keep\r\nrequires:[r\"a\nb\"!=\"\",true])]\r\nfn g() {}\r\n",
+        "#[spec(\r\n    // keep\r\n    requires: [\r\n        r\"a\nb\" != \"\",\r\n        true,\r\n    ],\r\n)]\r\nfn g() {}\r\n",
+    );
+
+    // A CRLF inside a raw string does not make an LF file switch to CRLF.
+    assert_formats_file(
+        "const S: &str = r\"a\r\nb\";\n#[spec(requires:[true,false])]\nfn h() {}\n",
+        "const S: &str = r\"a\r\nb\";\n#[spec(\n    requires: [\n        true,\n        false,\n    ],\n)]\nfn h() {}\n",
+    );
+}
