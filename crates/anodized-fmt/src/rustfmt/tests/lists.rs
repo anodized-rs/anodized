@@ -9,11 +9,21 @@ fn keeps_empty_and_comment_only_lists_compact() {
 }
 
 #[test]
-fn skips_an_attribute_when_rustfmt_copies_the_marked_list_expression_verbatim() {
+fn skips_formatting_on_field_heading_comments() {
     let input = indoc! {"
         #[spec(requires: /* contract */ [
 
                 ready])]"};
+    assert_eq!(format_attribute(input, &Config::default()), None);
+}
+
+#[test]
+fn skips_formatting_on_field_heading_comments_with_other_formattable_field() {
+    let input = indoc! {"
+        #[spec(requires: /* contract */ [
+
+                ready],
+               ensures: [something])]"};
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
