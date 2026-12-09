@@ -27,7 +27,7 @@ Anodized specs are written in Rust, so there's no need for another language.
 
 Rust is emerging as the "C of the AI age".
 
-While there are better specialist languages in every niche, Rust is the maverick of generalist languages. It's what you'd want with you if you got shipwrecked on a deserted island... or Mars. Need to write a web service? Check. Frontend code? Check. Firmware, a compiler, or a GPU kernel? Check, check, and check.
+While there are better specialist languages in every niche, Rust is the maverick of generalist languages. It's what you'd want with you if you got shipwrecked on a deserted island... or Mars. Need to write a web service? Check. Frontend code? Check. Firmware, compiler, or GPU kernel? Check, check, and check.
 
 Rust focuses on correctness and automation, and specs fit those themes well.
 
