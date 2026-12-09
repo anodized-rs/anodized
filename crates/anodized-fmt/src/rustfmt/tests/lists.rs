@@ -10,8 +10,12 @@ fn keeps_empty_and_comment_only_lists_compact() {
 
 #[test]
 fn preserves_whitespace_after_a_verbatim_list_marker() {
-    let input = "#[spec(requires: /* contract */ [\n\n  ready])]";
-    assert_formats(input, input);
+    let input = indoc! {"
+        #[spec(requires: /* contract */ [
+
+                ready])]"};
+    let formatted = format_attribute(input, &Config::default()).unwrap();
+    pretty_assertions::assert_eq!(formatted, input);
 }
 
 #[test]
@@ -226,7 +230,7 @@ fn rejoins_a_comment_only_closure_list_between_empty_and_nonempty_lists() {
 }
 
 #[test]
-fn preserves_a_comment_only_closure_array_as_an_array() {
+fn preserves_a_comment_only_closure_array_and_its_indentation() {
     let input = indoc! {"
         #[spec(
             ensures: |_| [
@@ -237,8 +241,7 @@ fn preserves_a_comment_only_closure_array_as_an_array() {
             ],
         )]"};
     let formatted = format_attribute(input, &Config::default()).unwrap();
-    let compact = formatted.split_whitespace().collect::<String>();
-    assert!(compact.contains("ensures:|_|["), "{formatted}");
+    pretty_assertions::assert_eq!(formatted, input);
 }
 
 #[test]

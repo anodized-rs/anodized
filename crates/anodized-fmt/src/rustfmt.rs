@@ -1,4 +1,7 @@
-use std::ops::Range;
+use std::{
+    fmt::{Display, Write},
+    ops::Range,
+};
 
 use ra_ap_rustc_lexer::TokenKind;
 
@@ -134,35 +137,137 @@ pub(crate) fn format_spec_attribute(
         return None;
     }
 
-    let (fmt_input, closure_body_list_indices) = encode_payload(spec_attr);
+    let (encoded_input, closure_body_list_indices) = encode_payload(spec_attr);
+    let indented_input = indent_tokens(&config.indent_prefix(), &encoded_input);
+    let wrapped_input = wrap_expr(&indented_input);
+
     // The expression starts one indent into the synthetic function.
     let max_width_override = config
         .max_width
         .saturating_sub(config.count_indent_width(base_indent))
         .saturating_add(config.tab_spaces);
-    let fmt_output = run_rustfmt(config, fmt_input, max_width_override)?;
-    let formatted_spec = decode_payload(&fmt_output, base_indent, &closure_body_list_indices)?;
+    let wrapped_output = run_rustfmt(config, max_width_override, wrapped_input)?;
 
-    Some(formatted_spec.iter().display_iter().to_string())
+    let unwrapped_output = unwrap_expr(&wrapped_output);
+    let unindented_output = unindent_tokens(&config.indent_prefix(), &unwrapped_output);
+    let decoded_output = decode_payload(&unindented_output, &closure_body_list_indices)?;
+
+    let reindented_output = indent_tokens(base_indent, &decoded_output);
+
+    Some(reindented_output.iter().display_iter().to_string())
 }
 
-/// Encode a `spec` attribute's tokens as follows:
+fn run_rustfmt(config: &Config, max_width_override: usize, input: String) -> Option<String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new("rustfmt")
+        .args(["--edition", "2024", "--emit", "stdout", "--config"])
+        .arg(format!(
+            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
+            config.hard_tabs, config.tab_spaces
+        ))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let input_written = child
+        .stdin
+        .take()
+        .is_some_and(|mut stdin| stdin.write_all(input.as_bytes()).is_ok());
+    let output = child.wait_with_output().ok()?;
+    if input_written && output.status.success() {
+        String::from_utf8(output.stdout).ok()
+    } else {
+        None
+    }
+}
+
+/// Translate a `spec` attribute's tokens as follows:
 ///
-///   INPUT:   `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
-///   OUTPUT inside `fn f()`: `&` /*1*/ `(` /*2*/ `S` /*3*/ `{` FIELDS `}` /*4*/ `)`
+///   INPUT:  `#` /*1*/ `[` /*2*/ `spec` /*3*/ `(` FIELDS `)` /*4*/ `]`
+///   OUTPUT: `&` /*1*/ `(` /*2*/ `S`    /*3*/ `{` FIELDS `}` /*4*/ `)`
 ///
-/// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` adds around `{` and before `}`.
-fn encode_payload(spec_attr: SpecAttr<&str>) -> (String, Vec<usize>) {
+/// NOTE: `spec` maps to `S`, leaving room for 3 spaces `rustfmt` may add around `{` and before `}`.
+fn encode_payload<'a>(spec_attr: SpecAttr<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
     let t1 = tokens_in(spec_attr.trivia_1).display_iter();
     let t2 = tokens_in(spec_attr.trivia_2).display_iter();
     let t3 = tokens_in(spec_attr.trivia_3).display_iter();
     let t4 = tokens_in(spec_attr.trivia_4).display_iter();
     let (fields, closure_lists) = mangle_lists(spec_attr.fields);
-    let fields = fields.display_iter();
-    (
-        format!("fn f() {{ &{t1}({t2}S{t3}{{{fields}}}{t4}) }}"),
-        closure_lists,
-    )
+    todo!()
+}
+
+/// Translate the encoded `&(S { ... })` back to `#[spec(...)]`, unmangling field value lists.
+fn decode_payload<'a>(
+    tokens: &[Token<&'a str>],
+    closure_body_list_idxs: &[usize],
+) -> Option<Vec<Token<&'a str>>> {
+    let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
+    let Some(TokenTree::Group(body)) = trees.iter().rev().find(|tree| !tree.is_trivia()) else {
+        panic!("expected a function body");
+    };
+    let attr = SpecAttr::from_tokens_opt(body.children(), SpecAttrTokenMapping::ENCODED)
+        .expect("expected a function body containing &(S { ... })");
+
+    let mut fields = demangle_lists(attr.fields, closure_body_list_idxs)?;
+    let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
+
+    // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
+    if is_single_line {
+        let leading = fields
+            .iter()
+            .take_while(|token| token.kind == TokenKind::Whitespace)
+            .count();
+        fields.drain(..leading);
+        while fields
+            .last()
+            .is_some_and(|token| token.kind == TokenKind::Whitespace)
+        {
+            fields.pop();
+        }
+    }
+
+    let mut decoded = vec![attr.hash];
+    decoded.extend(tokens_in(attr.trivia_1).cloned());
+    decoded.push(attr.left_brack);
+    decoded.extend(tokens_in(attr.trivia_2).cloned());
+    decoded.push(attr.spec);
+    decoded.push(Token {
+        kind: TokenKind::OpenParen,
+        text: "(",
+    });
+    decoded.extend(fields);
+    decoded.push(Token {
+        kind: TokenKind::CloseParen,
+        text: ")",
+    });
+    decoded.extend(tokens_in(attr.trivia_4).cloned());
+    decoded.push(attr.right_brack);
+
+    Some(decoded)
+}
+
+/// Indent the input tokens by adding `indent_prefix` to each line.
+fn indent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
+    todo!()
+}
+
+/// Unindent the input tokens by trimming `indent_prefix` from each line.
+fn unindent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
+    todo!()
+}
+
+/// Wrap the input tokens in a `fn f() { ... }` for `rustfmt` to format.
+fn wrap_expr(tokens: &[Token<&str>]) -> String {
+    let expr = tokens.display_iter();
+    format!("fn f() {{\n{expr}\n}}\n")
+}
+
+/// Tokenize the input text and discard the `fn f() { ... }` wapper.
+fn unwrap_expr(text: &str) -> Vec<Token<&str>> {
+    todo!()
 }
 
 /// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
@@ -194,9 +299,71 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>
         }
         copied = list.start + 1;
     }
-
     output.extend_from_slice(&tokens[copied..]);
+
     (output, closure_body_lists_idxs)
+}
+
+/// Inverse of `mangle_lists`.
+fn demangle_lists<'a>(
+    fields: &Group<&'a str>,
+    closure_body_list_idxs: &[usize],
+) -> Option<Vec<Token<&'a str>>> {
+    let tokens = fields.interior();
+    let mut output = Vec::with_capacity(tokens.len());
+    let mut copied = 0;
+    let mut closure_body_list_idxs = closure_body_list_idxs.iter().copied().peekable();
+    for (index, (header, list)) in field_lists(fields).enumerate() {
+        let bracket_end = list.start + 1;
+        if closure_body_list_idxs.next_if_eq(&index).is_some() {
+            // Keep the first field through its closure header, then take the second field's list.
+            let mut first_field = tokens.get(copied..header.start)?.iter();
+            let has_placeholder = first_field
+                .by_ref()
+                .rev()
+                .filter(|token| token.kind != TokenKind::Whitespace)
+                .map(|token| token.text)
+                .take(4)
+                .eq([",", "}", "// list", "{"]);
+            if !has_placeholder {
+                return None;
+            }
+            output.extend_from_slice(first_field.as_slice());
+            output.push(tokens[bracket_end - 1].clone());
+        } else {
+            output.extend_from_slice(&tokens[copied..bracket_end]);
+        }
+        copied = bracket_end;
+
+        let interior = &tokens[bracket_end..list.end - 1];
+        let mut rest = interior.iter();
+        let formatted = interior
+            .first()
+            .is_some_and(|first| first.kind == TokenKind::Whitespace && first.text.contains('\n'));
+        let has_marker = rest
+            .by_ref()
+            .filter(|token| !formatted || token.kind != TokenKind::Whitespace)
+            .map(|token| token.text.strip_suffix('\r').unwrap_or(token.text))
+            .take(3)
+            .eq(["_", ",", "//"]);
+        if !has_marker {
+            continue;
+        }
+        if !formatted {
+            // A verbatim marker still owns the first newline after its line comment.
+            let whitespace = rest.next()?;
+            let text = whitespace.text.strip_prefix('\n')?;
+            if !text.is_empty() {
+                output.push(Token {
+                    text,
+                    ..*whitespace
+                });
+            }
+        }
+        copied += interior.len() - rest.as_slice().len();
+    }
+    output.extend_from_slice(&tokens[copied..]);
+    closure_body_list_idxs.next().is_none().then_some(output)
 }
 
 /// Yield token ranges for each field header (through the colon) and its bracketed list.
@@ -258,187 +425,4 @@ fn field_list_range(value: &[TokenTree<&str>], offset: usize) -> Option<Range<us
             .map(|tree| tree.tokens().len())
             .sum::<usize>();
     Some(start..start + value[index].tokens().len())
-}
-
-fn run_rustfmt(config: &Config, input: String, max_width_override: usize) -> Option<String> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-
-    let mut child = Command::new("rustfmt")
-        .args(["--edition", "2024", "--emit", "stdout", "--config"])
-        .arg(format!(
-            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
-            config.hard_tabs, config.tab_spaces
-        ))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let input_written = child
-        .stdin
-        .take()
-        .is_some_and(|mut stdin| stdin.write_all(input.as_bytes()).is_ok());
-    let output = child.wait_with_output().ok()?;
-    if input_written && output.status.success() {
-        String::from_utf8(output.stdout).ok()
-    } else {
-        None
-    }
-}
-
-/// Unwrap the formatted function body and map `&(S { ... })` back to `#[spec(...)]`.
-fn decode_payload<'a>(
-    input: &'a str,
-    base_indent: &'a str,
-    closure_body_list_idxs: &[usize],
-) -> Option<Vec<Token<&'a str>>> {
-    let tokens = tokenize_file(input);
-    let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
-    let Some(TokenTree::Group(body)) = trees.iter().rev().find(|tree| !tree.is_trivia()) else {
-        panic!("expected a function body");
-    };
-    let attr = SpecAttr::from_tokens_opt(body.children(), SpecAttrTokenMapping::ENCODED)
-        .expect("expected a function body containing &(S { ... })");
-    let wrapper_indent = body.interior()[0]
-        .text
-        .rsplit_once(['\r', '\n'])
-        .map_or("", |(_, indent)| indent);
-
-    let mut fields = demangle_lists(attr.fields, closure_body_list_idxs)?;
-    let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
-
-    // Remove internal padding from single-line struct literals: `S { pure }` becomes `spec(pure)`.
-    if is_single_line {
-        let leading = fields
-            .iter()
-            .take_while(|token| token.kind == TokenKind::Whitespace)
-            .count();
-        fields.drain(..leading);
-        while fields
-            .last()
-            .is_some_and(|token| token.kind == TokenKind::Whitespace)
-        {
-            fields.pop();
-        }
-    }
-
-    let mut decoded = vec![attr.hash];
-    decoded.extend(tokens_in(attr.trivia_1).cloned());
-    decoded.push(attr.left_brack);
-    decoded.extend(tokens_in(attr.trivia_2).cloned());
-    decoded.push(attr.spec);
-    decoded.push(Token {
-        kind: TokenKind::OpenParen,
-        text: "(",
-    });
-    decoded.extend(fields);
-    decoded.push(Token {
-        kind: TokenKind::CloseParen,
-        text: ")",
-    });
-    decoded.extend(tokens_in(attr.trivia_4).cloned());
-    decoded.push(attr.right_brack);
-    Some(reindent(decoded, wrapper_indent, base_indent))
-}
-
-/// Replace one function-body indent on each new line, preserving text inside literals.
-fn reindent<'a>(
-    tokens: Vec<Token<&'a str>>,
-    wrapper_indent: &str,
-    base_indent: &'a str,
-) -> Vec<Token<&'a str>> {
-    if wrapper_indent == base_indent {
-        return tokens;
-    }
-    let mut output = Vec::with_capacity(tokens.len());
-    for token in tokens {
-        if token.kind == TokenKind::Whitespace
-            && let Some(newline) = token.text.rfind(['\r', '\n'])
-        {
-            let (lines, indent) = token.text.split_at(newline + 1);
-            output.push(Token {
-                text: lines,
-                ..token
-            });
-            if !base_indent.is_empty() {
-                output.push(Token {
-                    text: base_indent,
-                    ..token
-                });
-            }
-            let indent = indent.strip_prefix(wrapper_indent).unwrap_or(indent);
-            if !indent.is_empty() {
-                output.push(Token {
-                    text: indent,
-                    ..token
-                });
-            }
-        } else {
-            output.push(token);
-        }
-    }
-    output
-}
-
-/// The inverse of `mangle_lists`.
-fn demangle_lists<'a>(
-    fields: &Group<&'a str>,
-    closure_body_list_idxs: &[usize],
-) -> Option<Vec<Token<&'a str>>> {
-    let tokens = fields.interior();
-    let mut output = Vec::with_capacity(tokens.len());
-    let mut copied = 0;
-    let mut closure_body_list_idxs = closure_body_list_idxs.iter().copied().peekable();
-    for (index, (header, list)) in field_lists(fields).enumerate() {
-        let bracket_end = list.start + 1;
-        if closure_body_list_idxs.next_if_eq(&index).is_some() {
-            // Keep the first field through its closure header, then take the second field's list.
-            let mut first_field = tokens.get(copied..header.start)?.iter();
-            let has_placeholder = first_field
-                .by_ref()
-                .rev()
-                .filter(|token| token.kind != TokenKind::Whitespace)
-                .map(|token| token.text)
-                .take(4)
-                .eq([",", "}", "// list", "{"]);
-            if !has_placeholder {
-                return None;
-            }
-            output.extend_from_slice(first_field.as_slice());
-            output.push(tokens[bracket_end - 1].clone());
-        } else {
-            output.extend_from_slice(&tokens[copied..bracket_end]);
-        }
-        copied = bracket_end;
-
-        let interior = &tokens[bracket_end..list.end - 1];
-        let mut rest = interior.iter();
-        let formatted = interior
-            .first()
-            .is_some_and(|first| first.kind == TokenKind::Whitespace && first.text.contains('\n'));
-        let has_marker = rest
-            .by_ref()
-            .filter(|token| !formatted || token.kind != TokenKind::Whitespace)
-            .map(|token| token.text.strip_suffix('\r').unwrap_or(token.text))
-            .take(3)
-            .eq(["_", ",", "//"]);
-        if !has_marker {
-            continue;
-        }
-        if !formatted {
-            // A verbatim marker still owns the first newline after its line comment.
-            let whitespace = rest.next()?;
-            let text = whitespace.text.strip_prefix('\n')?;
-            if !text.is_empty() {
-                output.push(Token {
-                    text,
-                    ..*whitespace
-                });
-            }
-        }
-        copied += interior.len() - rest.as_slice().len();
-    }
-    output.extend_from_slice(&tokens[copied..]);
-    closure_body_list_idxs.next().is_none().then_some(output)
 }

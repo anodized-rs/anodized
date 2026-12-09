@@ -28,6 +28,15 @@ impl Default for Config {
 }
 
 impl Config {
+    /// Compute the prefix of one indentation level.
+    pub fn indent_prefix(&self) -> String {
+        if self.hard_tabs {
+            "\t".to_owned()
+        } else {
+            " ".repeat(self.tab_spaces)
+        }
+    }
+
     /// Measure leading spaces and tabs in columns, starting at column zero.
     /// Tabs advance to the next tab stop in either indentation mode.
     pub fn count_indent_width(&self, text: &str) -> usize {
