@@ -120,7 +120,6 @@ fn compacts_qualifiers() {
 
 #[test]
 fn keeps_a_conditional_field_on_its_own_line() {
-    let input = fixture!("conditional_field.in.rs");
-    let expected = fixture!("conditional_field.out.rs");
-    assert_formats(input, expected);
+    let input = fixture!("conditional_field.same.rs");
+    assert_formats(input, input);
 }

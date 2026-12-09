@@ -69,9 +69,8 @@ fn aligns_trailing_field_comments() {
 
 #[test]
 fn keeps_a_leading_field_comment() {
-    let input = fixture!("leading_field_comment.in.rs");
-    let expected = fixture!("leading_field_comment.out.rs");
-    assert_formats(input, expected);
+    let input = fixture!("leading_field_comment.same.rs");
+    assert_formats(input, input);
 }
 
 #[test]
@@ -88,6 +87,7 @@ fn skips_a_verbatim_expression_with_an_inline_block_comment() {
 
 #[test]
 fn formats_blank_lines_and_bare_comments() {
+    let trailing = fixture!("trailing_bare_comment.same.rs");
     let cases = [
         (
             "#[spec(\n \t\nrequires: true,\n)]",
@@ -101,10 +101,7 @@ fn formats_blank_lines_and_bare_comments() {
             fixture!("bare_list_comment.in.rs"),
             fixture!("bare_list_comment.out.rs"),
         ),
-        (
-            fixture!("trailing_bare_comment.in.rs"),
-            fixture!("trailing_bare_comment.out.rs"),
-        ),
+        (trailing, trailing),
     ];
     for (input, expected) in cases {
         assert_formats(input, expected);

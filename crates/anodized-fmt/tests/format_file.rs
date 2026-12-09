@@ -42,7 +42,7 @@ fn rejects_mismatched_or_unclosed_delimiters() {
 
 #[test]
 fn preserves_surrounding_code() {
-    let source = include_str!("../fixtures/surrounding_code.in.rs");
+    let source = include_str!("../fixtures/surrounding_code.same.rs");
     assert_formats_file(source, source);
 }
 
@@ -60,11 +60,8 @@ fn replaces_only_payload_bytes_and_preserves_indentation() {
         hard_tabs: true,
         ..Config::default()
     };
-    assert_formats_file_with_config(
-        include_str!("../fixtures/payload_bytes.in.rs"),
-        include_str!("../fixtures/payload_bytes.out.rs"),
-        &config,
-    );
+    let source = include_str!("../fixtures/payload_bytes.same.rs");
+    assert_formats_file_with_config(source, source, &config);
 }
 
 #[test]

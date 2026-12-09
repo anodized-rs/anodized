@@ -42,9 +42,8 @@ fn preserves_a_closure_returning_a_list() {
 
 #[test]
 fn rejoins_only_the_recorded_closure_lists() {
-    let input = fixture!("recorded_closure_lists.in.rs");
-    let expected = fixture!("recorded_closure_lists.out.rs");
-    assert_formats(input, expected);
+    let input = fixture!("recorded_closure_lists.same.rs");
+    assert_formats(input, input);
 }
 
 #[test]
@@ -98,10 +97,9 @@ fn rejoins_a_comment_only_closure_list_between_empty_and_nonempty_lists() {
 
 #[test]
 fn preserves_a_comment_only_closure_array_and_its_indentation() {
-    let input = fixture!("comment_only_closure_indent.in.rs");
-    let expected = fixture!("comment_only_closure_indent.out.rs");
+    let input = fixture!("comment_only_closure_indent.same.rs");
     let formatted = format_attribute(input, &Config::default()).unwrap();
-    pretty_assertions::assert_eq!(formatted, expected);
+    pretty_assertions::assert_eq!(formatted, input);
 }
 
 #[test]
@@ -127,9 +125,8 @@ fn formats_a_slice_capture_followed_by_assignment() {
 
 #[test]
 fn preserves_a_wildcard_and_bare_comment_in_a_slice_capture() {
-    let input = fixture!("wildcard_slice_capture.in.rs");
-    let expected = fixture!("wildcard_slice_capture.out.rs");
-    assert_formats(input, expected);
+    let input = fixture!("wildcard_slice_capture.same.rs");
+    assert_formats(input, input);
 }
 
 #[test]
