@@ -1,10 +1,5 @@
-mod outer {
-    mod inner {
         #[spec(
-            ensures:|_|[
+            ensures: |_| [
                 // No conditions here.
             ],
         )]
-        fn f() {}
-    }
-}

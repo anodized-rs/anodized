@@ -1,4 +1,6 @@
-use super::{assert_formats, format_attribute};
+use super::{
+    assert_formats, assert_formats_with_config, format_attribute, format_attribute_with_indent,
+};
 use crate::Config;
 
 #[test]
@@ -176,4 +178,24 @@ fn preserves_a_single_item_list_with_a_comment() {
     let input = fixture!("change/single_item_list_comment.in.rs");
     let expected = fixture!("change/single_item_list_comment.out.rs");
     assert_formats(input, expected);
+}
+
+#[test]
+fn formats_nested_comment_only_list() {
+    let input = fixture!("change/nested_comment_only_list.in.rs");
+    let expected = fixture!("change/nested_comment_only_list.out.rs");
+    let formatted = format_attribute_with_indent(input, &Config::default(), "        ");
+    pretty_assertions::assert_eq!(formatted.as_deref(), Some(expected));
+}
+
+#[test]
+fn wrapped_closure_parameters_keep_tab_indentation_and_literal_contents() {
+    let config = Config {
+        max_width: 60,
+        hard_tabs: true,
+        ..Config::default()
+    };
+    let input = fixture!("change/tabbed_closure_parameters.in.rs");
+    let expected = fixture!("change/tabbed_closure_parameters.out.rs");
+    assert_formats_with_config(input, expected, &config, "\t");
 }

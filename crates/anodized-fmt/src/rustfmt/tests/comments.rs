@@ -1,4 +1,4 @@
-use super::{assert_formats, format_attribute};
+use super::{assert_formats, assert_formats_with_config, format_attribute};
 use crate::Config;
 
 #[test]
@@ -154,4 +154,93 @@ fn preserves_a_multiline_literal_and_the_comment_after_it() {
     let input = fixture!("change/comment_after_literal.in.rs");
     let expected = fixture!("change/comment_after_literal.out.rs");
     assert_formats(input, expected);
+}
+
+#[test]
+fn formats_comments_on_both_conditions() {
+    let input = fixture!("keep/comments_on_both_conditions.rs");
+    assert_formats(input, input);
+}
+
+#[test]
+fn preserves_comments_in_field_order() {
+    let input = fixture!("change/comments_in_field_order.in.rs");
+    let expected = fixture!("change/comments_in_field_order.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_consecutive_precondition_comments() {
+    let input = fixture!("change/consecutive_precondition_comments.in.rs");
+    let expected = fixture!("change/consecutive_precondition_comments.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_commented_tuple_capture() {
+    let input = fixture!("change/commented_tuple_capture.in.rs");
+    let expected = fixture!("change/commented_tuple_capture.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_repeated_field_comments() {
+    let input = fixture!("change/repeated_field_comments.in.rs");
+    let expected = fixture!("change/repeated_field_comments.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_outdented_precondition() {
+    let input = fixture!("change/outdented_precondition.in.rs");
+    let expected = fixture!("change/outdented_precondition.out.rs");
+    assert_formats_with_config(input, expected, &Config::default(), "    ");
+}
+
+#[test]
+fn formats_commented_field_capture() {
+    let input = fixture!("change/commented_field_capture.in.rs");
+    let expected = fixture!("change/commented_field_capture.out.rs");
+    assert_formats_with_config(input, expected, &Config::default(), "    ");
+}
+
+#[test]
+fn formats_commented_range_check() {
+    let input = fixture!("change/commented_range_check.in.rs");
+    let expected = fixture!("change/commented_range_check.out.rs");
+    assert_formats_with_config(input, expected, &Config::default(), "    ");
+}
+
+#[test]
+fn formats_commented_snapshot() {
+    let input = fixture!("change/commented_snapshot.in.rs");
+    let expected = fixture!("change/commented_snapshot.out.rs");
+    assert_formats_with_config(input, expected, &Config::default(), "    ");
+}
+
+#[test]
+fn formats_split_precondition() {
+    let input = fixture!("change/split_precondition.in.rs");
+    let expected = fixture!("change/split_precondition.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_split_postcondition() {
+    let input = fixture!("change/split_postcondition.in.rs");
+    let expected = fixture!("change/split_postcondition.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn formats_split_invariant() {
+    let input = fixture!("change/split_invariant.in.rs");
+    let expected = fixture!("change/split_invariant.out.rs");
+    assert_formats(input, expected);
+}
+
+#[test]
+fn skips_a_list_closure_with_a_comment_after_the_colon() {
+    let input = fixture!("fail/comment_before_list_closure.rs");
+    assert_eq!(format_attribute(input, &Config::default()), None);
 }
