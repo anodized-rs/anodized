@@ -12,8 +12,8 @@ fn assert_formats_file(input: &str, expected: &str) {
 #[test]
 fn changes_various_items() {
     assert_formats_file(
-        include_str!("fixtures/change/various_items.in.rs"),
-        include_str!("fixtures/change/various_items.out.rs"),
+        include_str!("../fixtures/file/change/various_items.in.rs"),
+        include_str!("../fixtures/file/change/various_items.out.rs"),
     );
 }
 
@@ -34,6 +34,6 @@ fn uses_the_line_indent_when_an_attribute_follows_a_block_comment() {
 
 #[test]
 fn keeps_payload_bytes() {
-    let source = include_str!("fixtures/keep/payload_bytes.rs");
+    let source = include_str!("../fixtures/file/keep/payload_bytes.rs");
     assert_formats_file(source, source);
 }
