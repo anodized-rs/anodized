@@ -248,7 +248,7 @@ fn unwrap_expr(text: &str) -> (&str, Vec<Token<&str>>) {
 
 /// Force a field list onto multiple lines if it contains a non-trivia token or a line break.
 ///
-/// Insert `_,\n//\n` just after the `[` so the marker comment starts on its own line.
+/// Insert `_,\n// .\n` just after the `[` so the marker comment starts on its own line.
 /// Split every closure-body list, including empty ones, and record its index among all field lists.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
     let tokens = fields.interior();
@@ -256,9 +256,9 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>
     let mut closure_body_lists_idxs = Vec::new();
     let mut copied = 0;
 
-    let marker = tokenize_file("_,\n//\n");
+    let marker = tokenize_file("_,\n// .\n");
     // Give the closure a multiline block and move its list into a second field.
-    let closure_body = tokenize_file("{\n// list\n},");
+    let closure_body = tokenize_file("{\n// .\n},");
 
     for (index, (header, list)) in field_lists(fields).enumerate() {
         let prefix = &tokens[header.end..list.start];
@@ -303,7 +303,7 @@ fn demangle_lists<'a>(
                 .filter(|token| token.kind != TokenKind::Whitespace)
                 .map(|token| token.text)
                 .take(4)
-                .eq([",", "}", "// list", "{"]);
+                .eq([",", "}", "// .", "{"]);
             if !has_placeholder {
                 return None;
             }
@@ -324,7 +324,7 @@ fn demangle_lists<'a>(
             .filter(|token| token.kind != TokenKind::Whitespace)
             .map(|token| token.text.strip_suffix('\r').unwrap_or(token.text))
             .take(3)
-            .eq(["_", ",", "//"]);
+            .eq(["_", ",", "// ."]);
         if !has_marker {
             continue;
         }

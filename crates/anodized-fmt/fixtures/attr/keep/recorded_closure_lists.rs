@@ -1,6 +1,6 @@
 #[spec(
     ensures: |_| {
-        // list
+        // .
     },
     requires: [
         ready,

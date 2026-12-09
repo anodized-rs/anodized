@@ -46,10 +46,10 @@ any of the steps fail, detect that cleanly, and fall back to returning the origi
      expression parser is needed.
 
    - If a list contains a non-trivia token **or a line break**, prefix its interior with exactly
-     `_,\n//\n`. This ensures that `rustfmt` will break a non-empty list onto multiple lines.
+     `_,\n// .\n`. This ensures that `rustfmt` will break a non-empty list onto multiple lines.
 
    - Split **every** recognized "closure list" (even an empty one), into two fields. Give the first
-     field the value `|params| {\n// list\n}`, to format the closure's parameters. Give the second
+     field the value `|params| {\n// .\n}`, to format the closure's parameters. Give the second
      one the list. Both fields headers receive the same trivia as the original. Record the split's
      zero-based index among **all** recognized lists, including unsplit and empty lists.
 
@@ -69,7 +69,7 @@ any of the steps fail, detect that cleanly, and fall back to returning the origi
 
    - At a recorded list, verify the preceding placeholder block and comma. Join the first field
      through its closure parameters to the second field's opening bracket. Remove the duplicated
-     header. At each marked list start, recognize the synthetic element, comma, and bare comment
+     header. At each marked list start, recognize the synthetic element, comma, and `// .` comment
      across whitespace. Account for both reformatted and verbatim markers. Keep one newline before
      a formatted first item or comment, consuming the marker's own terminator when an extra newline
      survives. A genuine following `//` must survive too.
@@ -154,15 +154,15 @@ fn f() {
 //> Start at column zero. The wrapper supplies context, and the width override
 //> accounts for its indent. Here the wrapper and source indents happen to match.
 &(S{captures:[lo,hi]=bounds, requires:[_,
-//
+// .
 is_ready],
         // Result bounds.
         #[cfg(unix)] ensures:move |x:i32| {
-// list
+// .
 },
         // Result bounds.
         #[cfg(unix)] ensures:[_,
-//
+// .
 
         //
         x>lo,x<hi]})
@@ -174,20 +174,20 @@ fn f() {
         captures: [lo, hi] = bounds,
         requires: [
             _,
-            //> The inserted bare comment occupies its own line.
-            //
+            //> The inserted marker comment occupies its own line.
+            // .
             is_ready,
         ],
         // Result bounds.
         #[cfg(unix)]
         ensures: move |x: i32| {
-            // list
+            // .
         },
         // Result bounds.
         #[cfg(unix)]
         ensures: [
             _,
-            //
+            // .
 
             //
             x > lo,
