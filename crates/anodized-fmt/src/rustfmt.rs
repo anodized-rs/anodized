@@ -124,15 +124,6 @@ pub(crate) fn format_spec_attribute(
     spec_attr: SpecAttr<&str>,
     base_indent: &str,
 ) -> Option<String> {
-    if tokens_in(spec_attr.trivia_1)
-        .chain(tokens_in(spec_attr.trivia_3))
-        .any(|token| token.kind != TokenKind::Whitespace)
-    {
-        // When tokens appear in those positions, `rustfmt` will refuses to format the payload.
-        // TODO: Revisit this simplification in case if it affects a real use case of Anodized.
-        return None;
-    }
-
     let (encoded_input, closure_body_list_indices) = encode_payload(spec_attr);
     let wrapped_input = wrap_expr(&encoded_input);
 
