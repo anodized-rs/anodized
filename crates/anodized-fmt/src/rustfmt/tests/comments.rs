@@ -87,17 +87,17 @@ fn keeps_a_leading_field_comment() {
 }
 
 #[test]
-fn keeps_a_trailing_line_comment() {
+fn skips_a_verbatim_expression_with_a_trailing_line_comment() {
     let input = indoc! {"
         #[spec(requires: x > 0, // Keep this comment.
         )]"};
-    assert_formats(input, input);
+    assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
-fn keeps_an_inline_block_comment() {
+fn skips_a_verbatim_expression_with_an_inline_block_comment() {
     let input = "#[spec(requires: /* Explain the threshold. */ x > 0)]";
-    assert_formats(input, input);
+    assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]

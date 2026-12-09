@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{cmp::Ordering, ops::Range};
 
 use ra_ap_rustc_lexer::TokenKind;
 
@@ -118,8 +118,7 @@ fn tokens_in<'a, S>(trees: &'a [TokenTree<'a, S>]) -> impl Iterator<Item = &'a T
     trees.iter().flat_map(TokenTree::tokens)
 }
 
-/// Return `None` for comments between `#` and `[` or between `spec` and `(`,
-/// or when rustfmt fails to format the encoded expression.
+/// Return `None` when formatting fails.
 pub(crate) fn format_spec_attribute(
     config: &Config,
     spec_attr: SpecAttr<&str>,
@@ -140,17 +139,27 @@ pub(crate) fn format_spec_attribute(
     // The expression starts one indent into the synthetic function.
     let max_width_override = config
         .max_width
-        .saturating_sub(config.count_indent_width(base_indent))
-        .saturating_add(config.tab_spaces);
+        .saturating_add(config.tab_spaces)
+        .saturating_sub(config.count_indent_width(base_indent));
     let wrapped_output = run_rustfmt(config, max_width_override, wrapped_input)?;
 
     let (detected_indent, unwrapped_output) = unwrap_expr(&wrapped_output);
+    if compare_tokens(&encoded_input, &unwrapped_output).is_eq() {
+        // Bail early when `rustfmt` leaves the input unchanged.
+        return None;
+    }
     let unindented_output = unindent_multi_line_tokens(detected_indent, &unwrapped_output);
     let decoded_output = decode_payload(&unindented_output, &closure_body_list_indices)?;
 
     let reindented_output = indent_multi_line_tokens(base_indent, &decoded_output);
 
     Some(reindented_output.iter().display_iter().to_string())
+}
+
+fn compare_tokens(left: &[Token<&str>], right: &[Token<&str>]) -> Ordering {
+    let left_bytes = left.iter().flat_map(|token| token.text.bytes());
+    let right_bytes = right.iter().flat_map(|token| token.text.bytes());
+    left_bytes.cmp(right_bytes)
 }
 
 fn run_rustfmt(config: &Config, max_width_override: usize, input: String) -> Option<String> {

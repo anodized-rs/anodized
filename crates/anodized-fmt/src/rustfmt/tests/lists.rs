@@ -9,13 +9,12 @@ fn keeps_empty_and_comment_only_lists_compact() {
 }
 
 #[test]
-fn preserves_whitespace_after_a_verbatim_list_marker() {
+fn skips_an_attribute_when_rustfmt_copies_the_marked_list_expression_verbatim() {
     let input = indoc! {"
         #[spec(requires: /* contract */ [
 
                 ready])]"};
-    let formatted = format_attribute(input, &Config::default()).unwrap();
-    pretty_assertions::assert_eq!(formatted, input);
+    assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
