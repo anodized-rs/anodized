@@ -113,6 +113,13 @@ fn indents_a_nested_attribute_and_preserves_its_multiline_literal() {
 }
 
 #[test]
+fn preserves_indentation_of_a_nested_comment_only_closure_list() {
+    let input = include_str!("fixtures/input/nested_comment_only_list.rs");
+    let expected = include_str!("fixtures/output/nested_comment_only_list.rs");
+    assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
+}
+
+#[test]
 fn wrapped_closure_parameters_keep_tab_indentation_and_literal_contents() {
     let config = Config {
         max_width: 60,
