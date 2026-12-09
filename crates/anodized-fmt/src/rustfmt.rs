@@ -200,12 +200,9 @@ fn decode_payload<'a>(
     tokens: &[Token<&'a str>],
     closure_body_list_idxs: &[usize],
 ) -> Option<Vec<Token<&'a str>>> {
-    let trees = token_trees(&tokens).expect("expected balanced rustfmt output");
-    let Some(TokenTree::Group(body)) = trees.iter().rev().find(|tree| !tree.is_trivia()) else {
-        panic!("expected a function body");
-    };
-    let attr = SpecAttr::from_tokens_opt(body.children(), SpecAttrTokenMapping::ENCODED)
-        .expect("expected a function body containing &(S { ... })");
+    let trees = token_trees(tokens).expect("expected balanced rustfmt output");
+    let attr = SpecAttr::from_tokens_opt(&trees, SpecAttrTokenMapping::ENCODED)
+        .expect("expected an encoded &(S { ... }) expression");
 
     let mut fields = demangle_lists(attr.fields, closure_body_list_idxs)?;
     let is_single_line = !fields.iter().any(|token| token.text.contains(['\r', '\n']));
