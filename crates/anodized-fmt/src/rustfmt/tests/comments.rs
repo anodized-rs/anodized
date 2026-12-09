@@ -125,6 +125,14 @@ fn comment_markers_in_literals_are_formatted_as_code() {
 fn preserves_comments_while_formatting_the_payload() {
     for (input, expected) in [
         (
+            "#[spec(requires:true /* first attribute */)]",
+            "#[spec(requires: true /* first attribute */)]",
+        ),
+        (
+            fixture!("change/comment_scope.in.rs"),
+            fixture!("change/comment_scope.out.rs"),
+        ),
+        (
             fixture!("change/nested_block_comment.in.rs"),
             fixture!("change/nested_block_comment.out.rs"),
         ),

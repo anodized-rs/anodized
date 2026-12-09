@@ -24,4 +24,9 @@ mod demo {
 #[spec]
 #[spec(malformed: )]
 #[spec(requires: true)]
-fn f() {}
+fn f() {
+    #[spec(maintains: true)]
+    loop {
+        break;
+    }
+}
