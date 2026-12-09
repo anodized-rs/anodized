@@ -21,8 +21,8 @@ fn wraps_fields_that_exceed_the_configured_width() {
         max_width: 40,
         ..Config::default()
     };
-    let input = fixture!("field_width.in.rs");
-    let expected = fixture!("field_width.out.rs");
+    let input = fixture!("change/field_width.in.rs");
+    let expected = fixture!("change/field_width.out.rs");
     assert_eq!(format_attribute(input, &config).as_deref(), Some(expected));
 }
 
@@ -45,29 +45,29 @@ fn removes_one_hard_tab_and_preserves_multiline_literal_contents() {
 
 #[test]
 fn compacts_fields_across_a_blank_line() {
-    let input = fixture!("fields_across_blank_line.in.rs");
-    let expected = fixture!("fields_across_blank_line.out.rs");
+    let input = fixture!("change/fields_across_blank_line.in.rs");
+    let expected = fixture!("change/fields_across_blank_line.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn wraps_multiple_fields_in_their_original_order() {
-    let input = fixture!("field_order.in.rs");
-    let expected = fixture!("field_order.out.rs");
+    let input = fixture!("change/field_order.in.rs");
+    let expected = fixture!("change/field_order.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn compacts_a_postcondition_with_a_named_binding() {
-    let input = fixture!("named_postcondition.in.rs");
-    let expected = fixture!("named_postcondition.out.rs");
+    let input = fixture!("change/named_postcondition.in.rs");
+    let expected = fixture!("change/named_postcondition.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_tuple_capture() {
-    let input = fixture!("tuple_capture.in.rs");
-    let expected = fixture!("tuple_capture.out.rs");
+    let input = fixture!("change/tuple_capture.in.rs");
+    let expected = fixture!("change/tuple_capture.out.rs");
     assert_formats(input, expected);
 }
 
@@ -79,29 +79,29 @@ fn formats_a_struct_capture() {
 
 #[test]
 fn formats_a_nested_tuple_capture() {
-    let input = fixture!("nested_tuple_capture.in.rs");
-    let expected = fixture!("nested_tuple_capture.out.rs");
+    let input = fixture!("change/nested_tuple_capture.in.rs");
+    let expected = fixture!("change/nested_tuple_capture.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_capture_binding() {
-    let input = fixture!("capture_binding.in.rs");
-    let expected = fixture!("capture_binding.out.rs");
+    let input = fixture!("change/capture_binding.in.rs");
+    let expected = fixture!("change/capture_binding.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_capture_between_conditions() {
-    let input = fixture!("capture_between_conditions.in.rs");
-    let expected = fixture!("capture_between_conditions.out.rs");
+    let input = fixture!("change/capture_between_conditions.in.rs");
+    let expected = fixture!("change/capture_between_conditions.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn compacts_a_single_field_with_a_trailing_comma() {
-    let input = fixture!("single_field_trailing_comma.in.rs");
-    let expected = fixture!("single_field_trailing_comma.out.rs");
+    let input = fixture!("change/single_field_trailing_comma.in.rs");
+    let expected = fixture!("change/single_field_trailing_comma.out.rs");
     assert_formats(input, expected);
 }
 
@@ -113,13 +113,13 @@ fn keeps_a_compact_closure() {
 
 #[test]
 fn compacts_qualifiers() {
-    let input = fixture!("qualifiers.in.rs");
-    let expected = fixture!("qualifiers.out.rs");
+    let input = fixture!("change/qualifiers.in.rs");
+    let expected = fixture!("change/qualifiers.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_a_conditional_field_on_its_own_line() {
-    let input = fixture!("conditional_field.same.rs");
+    let input = fixture!("keep/conditional_field.rs");
     assert_formats(input, input);
 }

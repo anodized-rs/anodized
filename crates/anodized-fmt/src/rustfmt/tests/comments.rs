@@ -18,10 +18,10 @@ fn preserves_comments_in_attr_syntax_forgiving_positions() {
 #[test]
 fn skips_comments_after_hash_or_spec() {
     for input in [
-        fixture!("block_comment_after_hash.fail.rs"),
-        fixture!("line_comment_after_hash.fail.rs"),
-        fixture!("block_comment_after_spec.fail.rs"),
-        fixture!("line_comment_after_spec.fail.rs"),
+        fixture!("fail/block_comment_after_hash.rs"),
+        fixture!("fail/line_comment_after_hash.rs"),
+        fixture!("fail/block_comment_after_spec.rs"),
+        fixture!("fail/line_comment_after_spec.rs"),
     ] {
         assert_eq!(format_attribute(input, &Config::default()), None, "{input}");
     }
@@ -32,8 +32,8 @@ fn preserves_comments_after_spec_when_decoding() {
     for (input, expected) in [
         ("#[ spec /* keep */ (pure)]", "#[spec/* keep */(pure)]"),
         (
-            fixture!("decoded_line_comment_after_spec.in.rs"),
-            fixture!("decoded_line_comment_after_spec.out.rs"),
+            fixture!("change/decoded_line_comment_after_spec.in.rs"),
+            fixture!("change/decoded_line_comment_after_spec.out.rs"),
         ),
         (
             "#[ spec /* first */  /* second */ (pure)]",
@@ -55,51 +55,51 @@ fn accepts_whitespace_after_hash_and_spec() {
 
 #[test]
 fn keeps_comments_inside_a_block_expression() {
-    let input = fixture!("block_expression_comments.in.rs");
-    let expected = fixture!("block_expression_comments.out.rs");
+    let input = fixture!("change/block_expression_comments.in.rs");
+    let expected = fixture!("change/block_expression_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn aligns_trailing_field_comments() {
-    let input = fixture!("trailing_field_comments.in.rs");
-    let expected = fixture!("trailing_field_comments.out.rs");
+    let input = fixture!("change/trailing_field_comments.in.rs");
+    let expected = fixture!("change/trailing_field_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_a_leading_field_comment() {
-    let input = fixture!("leading_field_comment.same.rs");
+    let input = fixture!("keep/leading_field_comment.rs");
     assert_formats(input, input);
 }
 
 #[test]
 fn skips_a_verbatim_expression_with_a_trailing_line_comment() {
-    let input = fixture!("verbatim_trailing_line_comment.fail.rs");
+    let input = fixture!("fail/verbatim_trailing_line_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn skips_a_verbatim_expression_with_an_inline_block_comment() {
-    let input = fixture!("verbatim_inline_block_comment.fail.rs");
+    let input = fixture!("fail/verbatim_inline_block_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn formats_blank_lines_and_bare_comments() {
-    let trailing = fixture!("trailing_bare_comment.same.rs");
+    let trailing = fixture!("keep/trailing_bare_comment.rs");
     let cases = [
         (
             "#[spec(\n \t\nrequires: true,\n)]",
             "#[spec(requires: true)]",
         ),
         (
-            fixture!("bare_field_comment.in.rs"),
-            fixture!("bare_field_comment.out.rs"),
+            fixture!("change/bare_field_comment.in.rs"),
+            fixture!("change/bare_field_comment.out.rs"),
         ),
         (
-            fixture!("bare_list_comment.in.rs"),
-            fixture!("bare_list_comment.out.rs"),
+            fixture!("change/bare_list_comment.in.rs"),
+            fixture!("change/bare_list_comment.out.rs"),
         ),
         (trailing, trailing),
     ];
@@ -125,24 +125,24 @@ fn comment_markers_in_literals_are_formatted_as_code() {
 fn preserves_comments_while_formatting_the_payload() {
     for (input, expected) in [
         (
-            fixture!("nested_block_comment.in.rs"),
-            fixture!("nested_block_comment.out.rs"),
+            fixture!("change/nested_block_comment.in.rs"),
+            fixture!("change/nested_block_comment.out.rs"),
         ),
         (
-            fixture!("comment_after_open_paren.in.rs"),
-            fixture!("comment_after_open_paren.out.rs"),
+            fixture!("change/comment_after_open_paren.in.rs"),
+            fixture!("change/comment_after_open_paren.out.rs"),
         ),
         (
-            fixture!("comment_in_block.in.rs"),
-            fixture!("comment_in_block.out.rs"),
+            fixture!("change/comment_in_block.in.rs"),
+            fixture!("change/comment_in_block.out.rs"),
         ),
         (
-            fixture!("comment_in_call.in.rs"),
-            fixture!("comment_in_call.out.rs"),
+            fixture!("change/comment_in_call.in.rs"),
+            fixture!("change/comment_in_call.out.rs"),
         ),
         (
-            fixture!("field_doc_comment.in.rs"),
-            fixture!("field_doc_comment.out.rs"),
+            fixture!("change/field_doc_comment.in.rs"),
+            fixture!("change/field_doc_comment.out.rs"),
         ),
     ] {
         assert_formats(input, expected);
@@ -151,7 +151,7 @@ fn preserves_comments_while_formatting_the_payload() {
 
 #[test]
 fn preserves_a_multiline_literal_and_the_comment_after_it() {
-    let input = fixture!("comment_after_literal.in.rs");
-    let expected = fixture!("comment_after_literal.out.rs");
+    let input = fixture!("change/comment_after_literal.in.rs");
+    let expected = fixture!("change/comment_after_literal.out.rs");
     assert_formats(input, expected);
 }
