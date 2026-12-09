@@ -145,7 +145,7 @@ pub(crate) fn format_spec_attribute(
     let wrapped_output = run_rustfmt(config, max_width_override, wrapped_input)?;
 
     let (detected_indent, unwrapped_output) = unwrap_expr(&wrapped_output);
-    let unindented_output = unindent_tokens(detected_indent, &unwrapped_output);
+    let unindented_output = unindent_multi_line_tokens(detected_indent, &unwrapped_output);
     let decoded_output = decode_payload(&unindented_output, &closure_body_list_indices)?;
 
     let reindented_output = indent_multi_line_tokens(base_indent, &decoded_output);
@@ -250,8 +250,11 @@ fn decode_payload<'a>(
     Some(decoded)
 }
 
-/// Unindent the input tokens by trimming `indent_prefix` from each line.
-fn unindent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
+/// Unindent the tokens after the first line break by trimming `indent_prefix` from each line.
+fn unindent_multi_line_tokens<'a>(
+    indent_prefix: &str,
+    tokens: &[Token<&'a str>],
+) -> Vec<Token<&'a str>> {
     replace_line_indent(tokens, indent_prefix, "")
 }
 
