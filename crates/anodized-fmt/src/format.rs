@@ -60,7 +60,7 @@ fn run_rustfmt(config: &Config, max_width_override: usize, input: String) -> Opt
     let mut child = Command::new("rustfmt")
         .args(["--edition", "2024", "--emit", "stdout", "--config"])
         .arg(format!(
-            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max",
+            "max_width={max_width_override},hard_tabs={},tab_spaces={},use_small_heuristics=Max,use_field_init_shorthand=false",
             config.hard_tabs, config.tab_spaces
         ))
         .stdin(Stdio::piped())
