@@ -10,10 +10,10 @@ fn assert_formats_file(input: &str, expected: &str) {
 }
 
 #[test]
-fn changes_discovery() {
+fn changes_various_items() {
     assert_formats_file(
-        include_str!("fixtures/change/discovery.in.rs"),
-        include_str!("fixtures/change/discovery.out.rs"),
+        include_str!("fixtures/change/various_items.in.rs"),
+        include_str!("fixtures/change/various_items.out.rs"),
     );
 }
 
