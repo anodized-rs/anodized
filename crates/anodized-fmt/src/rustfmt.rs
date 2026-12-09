@@ -327,9 +327,9 @@ fn unwrap_expr(text: &str) -> (&str, Vec<Token<&str>>) {
     (indent, expr.to_vec())
 }
 
-/// Ensure that a non-empty list occupying a whole field value will be broken into multiple lines.
+/// Force a field list onto multiple lines if it contains a non-trivia token or a line break.
 ///
-/// The trick is to insert `_,//\n` (an ident followed by a line comment) just after the `[`.
+/// Insert `_,\n//\n` just after the `[` so the marker comment starts on its own line.
 /// Split every closure-body list, including empty ones, and record its index among all field lists.
 fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>) {
     let tokens = fields.interior();
@@ -337,7 +337,7 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>
     let mut closure_body_lists_idxs = Vec::new();
     let mut copied = 0;
 
-    let marker = tokenize_file("_,//\n");
+    let marker = tokenize_file("_,\n//\n");
     // Give the closure a multiline block and move its list into a second field.
     let closure_body = tokenize_file("{\n// list\n},");
 
@@ -351,7 +351,10 @@ fn mangle_lists<'a>(fields: &Group<&'a str>) -> (Vec<Token<&'a str>>, Vec<usize>
         }
         output.push(tokens[list.start].clone());
         let interior = &tokens[list.start + 1..list.end - 1];
-        if interior.iter().any(|token| !token.is_trivia()) {
+        if interior
+            .iter()
+            .any(|token| !token.is_trivia() || token.text.contains(['\r', '\n']))
+        {
             output.extend_from_slice(&marker);
         }
         copied = list.start + 1;
@@ -399,23 +402,27 @@ fn demangle_lists<'a>(
             .is_some_and(|first| first.kind == TokenKind::Whitespace && first.text.contains('\n'));
         let has_marker = rest
             .by_ref()
-            .filter(|token| !formatted || token.kind != TokenKind::Whitespace)
+            .filter(|token| token.kind != TokenKind::Whitespace)
             .map(|token| token.text.strip_suffix('\r').unwrap_or(token.text))
             .take(3)
             .eq(["_", ",", "//"]);
         if !has_marker {
             continue;
         }
-        if !formatted {
-            // A verbatim marker still owns the first newline after its line comment.
-            let whitespace = rest.next()?;
-            let text = whitespace.text.strip_prefix('\n')?;
-            if !text.is_empty() {
-                output.push(Token {
-                    text,
-                    ..*whitespace
-                });
-            }
+        let whitespace = rest.next()?;
+        let after_marker = whitespace.text.strip_prefix('\n')?;
+        // A formatted list needs one newline before its first item or comment.
+        // Remove the marker's terminator when rustfmt kept both newlines, or copied it verbatim.
+        let text = if formatted && !after_marker.contains('\n') {
+            whitespace.text
+        } else {
+            after_marker
+        };
+        if !text.is_empty() {
+            output.push(Token {
+                text,
+                ..*whitespace
+            });
         }
         copied += interior.len() - rest.as_slice().len();
     }
