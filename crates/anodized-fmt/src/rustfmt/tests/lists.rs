@@ -11,13 +11,13 @@ fn keeps_empty_and_comment_only_lists_compact() {
 
 #[test]
 fn skips_formatting_on_field_heading_comments() {
-    let input = fixture!("fail/list_header_comment.rs");
+    let input = fixture!("skip/list_header_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn skips_formatting_on_field_heading_comments_with_other_formattable_field() {
-    let input = fixture!("fail/list_header_comment_with_sibling.rs");
+    let input = fixture!("skip/list_header_comment_with_sibling.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 

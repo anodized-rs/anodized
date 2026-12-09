@@ -18,10 +18,10 @@ fn preserves_comments_in_attr_syntax_forgiving_positions() {
 #[test]
 fn skips_comments_after_hash_or_spec() {
     for input in [
-        fixture!("fail/block_comment_after_hash.rs"),
-        fixture!("fail/line_comment_after_hash.rs"),
-        fixture!("fail/block_comment_after_spec.rs"),
-        fixture!("fail/line_comment_after_spec.rs"),
+        fixture!("skip/block_comment_after_hash.rs"),
+        fixture!("skip/line_comment_after_hash.rs"),
+        fixture!("skip/block_comment_after_spec.rs"),
+        fixture!("skip/line_comment_after_spec.rs"),
     ] {
         assert_eq!(format_attribute(input, &Config::default()), None, "{input}");
     }
@@ -75,13 +75,13 @@ fn keeps_a_leading_field_comment() {
 
 #[test]
 fn skips_a_verbatim_expression_with_a_trailing_line_comment() {
-    let input = fixture!("fail/verbatim_trailing_line_comment.rs");
+    let input = fixture!("skip/verbatim_trailing_line_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn skips_a_verbatim_expression_with_an_inline_block_comment() {
-    let input = fixture!("fail/verbatim_inline_block_comment.rs");
+    let input = fixture!("skip/verbatim_inline_block_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
@@ -249,6 +249,6 @@ fn formats_split_invariant() {
 
 #[test]
 fn skips_a_list_closure_with_a_comment_after_the_colon() {
-    let input = fixture!("fail/comment_before_list_closure.rs");
+    let input = fixture!("skip/comment_before_list_closure.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
