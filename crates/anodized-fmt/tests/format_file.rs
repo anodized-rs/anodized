@@ -18,16 +18,16 @@ fn assert_formats_file_with_config(input: &str, expected: &str, config: &Config)
 #[test]
 fn discovers_specs_on_items_methods_and_loops() {
     assert_formats_file(
-        include_str!("fixtures/input/items.rs"),
-        include_str!("fixtures/output/items.rs"),
+        include_str!("fixtures/items.in.rs"),
+        include_str!("fixtures/items.out.rs"),
     );
 }
 
 #[test]
 fn formats_specs_in_macros_and_skips_lookalikes() {
     assert_formats_file(
-        include_str!("fixtures/input/macros.rs"),
-        include_str!("fixtures/output/macros.rs"),
+        include_str!("fixtures/macros.in.rs"),
+        include_str!("fixtures/macros.out.rs"),
     );
 }
 
@@ -42,7 +42,7 @@ fn rejects_mismatched_or_unclosed_delimiters() {
 
 #[test]
 fn preserves_surrounding_code() {
-    let source = include_str!("fixtures/input/surrounding_code.rs");
+    let source = include_str!("fixtures/surrounding_code.in.rs");
     assert_formats_file(source, source);
 }
 
@@ -61,8 +61,8 @@ fn replaces_only_payload_bytes_and_preserves_indentation() {
         ..Config::default()
     };
     assert_formats_file_with_config(
-        include_str!("fixtures/input/payload_bytes.rs"),
-        include_str!("fixtures/output/payload_bytes.rs"),
+        include_str!("fixtures/payload_bytes.in.rs"),
+        include_str!("fixtures/payload_bytes.out.rs"),
         &config,
     );
 }
@@ -71,8 +71,8 @@ fn replaces_only_payload_bytes_and_preserves_indentation() {
 fn compact_spec_respects_width_including_indent() {
     for (input, wrapped, hard_tabs) in [
         (
-            include_str!("fixtures/input/width_spaces.rs"),
-            include_str!("fixtures/output/width_spaces.rs"),
+            include_str!("fixtures/width_spaces.in.rs"),
+            include_str!("fixtures/width_spaces.out.rs"),
             false,
         ),
         (
@@ -107,15 +107,15 @@ fn compact_spec_respects_width_including_indent() {
 #[test]
 fn indents_a_nested_attribute_and_preserves_its_multiline_literal() {
     assert_formats_file(
-        include_str!("fixtures/input/multiline_literal.rs"),
-        include_str!("fixtures/output/multiline_literal.rs"),
+        include_str!("fixtures/multiline_literal.in.rs"),
+        include_str!("fixtures/multiline_literal.out.rs"),
     );
 }
 
 #[test]
 fn preserves_indentation_of_a_nested_comment_only_closure_list() {
-    let input = include_str!("fixtures/input/nested_comment_only_list.rs");
-    let expected = include_str!("fixtures/output/nested_comment_only_list.rs");
+    let input = include_str!("fixtures/nested_comment_only_list.in.rs");
+    let expected = include_str!("fixtures/nested_comment_only_list.out.rs");
     assert_eq!(format_file(input, &Config::default()).unwrap(), expected);
 }
 
@@ -164,8 +164,8 @@ fn a_comment_between_the_colon_and_closure_does_not_accumulate_blank_lines() {
 #[test]
 fn comments_are_scoped_to_their_spec_payload() {
     assert_formats_file(
-        include_str!("fixtures/input/comment_scope.rs"),
-        include_str!("fixtures/output/comment_scope.rs"),
+        include_str!("fixtures/comment_scope.in.rs"),
+        include_str!("fixtures/comment_scope.out.rs"),
     );
 }
 
@@ -174,23 +174,23 @@ fn comments_are_scoped_to_their_spec_payload() {
 #[test]
 fn formats_attributes_on_trait_methods() {
     assert_formats_file(
-        include_str!("fixtures/input/traits.rs"),
-        include_str!("fixtures/output/traits.rs"),
+        include_str!("fixtures/traits.in.rs"),
+        include_str!("fixtures/traits.out.rs"),
     );
 }
 
 #[test]
 fn formats_attributes_in_an_impl_and_on_a_free_function() {
     assert_formats_file(
-        include_str!("fixtures/input/fns.rs"),
-        include_str!("fixtures/output/fns.rs"),
+        include_str!("fixtures/fns.in.rs"),
+        include_str!("fixtures/fns.out.rs"),
     );
 }
 
 #[test]
 fn preserves_comments_across_functions_and_methods() {
     assert_formats_file(
-        include_str!("fixtures/input/comments.rs"),
-        include_str!("fixtures/output/comments.rs"),
+        include_str!("fixtures/comments.in.rs"),
+        include_str!("fixtures/comments.out.rs"),
     );
 }
