@@ -29,6 +29,23 @@ fn skips_comments_after_hash_or_spec() {
 }
 
 #[test]
+fn preserves_comments_after_spec_when_decoding() {
+    for (input, expected) in [
+        ("#[ spec /* keep */ (pure)]", "#[spec/* keep */(pure)]"),
+        ("#[ spec // keep\n(pure)]", "#[spec// keep\n(pure)]"),
+        (
+            "#[ spec /* first */  /* second */ (pure)]",
+            "#[spec/* first */  /* second */(pure)]",
+        ),
+    ] {
+        assert_eq!(
+            format_attribute(input, &Config::default()).as_deref(),
+            Some(expected)
+        );
+    }
+}
+
+#[test]
 fn accepts_whitespace_after_hash_and_spec() {
     let input = "# \t[spec\n(pure)]";
     assert_formats(input, "#[spec(pure)]");

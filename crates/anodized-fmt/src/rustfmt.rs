@@ -235,6 +235,21 @@ fn decode_payload<'a>(
     decoded.push(attr.left_brack);
     decoded.extend(tokens_in(attr.trivia_2).cloned());
     decoded.push(attr.spec);
+    decoded.extend(
+        tokens_in(attr.trivia_3)
+            .skip_while(|token| token.kind == TokenKind::Whitespace)
+            .cloned(),
+    );
+    while decoded.last()?.kind == TokenKind::Whitespace {
+        decoded.pop();
+    }
+    // A final line comment needs its newline before the opening parenthesis.
+    if matches!(decoded.last()?.kind, TokenKind::LineComment { .. }) {
+        decoded.push(Token {
+            kind: TokenKind::Whitespace,
+            text: "\n",
+        });
+    }
     decoded.push(Token {
         kind: TokenKind::OpenParen,
         text: "(",
