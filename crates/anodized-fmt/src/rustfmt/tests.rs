@@ -1,11 +1,6 @@
 macro_rules! fixture {
     ($file:literal) => {
-        include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/",
-            $file
-        ))
-        .trim()
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/", $file)).trim()
     };
 }
 
