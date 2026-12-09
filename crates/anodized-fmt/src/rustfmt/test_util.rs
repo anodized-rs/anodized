@@ -9,18 +9,20 @@ macro_rules! fixture {
     };
 }
 
-mod comments;
-mod layout;
-mod lists;
+pub(super) use fixture;
 
 use super::{SpecAttr, format_spec_attribute};
 use crate::{Config, lexer::tokenize_file, token_tree::token_trees};
 
-fn format_attribute(input: &str, config: &Config) -> Option<String> {
+pub(super) fn format_attribute(input: &str, config: &Config) -> Option<String> {
     format_attribute_with_indent(input, config, "")
 }
 
-fn format_attribute_with_indent(input: &str, config: &Config, base_indent: &str) -> Option<String> {
+pub(super) fn format_attribute_with_indent(
+    input: &str,
+    config: &Config,
+    base_indent: &str,
+) -> Option<String> {
     let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).unwrap();
     let attribute = SpecAttr::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
@@ -28,12 +30,17 @@ fn format_attribute_with_indent(input: &str, config: &Config, base_indent: &str)
 }
 
 #[track_caller]
-fn assert_formats(input: &str, expected: &str) {
+pub(super) fn assert_formats(input: &str, expected: &str) {
     assert_formats_with_config(input, expected, &Config::default(), "");
 }
 
 #[track_caller]
-fn assert_formats_with_config(input: &str, expected: &str, config: &Config, base_indent: &str) {
+pub(super) fn assert_formats_with_config(
+    input: &str,
+    expected: &str,
+    config: &Config,
+    base_indent: &str,
+) {
     let formatted = format_attribute_with_indent(input, config, base_indent)
         .expect("expected the attribute to be formatted");
     assert_eq!(

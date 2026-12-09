@@ -1,4 +1,4 @@
-use super::{assert_formats, assert_formats_with_config, format_attribute};
+use super::test_util::{assert_formats, assert_formats_with_config, fixture, format_attribute};
 use crate::Config;
 
 #[test]

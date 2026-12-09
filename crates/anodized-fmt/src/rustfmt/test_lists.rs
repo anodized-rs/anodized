@@ -1,5 +1,6 @@
-use super::{
-    assert_formats, assert_formats_with_config, format_attribute, format_attribute_with_indent,
+use super::test_util::{
+    assert_formats, assert_formats_with_config, fixture, format_attribute,
+    format_attribute_with_indent,
 };
 use crate::Config;
 

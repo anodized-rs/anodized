@@ -9,7 +9,13 @@ use crate::{
 };
 
 #[cfg(test)]
-mod tests;
+mod test_comments;
+#[cfg(test)]
+mod test_layouts;
+#[cfg(test)]
+mod test_lists;
+#[cfg(test)]
+mod test_util;
 
 /// Represents the most generic form of a `spec` attribute's syntax.
 ///
