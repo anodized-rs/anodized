@@ -6,14 +6,16 @@
 pub mod config;
 
 // Comment-preserving formatting modules
+mod format;
 mod lexer;
-mod rustfmt;
+mod spec_attr;
 mod token_tree;
 
 pub use config::{Config, ConfigError};
+use format::format_spec_attribute;
 use lexer::tokenize_file;
 use ra_ap_rustc_lexer::TokenKind;
-use rustfmt::{SpecAttr, format_spec_attribute};
+use spec_attr::SpecAttr;
 use token_tree::{TokenTree, token_trees};
 
 #[derive(Debug, thiserror::Error)]

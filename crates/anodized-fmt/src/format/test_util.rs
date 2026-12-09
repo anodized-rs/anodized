@@ -11,8 +11,8 @@ macro_rules! fixture {
 
 pub(super) use fixture;
 
-use super::{SpecAttr, format_spec_attribute};
-use crate::{Config, lexer::tokenize_file, token_tree::token_trees};
+use super::format_spec_attribute;
+use crate::{Config, lexer::tokenize_file, spec_attr::SpecAttr, token_tree::token_trees};
 
 pub(super) fn format_attribute(input: &str, config: &Config) -> Option<String> {
     format_attribute_with_indent(input, config, "")

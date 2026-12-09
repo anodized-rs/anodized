@@ -55,7 +55,7 @@ impl Config {
         columns
     }
 
-    /// Read the effective rustfmt settings for this source path.
+    /// Read the effective `rustfmt` settings for this source path.
     pub fn for_file(path: &Path) -> Result<Self, ConfigError> {
         let output = Command::new("rustfmt")
             .args(["--print-config", "current", "--"])
