@@ -1,0 +1,2 @@
+#[spec // comment
+(pure)]

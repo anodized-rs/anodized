@@ -1,0 +1,1 @@
+#[spec(infallible, deterministic)]

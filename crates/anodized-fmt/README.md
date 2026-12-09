@@ -6,7 +6,7 @@ A formatter for `#[spec]` annotations in Rust code using [Anodized](https://gith
 
 ## Overview
 
-`anodized-fmt` reformats `#[spec]` attributes while leaving all other code unchanged. It is built on top of `anodized-core` which provides specification annotations.
+`anodized-fmt` uses `rustfmt` to reformat `#[spec]` attributes while leaving all other code unchanged.
 
 ## Installation
 
@@ -73,20 +73,16 @@ hard_tabs = false
 # Width of an indentation level in columns
 tab_spaces = 4
 
-# Reported width for future spec line wrapping
+# Maximum line width passed to rustfmt
 max_width = 100
 ```
 
 ## Example
 
-A single field or a list of qualifiers can stay on one line if it fits within
-`max_width` including indentation. Attributes with comments or conditional
-fields are not compacted.
-
 **Before:**
 
 ```rust
-#[spec(requires: x > 0, ensures: *output > 0)]
+#[spec(requires:x>0,ensures:*output>0)]
 fn add_one(x: i32) -> i32 {
     x + 1
 }
@@ -95,10 +91,7 @@ fn add_one(x: i32) -> i32 {
 **After:**
 
 ```rust
-#[spec(
-    requires: x > 0,
-    ensures: *output > 0,
-)]
+#[spec(requires: x > 0, ensures: *output > 0)]
 fn add_one(x: i32) -> i32 {
     x + 1
 }
@@ -121,8 +114,6 @@ let formatted = format_file(source, &config)?;
 ## How It Works
 
 1. **Find** - Lex the source and locate outer `#[spec(...)]` attributes using balanced delimiters, including attributes inside macros
-2. **Parse** - Parse each spec using `anodized-core::SpecFields` for permissive parsing
-3. **Format** - Format the spec fields in source order
-4. **Replace** - Replace each payload and copy the surrounding source verbatim
-
-Individual expressions (`syn::expr::Expr`) are formatted using `prettyplease`.
+2. **Encode** - Wrap the attribute's fields in a Rust struct literal so `rustfmt` can format them
+3. **Decode** - Turn the formatted tokens back into a `#[spec(...)]` attribute and restore its base indentation
+4. **Replace** - Substitute the formatted attribute and copy the surrounding source verbatim

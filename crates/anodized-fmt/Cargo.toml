@@ -20,12 +20,7 @@ name = "anodized_fmt"
 path = "src/lib.rs"
 
 [dependencies]
-anodized-core.workspace = true
 clap.workspace = true
-prettyplease.workspace = true
-proc-macro2.workspace = true
-quote.workspace = true
-syn.workspace = true
 thiserror.workspace = true
 
 ra-ap-rustc_lexer = "0.186"
@@ -34,5 +29,6 @@ toml = "0.9"
 walkdir = "2"
 
 [dev-dependencies]
+indoc = "2"
 pretty_assertions.workspace = true
 tempfile = "3"
