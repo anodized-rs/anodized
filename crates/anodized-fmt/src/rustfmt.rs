@@ -1,7 +1,4 @@
-use std::{
-    fmt::{Display, Write},
-    ops::Range,
-};
+use std::ops::Range;
 
 use ra_ap_rustc_lexer::TokenKind;
 
@@ -138,8 +135,7 @@ pub(crate) fn format_spec_attribute(
     }
 
     let (encoded_input, closure_body_list_indices) = encode_payload(spec_attr);
-    let indented_input = indent_tokens(&config.indent_prefix(), &encoded_input);
-    let wrapped_input = wrap_expr(&indented_input);
+    let wrapped_input = wrap_expr(&encoded_input);
 
     // The expression starts one indent into the synthetic function.
     let max_width_override = config
@@ -148,11 +144,11 @@ pub(crate) fn format_spec_attribute(
         .saturating_add(config.tab_spaces);
     let wrapped_output = run_rustfmt(config, max_width_override, wrapped_input)?;
 
-    let unwrapped_output = unwrap_expr(&wrapped_output);
-    let unindented_output = unindent_tokens(&config.indent_prefix(), &unwrapped_output);
+    let (detected_indent, unwrapped_output) = unwrap_expr(&wrapped_output);
+    let unindented_output = unindent_tokens(&detected_indent, &unwrapped_output);
     let decoded_output = decode_payload(&unindented_output, &closure_body_list_indices)?;
 
-    let reindented_output = indent_tokens(base_indent, &decoded_output);
+    let reindented_output = indent_multi_line_tokens(base_indent, &decoded_output);
 
     Some(reindented_output.iter().display_iter().to_string())
 }
@@ -249,13 +245,16 @@ fn decode_payload<'a>(
     Some(decoded)
 }
 
-/// Indent the input tokens by adding `indent_prefix` to each line.
-fn indent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
+/// Unindent the input tokens by trimming `indent_prefix` from each line.
+fn unindent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
     todo!()
 }
 
-/// Unindent the input tokens by trimming `indent_prefix` from each line.
-fn unindent_tokens<'a>(indent_prefix: &str, tokens: &[Token<&'a str>]) -> Vec<Token<&'a str>> {
+/// Indent the tokens after the first line break by adding `indent_prefix` to each line.
+fn indent_multi_line_tokens<'a>(
+    indent_prefix: &str,
+    tokens: &[Token<&'a str>],
+) -> Vec<Token<&'a str>> {
     todo!()
 }
 
@@ -266,7 +265,9 @@ fn wrap_expr(tokens: &[Token<&str>]) -> String {
 }
 
 /// Tokenize the input text and discard the `fn f() { ... }` wapper.
-fn unwrap_expr(text: &str) -> Vec<Token<&str>> {
+///
+/// Detect the unwrapped tokens and the detected indentation of the first token.
+fn unwrap_expr(text: &str) -> (String, Vec<Token<&str>>) {
     todo!()
 }
 
