@@ -28,7 +28,7 @@ fn skips_comments_after_hash_or_spec() {
 }
 
 #[test]
-fn preserves_comments_after_spec_when_decoding() {
+fn changes_spacing_around_comments_after_spec() {
     for (input, expected) in [
         ("#[ spec /* keep */ (pure)]", "#[spec/* keep */(pure)]"),
         (
@@ -54,40 +54,39 @@ fn accepts_whitespace_after_hash_and_spec() {
 }
 
 #[test]
-fn keeps_comments_inside_a_block_expression() {
+fn changes_block_expression_comments() {
     let input = fixture!("change/block_expression_comments.in.rs");
     let expected = fixture!("change/block_expression_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn aligns_trailing_field_comments() {
+fn changes_trailing_field_comments() {
     let input = fixture!("change/trailing_field_comments.in.rs");
     let expected = fixture!("change/trailing_field_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn keeps_a_leading_field_comment() {
+fn keeps_leading_field_comment() {
     let input = fixture!("keep/leading_field_comment.rs");
     assert_formats(input, input);
 }
 
 #[test]
-fn skips_a_verbatim_expression_with_a_trailing_line_comment() {
+fn skips_verbatim_trailing_line_comment() {
     let input = fixture!("skip/verbatim_trailing_line_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
-fn skips_a_verbatim_expression_with_an_inline_block_comment() {
+fn skips_verbatim_inline_block_comment() {
     let input = fixture!("skip/verbatim_inline_block_comment.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
-fn formats_blank_lines_and_bare_comments() {
-    let trailing = fixture!("keep/trailing_bare_comment.rs");
+fn changes_blank_lines_and_bare_comments() {
     let cases = [
         (
             "#[spec(\n \t\nrequires: true,\n)]",
@@ -101,11 +100,16 @@ fn formats_blank_lines_and_bare_comments() {
             fixture!("change/bare_list_comment.in.rs"),
             fixture!("change/bare_list_comment.out.rs"),
         ),
-        (trailing, trailing),
     ];
     for (input, expected) in cases {
         assert_formats(input, expected);
     }
+}
+
+#[test]
+fn keeps_trailing_bare_comment() {
+    let input = fixture!("keep/trailing_bare_comment.rs");
+    assert_formats(input, input);
 }
 
 #[test]
@@ -122,7 +126,7 @@ fn comment_markers_in_literals_are_formatted_as_code() {
 }
 
 #[test]
-fn preserves_comments_while_formatting_the_payload() {
+fn changes_payloads_with_comments() {
     for (input, expected) in [
         (
             "#[spec(requires:true /* first attribute */)]",
@@ -158,97 +162,97 @@ fn preserves_comments_while_formatting_the_payload() {
 }
 
 #[test]
-fn preserves_a_multiline_literal_and_the_comment_after_it() {
+fn changes_comment_after_literal() {
     let input = fixture!("change/comment_after_literal.in.rs");
     let expected = fixture!("change/comment_after_literal.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_comments_on_both_conditions() {
+fn keeps_comments_on_both_conditions() {
     let input = fixture!("keep/comments_on_both_conditions.rs");
     assert_formats(input, input);
 }
 
 #[test]
-fn preserves_comments_in_field_order() {
+fn changes_comments_in_field_order() {
     let input = fixture!("change/comments_in_field_order.in.rs");
     let expected = fixture!("change/comments_in_field_order.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_consecutive_precondition_comments() {
+fn changes_consecutive_precondition_comments() {
     let input = fixture!("change/consecutive_precondition_comments.in.rs");
     let expected = fixture!("change/consecutive_precondition_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_commented_tuple_capture() {
+fn changes_commented_tuple_capture() {
     let input = fixture!("change/commented_tuple_capture.in.rs");
     let expected = fixture!("change/commented_tuple_capture.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_repeated_field_comments() {
+fn changes_repeated_field_comments() {
     let input = fixture!("change/repeated_field_comments.in.rs");
     let expected = fixture!("change/repeated_field_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_outdented_precondition() {
+fn changes_outdented_precondition() {
     let input = fixture!("change/outdented_precondition.in.rs");
     let expected = fixture!("change/outdented_precondition.out.rs");
     assert_formats_with_config(input, expected, &Config::default(), "    ");
 }
 
 #[test]
-fn formats_commented_field_capture() {
+fn changes_commented_field_capture() {
     let input = fixture!("change/commented_field_capture.in.rs");
     let expected = fixture!("change/commented_field_capture.out.rs");
     assert_formats_with_config(input, expected, &Config::default(), "    ");
 }
 
 #[test]
-fn formats_commented_range_check() {
+fn changes_commented_range_check() {
     let input = fixture!("change/commented_range_check.in.rs");
     let expected = fixture!("change/commented_range_check.out.rs");
     assert_formats_with_config(input, expected, &Config::default(), "    ");
 }
 
 #[test]
-fn formats_commented_snapshot() {
+fn changes_commented_snapshot() {
     let input = fixture!("change/commented_snapshot.in.rs");
     let expected = fixture!("change/commented_snapshot.out.rs");
     assert_formats_with_config(input, expected, &Config::default(), "    ");
 }
 
 #[test]
-fn formats_split_precondition() {
+fn changes_split_precondition() {
     let input = fixture!("change/split_precondition.in.rs");
     let expected = fixture!("change/split_precondition.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_split_postcondition() {
+fn changes_split_postcondition() {
     let input = fixture!("change/split_postcondition.in.rs");
     let expected = fixture!("change/split_postcondition.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn formats_split_invariant() {
+fn changes_split_invariant() {
     let input = fixture!("change/split_invariant.in.rs");
     let expected = fixture!("change/split_invariant.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
-fn skips_a_list_closure_with_a_comment_after_the_colon() {
+fn skips_comment_before_list_closure() {
     let input = fixture!("skip/comment_before_list_closure.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }

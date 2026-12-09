@@ -10,7 +10,7 @@ fn assert_formats_file(input: &str, expected: &str) {
 }
 
 #[test]
-fn discovers_nested_spec_attributes_and_skips_lookalikes() {
+fn changes_discovery() {
     assert_formats_file(
         include_str!("fixtures/change/discovery.in.rs"),
         include_str!("fixtures/change/discovery.out.rs"),
@@ -33,7 +33,7 @@ fn uses_the_line_indent_when_an_attribute_follows_a_block_comment() {
 }
 
 #[test]
-fn preserves_bom_crlf_and_unicode() {
+fn keeps_payload_bytes() {
     let source = include_str!("fixtures/keep/payload_bytes.rs");
     assert_formats_file(source, source);
 }
