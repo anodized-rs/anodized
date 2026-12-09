@@ -1,6 +1,5 @@
 use super::{assert_formats, format_attribute};
 use crate::Config;
-use indoc::indoc;
 
 #[test]
 fn preserves_comments_around_fields() {
@@ -19,10 +18,10 @@ fn preserves_comments_in_attr_syntax_forgiving_positions() {
 #[test]
 fn skips_comments_after_hash_or_spec() {
     for input in [
-        "# /* comment */ [spec(pure)]",
-        "# // comment\n[spec(pure)]",
-        "#[spec /* comment */ (pure)]",
-        "#[spec // comment\n(pure)]",
+        fixture!("block_comment_after_hash.fail.rs"),
+        fixture!("line_comment_after_hash.fail.rs"),
+        fixture!("block_comment_after_spec.fail.rs"),
+        fixture!("line_comment_after_spec.fail.rs"),
     ] {
         assert_eq!(format_attribute(input, &Config::default()), None, "{input}");
     }
@@ -32,7 +31,10 @@ fn skips_comments_after_hash_or_spec() {
 fn preserves_comments_after_spec_when_decoding() {
     for (input, expected) in [
         ("#[ spec /* keep */ (pure)]", "#[spec/* keep */(pure)]"),
-        ("#[ spec // keep\n(pure)]", "#[spec// keep\n(pure)]"),
+        (
+            fixture!("decoded_line_comment_after_spec.in.rs"),
+            fixture!("decoded_line_comment_after_spec.out.rs"),
+        ),
         (
             "#[ spec /* first */  /* second */ (pure)]",
             "#[spec/* first */  /* second */(pure)]",
@@ -53,67 +55,34 @@ fn accepts_whitespace_after_hash_and_spec() {
 
 #[test]
 fn keeps_comments_inside_a_block_expression() {
-    let input = indoc! {"
-        #[spec(
-            requires: {
-                // Just a longer way of writing `true` :)
-                let x = a;
-                x > 0
-            },
-                    // Result is positive
-            ensures: *output > 0,
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: {
-                // Just a longer way of writing `true` :)
-                let x = a;
-                x > 0
-            },
-            // Result is positive
-            ensures: *output > 0,
-        )]"};
+    let input = fixture!("block_expression_comments.in.rs");
+    let expected = fixture!("block_expression_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn aligns_trailing_field_comments() {
-    let input = indoc! {"
-        #[spec(
-                  // Requires must be positive
-            requires: x > 0,      // Inline comment for requires
-            ensures: *output > 0,     // Inline comment for ensures
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            // Requires must be positive
-            requires: x > 0,      // Inline comment for requires
-            ensures: *output > 0, // Inline comment for ensures
-        )]"};
+    let input = fixture!("trailing_field_comments.in.rs");
+    let expected = fixture!("trailing_field_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_a_leading_field_comment() {
-    let input = indoc! {"
-        #[spec(
-            // Explain why this is necessary.
-            requires: x > 0,
-        )]"};
-    assert_formats(input, input);
+    let input = fixture!("leading_field_comment.in.rs");
+    let expected = fixture!("leading_field_comment.out.rs");
+    assert_formats(input, expected);
 }
 
 #[test]
 fn skips_a_verbatim_expression_with_a_trailing_line_comment() {
-    let input = indoc! {"
-        #[spec(requires: x > 0, // Keep this comment.
-        )]"};
+    let input = fixture!("verbatim_trailing_line_comment.fail.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn skips_a_verbatim_expression_with_an_inline_block_comment() {
-    let input = "#[spec(requires: /* Explain the threshold. */ x > 0)]";
+    let input = fixture!("verbatim_inline_block_comment.fail.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
@@ -125,16 +94,16 @@ fn formats_blank_lines_and_bare_comments() {
             "#[spec(requires: true)]",
         ),
         (
-            "#[spec(\n//\nrequires:true,\n)]",
-            "#[spec(\n    //\n    requires: true,\n)]",
+            fixture!("bare_field_comment.in.rs"),
+            fixture!("bare_field_comment.out.rs"),
         ),
         (
-            "#[spec(requires: [\n//\ntrue])]",
-            "#[spec(\n    requires: [\n        //\n        true,\n    ],\n)]",
+            fixture!("bare_list_comment.in.rs"),
+            fixture!("bare_list_comment.out.rs"),
         ),
         (
-            "#[spec(\n    requires: true,\n    //\n)]",
-            "#[spec(\n    requires: true,\n    //\n)]",
+            fixture!("trailing_bare_comment.in.rs"),
+            fixture!("trailing_bare_comment.out.rs"),
         ),
     ];
     for (input, expected) in cases {
@@ -159,45 +128,24 @@ fn comment_markers_in_literals_are_formatted_as_code() {
 fn preserves_comments_while_formatting_the_payload() {
     for (input, expected) in [
         (
-            "#[spec(requires:s.starts_with(\"/*\") /* a /* nested */ comment */)]",
-            "#[spec(requires: s.starts_with(\"/*\") /* a /* nested */ comment */)]",
+            fixture!("nested_block_comment.in.rs"),
+            fixture!("nested_block_comment.out.rs"),
         ),
         (
-            "#[spec(// inline after the opening parenthesis\nrequires:true)]",
-            indoc! {"
-                #[spec(
-                    // inline after the opening parenthesis
-                    requires: true,
-                )]"},
+            fixture!("comment_after_open_paren.in.rs"),
+            fixture!("comment_after_open_paren.out.rs"),
         ),
         (
-            "#[spec(requires:{ let s = \"}\";\n// inside the block\ns.is_empty() })]",
-            indoc! {"
-                #[spec(
-                    requires: {
-                        let s = \"}\";
-                        // inside the block
-                        s.is_empty()
-                    },
-                )]"},
+            fixture!("comment_in_block.in.rs"),
+            fixture!("comment_in_block.out.rs"),
         ),
         (
-            "#[spec(requires:check(\n// inside the call\ntrue))]",
-            indoc! {"
-                #[spec(
-                    requires: check(
-                        // inside the call
-                        true,
-                    ),
-                )]"},
+            fixture!("comment_in_call.in.rs"),
+            fixture!("comment_in_call.out.rs"),
         ),
         (
-            "#[spec(\n/// Field documentation\nrequires:true)]",
-            indoc! {"
-                #[spec(
-                    /// Field documentation
-                    requires: true,
-                )]"},
+            fixture!("field_doc_comment.in.rs"),
+            fixture!("field_doc_comment.out.rs"),
         ),
     ] {
         assert_formats(input, expected);
@@ -206,19 +154,7 @@ fn preserves_comments_while_formatting_the_payload() {
 
 #[test]
 fn preserves_a_multiline_literal_and_the_comment_after_it() {
-    let input = r##"#[spec(requires:s.starts_with(r#"{
-// literal text
-/*"#),
-// Explain /* in the prefix
-ensures:true)]"##;
-    let expected = r##"#[spec(
-    requires: s.starts_with(
-        r#"{
-// literal text
-/*"#,
-    ),
-    // Explain /* in the prefix
-    ensures: true,
-)]"##;
+    let input = fixture!("comment_after_literal.in.rs");
+    let expected = fixture!("comment_after_literal.out.rs");
     assert_formats(input, expected);
 }

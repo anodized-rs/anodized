@@ -21,12 +21,8 @@ fn wraps_fields_that_exceed_the_configured_width() {
         max_width: 40,
         ..Config::default()
     };
-    let input = "#[spec(requires:balance>=amount,ensures:remaining>=0)]";
-    let expected = indoc! {"
-        #[spec(
-            requires: balance >= amount,
-            ensures: remaining >= 0,
-        )]"};
+    let input = fixture!("field_width.in.rs");
+    let expected = fixture!("field_width.out.rs");
     assert_eq!(format_attribute(input, &config).as_deref(), Some(expected));
 }
 
@@ -49,43 +45,29 @@ fn removes_one_hard_tab_and_preserves_multiline_literal_contents() {
 
 #[test]
 fn compacts_fields_across_a_blank_line() {
-    let input = indoc! {"
-        #[spec(
-
-                requires: x > 0, ensures: |output| output > 0, )]"};
-    let expected = "#[spec(requires: x > 0, ensures: |output| output > 0)]";
+    let input = fixture!("fields_across_blank_line.in.rs");
+    let expected = fixture!("fields_across_blank_line.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn wraps_multiple_fields_in_their_original_order() {
-    let input = indoc! {"
-        #[spec(requires: *balance >= amount,maintains: *balance >= 0,
-                    captures: initial_balance = *balance, ensures: *balance == initial_balance - amount,)]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: *balance >= amount,
-            maintains: *balance >= 0,
-            captures: initial_balance = *balance,
-            ensures: *balance == initial_balance - amount,
-        )]"};
+    let input = fixture!("field_order.in.rs");
+    let expected = fixture!("field_order.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn compacts_a_postcondition_with_a_named_binding() {
-    let input = indoc! {"
-        #[spec(    ensures: |result|
-                result % 2 == 0,
-        )]"};
-    let expected = "#[spec(ensures: |result| result % 2 == 0)]";
+    let input = fixture!("named_postcondition.in.rs");
+    let expected = fixture!("named_postcondition.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_tuple_capture() {
-    let input = "#[spec(captures: (x,   y,    z) = point, ensures: x < 100 && y < 100 && z < 100)]";
-    let expected = "#[spec(captures: (x, y, z) = point, ensures: x < 100 && y < 100 && z < 100)]";
+    let input = fixture!("tuple_capture.in.rs");
+    let expected = fixture!("tuple_capture.out.rs");
     assert_formats(input, expected);
 }
 
@@ -97,43 +79,29 @@ fn formats_a_struct_capture() {
 
 #[test]
 fn formats_a_nested_tuple_capture() {
-    let input = "#[spec(captures: Some( (a,   b)) = data.as_ref(), ensures: a > 0 && b > 0)]";
-    let expected = "#[spec(captures: Some((a, b)) = data.as_ref(), ensures: a > 0 && b > 0)]";
+    let input = fixture!("nested_tuple_capture.in.rs");
+    let expected = fixture!("nested_tuple_capture.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_capture_binding() {
-    let input = indoc! {"
-        #[spec(captures: inner_tuple = data,
-                    ensures: inner_tuple.is_some())]"};
-    let expected = "#[spec(captures: inner_tuple = data, ensures: inner_tuple.is_some())]";
+    let input = fixture!("capture_binding.in.rs");
+    let expected = fixture!("capture_binding.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_capture_between_conditions() {
-    let input = indoc! {"
-        #[spec(
-            requires: *balance > 0, captures: initial = *balance,
-            ensures: |result| result == initial - amount
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: *balance > 0,
-            captures: initial = *balance,
-            ensures: |result| result == initial - amount,
-        )]"};
+    let input = fixture!("capture_between_conditions.in.rs");
+    let expected = fixture!("capture_between_conditions.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn compacts_a_single_field_with_a_trailing_comma() {
-    let input = indoc! {"
-        #[spec(
-            requires: x > 0,
-        )]"};
-    let expected = "#[spec(requires: x > 0)]";
+    let input = fixture!("single_field_trailing_comma.in.rs");
+    let expected = fixture!("single_field_trailing_comma.out.rs");
     assert_formats(input, expected);
 }
 
@@ -145,21 +113,14 @@ fn keeps_a_compact_closure() {
 
 #[test]
 fn compacts_qualifiers() {
-    let input = indoc! {"
-        #[spec(
-            infallible,
-            deterministic,
-        )]"};
-    let expected = "#[spec(infallible, deterministic)]";
+    let input = fixture!("qualifiers.in.rs");
+    let expected = fixture!("qualifiers.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_a_conditional_field_on_its_own_line() {
-    let input = indoc! {"
-        #[spec(
-            #[cfg(unix)]
-            requires: x > 0,
-        )]"};
-    assert_formats(input, input);
+    let input = fixture!("conditional_field.in.rs");
+    let expected = fixture!("conditional_field.out.rs");
+    assert_formats(input, expected);
 }

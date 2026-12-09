@@ -1,0 +1,3 @@
+#[spec(requires: /* contract */ [
+
+        ready])]

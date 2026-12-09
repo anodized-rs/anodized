@@ -1,6 +1,5 @@
 use super::{assert_formats, format_attribute};
 use crate::Config;
-use indoc::indoc;
 
 #[test]
 fn keeps_empty_and_comment_only_lists_compact() {
@@ -10,128 +9,42 @@ fn keeps_empty_and_comment_only_lists_compact() {
 
 #[test]
 fn skips_formatting_on_field_heading_comments() {
-    let input = indoc! {"
-        #[spec(requires: /* contract */ [
-
-                ready])]"};
+    let input = fixture!("list_header_comment.fail.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn skips_formatting_on_field_heading_comments_with_other_formattable_field() {
-    let input = indoc! {"
-        #[spec(requires: /* contract */ [
-
-                ready],
-               ensures: [something])]"};
+    let input = fixture!("list_header_comment_with_sibling.fail.rs");
     assert_eq!(format_attribute(input, &Config::default()), None);
 }
 
 #[test]
 fn keeps_comments_on_capture_patterns() {
-    let input = indoc! {"
-        #[spec(
-                // Comment on requires clause
-            requires: active,
-                   // Comment on captures clause array
-            captures: [
-                       // Capture 1st
-                [first , second , third] = values,
-            // Capture 2nd
-                State { active , count } = state.clone(),
-            ],
-            ensures: first + second + third == count,
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            // Comment on requires clause
-            requires: active,
-            // Comment on captures clause array
-            captures: [
-                // Capture 1st
-                [first, second, third] = values,
-                // Capture 2nd
-                State { active, count } = state.clone(),
-            ],
-            ensures: first + second + third == count,
-        )]"};
+    let input = fixture!("capture_pattern_comments.in.rs");
+    let expected = fixture!("capture_pattern_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_comments_on_preconditions() {
-    let input = indoc! {"
-        #[spec(
-            requires: [
-                    // x must be positive
-                x > 0,
-                // y must be positive
-                y > 0,
-                        // z must be positive
-                z > 0,
-            ],
-            ensures: |output| output > 0,
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: [
-                // x must be positive
-                x > 0,
-                // y must be positive
-                y > 0,
-                // z must be positive
-                z > 0,
-            ],
-            ensures: |output| output > 0,
-        )]"};
+    let input = fixture!("precondition_comments.in.rs");
+    let expected = fixture!("precondition_comments.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn preserves_a_closure_returning_a_list() {
-    let input = indoc! {"
-        #[spec(
-            requires: x > 0,
-            ensures: |output| [
-                        // result is greater than input
-                output > x,
-                // result is less than 100
-                output < 100,
-            ],
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: x > 0,
-            ensures: |output| [
-                // result is greater than input
-                output > x,
-                // result is less than 100
-                output < 100,
-            ],
-        )]"};
+    let input = fixture!("closure_list.in.rs");
+    let expected = fixture!("closure_list.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn rejoins_only_the_recorded_closure_lists() {
-    let input = indoc! {"
-        #[spec(
-            ensures: |_| {
-                // list
-            },
-            requires: [
-                ready,
-            ],
-            // Check the bounds.
-            #[cfg(unix)]
-            ensures: |(lo, hi)| [
-                lo < hi,
-            ],
-            ensures: |x| [
-                x > 0,
-            ],
-        )]"};
-    assert_formats(input, input);
+    let input = fixture!("recorded_closure_lists.in.rs");
+    let expected = fixture!("recorded_closure_lists.out.rs");
+    assert_formats(input, expected);
 }
 
 #[test]
@@ -157,153 +70,51 @@ fn keeps_list_indices_across_all_three_field_combinations() {
 
 #[test]
 fn rejoins_qualified_closures_with_typed_or_destructured_inputs() {
-    let input = indoc! {"
-        #[spec(
-            ensures:async move |(a,b): (i32,i32)| [a>b],
-            ensures:move |bytes: [u8; 2],| [bytes[0]>0],
-            ensures:|result: Result<A,B>| [result.is_ok()]
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            ensures: async move |(a, b): (i32, i32)| [
-                a > b,
-            ],
-            ensures: move |bytes: [u8; 2]| [
-                bytes[0] > 0,
-            ],
-            ensures: |result: Result<A, B>| [
-                result.is_ok(),
-            ],
-        )]"};
+    let input = fixture!("typed_closure_lists.in.rs");
+    let expected = fixture!("typed_closure_lists.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn distinguishes_pattern_pipes_from_operators_and_indexing() {
-    let input = indoc! {"
-        #[spec(
-            ensures:|y| mask | [y],
-            ensures:|z| [z][0],
-            ensures:|(Ok(x) | Err(x))| [x>0]
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            ensures: |y| mask | [y],
-            ensures: |z| [z][0],
-            ensures: |(Ok(x) | Err(x))| [
-                x > 0,
-            ],
-        )]"};
+    let input = fixture!("pipes_and_indexing.in.rs");
+    let expected = fixture!("pipes_and_indexing.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn preserves_comments_on_both_sides_of_a_duplicated_field_header() {
-    let input = indoc! {"
-        #[spec(requires:[ready], // prior field
-        // bounds
-        #[cfg(any(unix,windows))] ensures: |x| [
-        //
-        x>0, // list
-        //
-        x<4])]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: [
-                ready,
-            ], // prior field
-            // bounds
-            #[cfg(any(unix, windows))]
-            ensures: |x| [
-                //
-                x > 0, // list
-                //
-                x < 4,
-            ],
-        )]"};
+    let input = fixture!("duplicated_field_header.in.rs");
+    let expected = fixture!("duplicated_field_header.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn rejoins_a_comment_only_closure_list_between_empty_and_nonempty_lists() {
-    let input = "#[spec(requires: [], ensures: |_| [/* note */], ensures: |x| [x > 0])]";
-    let expected = indoc! {"
-        #[spec(
-            requires: [],
-            ensures: |_| [/* note */],
-            ensures: |x| [
-                x > 0,
-            ],
-        )]"};
+    let input = fixture!("mixed_closure_lists.in.rs");
+    let expected = fixture!("mixed_closure_lists.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn preserves_a_comment_only_closure_array_and_its_indentation() {
-    let input = indoc! {"
-        #[spec(
-            ensures: |_| [
-                // No conditions here.
-            ],
-            ensures: |x| [
-                x > 0,
-            ],
-        )]"};
+    let input = fixture!("comment_only_closure_indent.in.rs");
+    let expected = fixture!("comment_only_closure_indent.out.rs");
     let formatted = format_attribute(input, &Config::default()).unwrap();
-    pretty_assertions::assert_eq!(formatted, input);
+    pretty_assertions::assert_eq!(formatted, expected);
 }
 
 #[test]
 fn rustfmt_adding_a_block_to_an_earlier_closure_does_not_shift_list_indices() {
-    let input = indoc! {r#"
-        #[spec(
-            requires:[ready],
-            ensures: |x| check(
-                // ordinary call
-                x),
-            ensures: |x| [matches!(x, Some(_)), tag::<A,B>(x) == "}, ensures: [_, // list"]
-        )]"#};
-    let expected = indoc! {r#"
-        #[spec(
-            requires: [
-                ready,
-            ],
-            ensures: |x| {
-                check(
-                    // ordinary call
-                    x,
-                )
-            },
-            ensures: |x| [
-                matches!(x, Some(_)),
-                tag::<A, B>(x) == "}, ensures: [_, // list",
-            ],
-        )]"#};
+    let input = fixture!("closure_block_before_list.in.rs");
+    let expected = fixture!("closure_block_before_list.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn keeps_comments_on_invariants() {
-    let input = indoc! {"
-        #[spec(
-            maintains: [
-                // count is non-negative
-                self.count >= 0,
-                    // state is active
-                self.active,
-            ],
-            ensures: |output| output == self.count,
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            maintains: [
-                // count is non-negative
-                self.count >= 0,
-                // state is active
-                self.active,
-            ],
-            ensures: |output| output == self.count,
-        )]"};
+    let input = fixture!("invariant_comments.in.rs");
+    let expected = fixture!("invariant_comments.out.rs");
     assert_formats(input, expected);
 }
 
@@ -316,168 +127,56 @@ fn formats_a_slice_capture_followed_by_assignment() {
 
 #[test]
 fn preserves_a_wildcard_and_bare_comment_in_a_slice_capture() {
-    let input = indoc! {"
-        #[spec(
-            captures: [
-                _, //
-                value,
-            ] = pair,
-        )]"};
-    assert_formats(input, input);
+    let input = fixture!("wildcard_slice_capture.in.rs");
+    let expected = fixture!("wildcard_slice_capture.out.rs");
+    assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_list_of_slice_and_struct_captures() {
-    let input = indoc! {"
-        #[spec(
-            captures: [[first,
-                        second,
-                        third] = values,
-                       State { active, count } = state.clone()],
-            requires: active,
-            ensures: first + second + third == count
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            captures: [
-                [first, second, third] = values,
-                State { active, count } = state.clone(),
-            ],
-            requires: active,
-            ensures: first + second + third == count,
-        )]"};
+    let input = fixture!("slice_and_struct_captures.in.rs");
+    let expected = fixture!("slice_and_struct_captures.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_list_of_tuple_and_struct_captures() {
-    let input = indoc! {"
-        #[spec(
-            captures: [
-                (x, y) = position, (vx, vy) = velocity,
-                PhysicsState {mass, friction} = state.clone()
-            ],
-            ensures: x >= 0 && y >= 0
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            captures: [
-                (x, y) = position,
-                (vx, vy) = velocity,
-                PhysicsState { mass, friction } = state.clone(),
-            ],
-            ensures: x >= 0 && y >= 0,
-        )]"};
+    let input = fixture!("tuple_and_struct_captures.in.rs");
+    let expected = fixture!("tuple_and_struct_captures.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn preserves_a_list_of_postcondition_closures() {
-    let input = indoc! {"
-        #[spec(
-            requires: x > 0,
-                 // Multiple post-conditions using array syntax
-            ensures: [
-                |output| output > x,
-                |output| output < 100,
-            ],
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: x > 0,
-            // Multiple post-conditions using array syntax
-            ensures: [
-                |output| output > x,
-                |output| output < 100,
-            ],
-        )]"};
+    let input = fixture!("postcondition_closures.in.rs");
+    let expected = fixture!("postcondition_closures.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_a_precondition_list_after_a_comment() {
-    let input = indoc! {"
-        #[spec(
-                 // Multiple preconditions using array syntax
-            requires: [
-                x > 0,
-                y > 0,
-                z > 0,
-            ],
-            ensures: |output| output > 0,
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            // Multiple preconditions using array syntax
-            requires: [
-                x > 0,
-                y > 0,
-                z > 0,
-            ],
-            ensures: |output| output > 0,
-        )]"};
+    let input = fixture!("comment_before_precondition_list.in.rs");
+    let expected = fixture!("comment_before_precondition_list.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn formats_capture_and_postcondition_lists_in_one_attribute() {
-    let input = indoc! {"
-        #[spec(
-            requires: x > 0,
-                 // Capture initial values
-            captures: [
-                old_x = x,
-                old_y = y,
-            ],
-                // Multiple post-conditions
-            ensures: [
-                |output| output > old_x,
-                |output| output > old_y,
-            ],
-        )]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: x > 0,
-            // Capture initial values
-            captures: [
-                old_x = x,
-                old_y = y,
-            ],
-            // Multiple post-conditions
-            ensures: [
-                |output| output > old_x,
-                |output| output > old_y,
-            ],
-        )]"};
+    let input = fixture!("capture_and_postcondition_lists.in.rs");
+    let expected = fixture!("capture_and_postcondition_lists.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn adds_a_terminal_comma_before_a_trailing_list_comment() {
-    let input = indoc! {"
-        #[spec(requires: [is_ready(x) // checked last
-        ],)]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: [
-                is_ready(x), // checked last
-            ],
-        )]"};
+    let input = fixture!("trailing_list_comment.in.rs");
+    let expected = fixture!("trailing_list_comment.out.rs");
     assert_formats(input, expected);
 }
 
 #[test]
 fn preserves_a_single_item_list_with_a_comment() {
-    let input = indoc! {"
-        #[spec(requires: [
-        // positive
-        x > 0])]"};
-    let expected = indoc! {"
-        #[spec(
-            requires: [
-                // positive
-                x > 0,
-            ],
-        )]"};
+    let input = fixture!("single_item_list_comment.in.rs");
+    let expected = fixture!("single_item_list_comment.out.rs");
     assert_formats(input, expected);
 }
