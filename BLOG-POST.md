@@ -23,10 +23,6 @@ pub fn bin_search<T: Ord>(seq: &[T], value: &T) -> Option<usize> {
 
 Anodized specs are written in Rust, so there's no need for another language.
 
-## Get Started
-
-[GitHub](https://github.com/anodized-rs/anodized) · [Docs](https://docs.rs/anodized)
-
 ## Batteries Included
 
 - Anodized works with **stable Rust**.
@@ -39,6 +35,10 @@ Anodized specs are written in Rust, so there's no need for another language.
   ```bash
   RUSTFLAGS="--cfg anodized_panic" cargo test
   ```
+
+## Get Started
+
+[GitHub](https://github.com/anodized-rs/anodized) · [Docs](https://docs.rs/anodized)
 
 ## What's Next?
 
