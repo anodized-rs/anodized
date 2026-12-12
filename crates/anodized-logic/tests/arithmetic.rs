@@ -218,3 +218,65 @@ fn natural_exponents() {
     assert!(nat::try_from(&int::from(-1)).is_err());
     assert!(nat::try_from(i128::MIN).is_err());
 }
+
+#[test]
+fn natural_division_and_rounding() {
+    use anodized_logic::arithmetic::nat;
+    for a in 0..=12u32 {
+        let x = nat::from(a);
+        assert_eq!(x.is_positive(), a > 0);
+        assert_eq!(x.signum(), nat::from(u32::from(a > 0)));
+        assert_eq!(x.isqrt(), nat::from(a.isqrt()));
+        for b in 0..=8u32 {
+            let y = nat::from(b);
+            assert_eq!(x.abs_diff(&y), nat::from(a.abs_diff(b)));
+            assert_eq!(x.midpoint(&y), nat::from(a.midpoint(b)));
+            assert_eq!(x.checked_div(&y), a.checked_div(b).map(nat::from));
+            assert_eq!(x.checked_rem(&y), a.checked_rem(b).map(nat::from));
+            assert_eq!(
+                x.checked_div_euclid(b),
+                a.checked_div_euclid(b).map(nat::from)
+            );
+            assert_eq!(
+                x.checked_rem_euclid(b),
+                a.checked_rem_euclid(b).map(nat::from)
+            );
+            assert_eq!(x.is_multiple_of(b), a.is_multiple_of(b));
+            assert_eq!(
+                x.checked_next_multiple_of(b),
+                a.checked_next_multiple_of(b).map(nat::from)
+            );
+            if b != 0 {
+                assert_eq!(x.div_euclid(b), nat::from(a / b));
+                assert_eq!(x.rem_euclid(b), nat::from(a % b));
+                assert_eq!(x.div_floor(b), nat::from(a / b));
+                assert_eq!(x.div_ceil(b), nat::from(a.div_ceil(b)));
+                assert_eq!(x.next_multiple_of(b), nat::from(a.next_multiple_of(b)));
+            }
+        }
+    }
+}
+
+#[test]
+fn natural_logs_powers_and_parsing() {
+    use anodized_logic::arithmetic::nat;
+    let zero = nat::default();
+    assert!(!zero.is_power_of_two());
+    assert_eq!(zero.next_power_of_two(), nat::from(1u8));
+    assert_eq!(zero.checked_ilog2(), None);
+    assert_eq!(zero.checked_ilog10(), None);
+    let power = nat::from(2u8).pow(200u8);
+    assert!(power.is_power_of_two());
+    assert_eq!(power.next_power_of_two(), power);
+    assert_eq!((&power + 1u8).next_power_of_two(), &power * 2u8);
+    assert_eq!(power.ilog2(), nat::from(200u8));
+    assert_eq!(power.pow(2u8).isqrt(), power);
+    let decimal_power = nat::from(10u8).pow(100u8);
+    assert_eq!(decimal_power.ilog10(), nat::from(100u8));
+    assert_eq!(decimal_power.ilog(nat::from(100u8)), nat::from(50u8));
+    assert_eq!(decimal_power.checked_ilog(1u8), None);
+    assert_eq!(nat::from_str_radix("+ff", 16).unwrap(), nat::from(255u8));
+    assert_eq!("42".parse::<nat>().unwrap(), nat::from(42u8));
+    assert!("-1".parse::<nat>().is_err());
+    assert!("1_0".parse::<nat>().is_err());
+}

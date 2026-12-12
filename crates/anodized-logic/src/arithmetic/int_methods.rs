@@ -139,37 +139,15 @@ impl int {
     }
 
     pub fn checked_ilog(&self, base: impl Into<Self>) -> Option<nat> {
-        let mut power = base.into().0;
-        if !self.is_positive() || power <= BigInt::one() {
+        let base = base.into();
+        if self.is_negative() || base.is_negative() {
             return None;
         }
-        if power == BigInt::from(2) {
-            return self.checked_ilog2();
-        }
-
-        // Build base^(2^i), then recover the bits of the exponent from high to low.
-        let mut powers = Vec::new();
-        while power <= self.0 {
-            let square = &power * &power;
-            powers.push(power);
-            power = square;
-        }
-        let mut remaining = self.0.clone();
-        let mut exponent = 0;
-        for (i, power) in powers.iter().enumerate().rev() {
-            if remaining >= *power {
-                remaining /= power;
-                exponent |= 1u64 << i;
-            }
-        }
-        Some(nat::from(exponent))
+        super::nat_methods::checked_ilog(self.0.magnitude(), base.0.magnitude())
     }
 
     /// Parses an optionally signed integer in base 2 through 36.
     pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, num_bigint::ParseBigIntError> {
-        use num_traits::Num;
-        // BigInt accepts internal underscores. Primitive parsers reject them.
-        let input = s.find('_').map_or(s, |index| &s[index..]);
-        BigInt::from_str_radix(input, radix).map(int)
+        super::parse_integer(s, radix).map(Self)
     }
 }

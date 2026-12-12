@@ -63,3 +63,11 @@ impl TryFrom<&int> for nat {
         BigUint::try_from(&value.0).map(Self)
     }
 }
+
+impl core::str::FromStr for nat {
+    type Err = num_bigint::ParseBigIntError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_str_radix(s, 10)
+    }
+}

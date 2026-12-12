@@ -34,3 +34,9 @@ pub trait NatOperand {
     /// Borrows an existing natural number or converts an unsigned value.
     fn as_nat(&self) -> std::borrow::Cow<'_, nat>;
 }
+
+fn parse_integer<T: num_traits::Num>(s: &str, radix: u32) -> Result<T, T::FromStrRadixErr> {
+    // num-bigint accepts internal underscores. Primitive parsers reject them.
+    let input = s.find('_').map_or(s, |index| &s[index..]);
+    T::from_str_radix(input, radix)
+}
