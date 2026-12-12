@@ -1,70 +1,36 @@
-use num_bigint::BigInt;
+//! Exact arithmetic for specifications.
 
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
-#[repr(transparent)]
-pub struct int(BigInt);
-
-mod interop;
-use interop::impl_primitive_interop;
+mod int_compat;
+mod int_methods;
+mod int_ops;
+mod nat_compat;
+mod nat_methods;
+mod nat_ops;
 
 pub trait Primitive: Copy {}
 
-impl_primitive_interop!(i8);
-impl_primitive_interop!(i16);
-impl_primitive_interop!(i32);
-impl_primitive_interop!(i64);
-impl_primitive_interop!(i128);
-impl_primitive_interop!(isize);
+/// An arbitrary-precision signed integer.
+#[allow(non_camel_case_types)]
+#[derive(Debug, Default, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(transparent)]
+pub struct int(num_bigint::BigInt);
 
-impl_primitive_interop!(u8);
-impl_primitive_interop!(u16);
-impl_primitive_interop!(u32);
-impl_primitive_interop!(u64);
-impl_primitive_interop!(u128);
-impl_primitive_interop!(usize);
+/// An arbitrary-precision nonnegative integer, including zero.
+#[allow(non_camel_case_types)]
+#[derive(Debug, Default, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(transparent)]
+pub struct nat(num_bigint::BigUint);
 
-impl ::core::ops::Add<int> for int {
-    type Output = int;
-
-    #[inline]
-    fn add(self, rhs: int) -> int {
-        int(self.0 + rhs.0)
-    }
+/// An operand that can always be represented as an integer.
+/// Implemented for `int`, `nat`, all primitive integers, and references to them.
+pub trait IntOperand {
+    /// Borrows an existing integer or converts the operand to one.
+    fn as_int(&self) -> std::borrow::Cow<'_, int>;
 }
 
-impl ::core::ops::Sub<int> for int {
-    type Output = int;
-
-    #[inline]
-    fn sub(self, rhs: int) -> int {
-        int(self.0 - rhs.0)
-    }
-}
-
-impl ::core::ops::Mul<int> for int {
-    type Output = int;
-
-    #[inline]
-    fn mul(self, rhs: int) -> int {
-        int(self.0 * rhs.0)
-    }
-}
-
-impl ::core::ops::Div<int> for int {
-    type Output = int;
-
-    #[inline]
-    fn div(self, rhs: int) -> int {
-        int(self.0 / rhs.0)
-    }
-}
-
-impl ::core::ops::Rem<int> for int {
-    type Output = int;
-
-    #[inline]
-    fn rem(self, rhs: int) -> int {
-        int(self.0 % rhs.0)
-    }
+/// An operand that can always be represented as a natural number (i.e. non-negative integer).
+/// Implemented for `nat`, all unsigned primitive integers, and references to them.
+pub trait NatOperand {
+    /// Borrows an existing natural number or converts an unsigned value.
+    fn as_nat(&self) -> std::borrow::Cow<'_, nat>;
 }
