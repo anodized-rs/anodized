@@ -168,11 +168,12 @@ impl Mode {
         let output_eval: Expr = parse_quote! {
             ::anodized::__::eval_once(|| { __anodized_output })
         };
-        emit_captures_and_output_binding(captures, output_eval, &mut stmts);
+        emit_captures_and_output_binding(captures, output_eval, &mut stmts, true);
         emit_postcondition_checks(
             input_specs,
             output_spec,
             maintains,
+            None,
             ensures,
             &mut stmts,
             |eval, _, _, _| eval.clone(),
@@ -227,6 +228,11 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
+        //
+        // When runtime checks are disabled, capture expressions must stay
+        // inert, like the conditions: they are only type-checked then, and
+        // the captures are instead bound inside each postcondition closure.
+        let runtime_checks_active = self.does_print || self.does_panic.is_some();
         let return_type = &sig.output;
         let output_eval: Expr = if sig.asyncness.is_some() {
             parse_quote! {
@@ -237,13 +243,20 @@ impl CheckSettings {
                 ::anodized::__::eval_once(|| #return_type #body)
             }
         };
-        emit_captures_and_output_binding(&spec.captures, output_eval, &mut stmts);
+        emit_captures_and_output_binding(
+            &spec.captures,
+            output_eval,
+            &mut stmts,
+            runtime_checks_active,
+        );
 
         // Generate postcondition checks.
+        let inert_captures = (!runtime_checks_active).then_some(spec.captures.as_slice());
         emit_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
+            inert_captures,
             &spec.ensures,
             &mut stmts,
             |eval, cfg, msg, repr| self.instrument_cond_eval(eval, cfg, msg, repr),
@@ -359,14 +372,17 @@ fn emit_captures_and_output_binding(
     captures: &[Capture],
     output_eval: Expr,
     statements: &mut Vec<Stmt>,
+    binds_captures: bool,
 ) {
     let mut patterns = vec![];
     let mut values = vec![];
 
-    for capture in captures {
-        patterns.push(capture.pat.clone());
-        let capture_eval = build_capture_eval(&capture.expr);
-        values.push(capture_eval);
+    if binds_captures {
+        for capture in captures {
+            patterns.push(capture.pat.clone());
+            let capture_eval = build_capture_eval(&capture.expr);
+            values.push(capture_eval);
+        }
     }
 
     let output_ident = Pat::Path(parse_quote! { __anodized_output });
@@ -382,10 +398,16 @@ fn emit_captures_and_output_binding(
     statements.push(binding);
 }
 
+/// Emit the exit checks: the input type specs on exit, the invariants, and the postconditions.
+///
+/// `inert_captures` carries the captures to bind inside each postcondition
+/// closure instead of at the binding site, which keeps their expressions
+/// type-checked but inert when runtime checks are disabled.
 fn emit_postcondition_checks(
     input_specs: &[InputSpec],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
+    inert_captures: Option<&[Capture]>,
     ensures: &[PostCondition],
     statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
@@ -433,7 +455,13 @@ fn emit_postcondition_checks(
     }
 
     for postcondition in ensures {
-        let eval = build_cond_eval(&postcondition.expr);
+        let expr = match inert_captures {
+            Some(captures) if !captures.is_empty() => {
+                bind_captures_in_condition(&postcondition.expr, captures)
+            }
+            _ => postcondition.expr.clone(),
+        };
+        let eval = build_cond_eval(&expr);
         let instrumented_eval = instrument_eval(
             &eval,
             &postcondition.cfg,
@@ -448,6 +476,26 @@ fn emit_postcondition_checks(
 fn build_cond_eval(expr: &Expr) -> Expr {
     let span = expr.span();
     parse_quote_spanned! { span => ::anodized::__::eval::<bool>(|| #expr) }
+}
+
+/// Bind the captures inside a condition so the condition stays type-checked
+/// while the captured expressions remain inert.
+fn bind_captures_in_condition(condition: &Expr, captures: &[Capture]) -> Expr {
+    let mut patterns = vec![];
+    let mut values = vec![];
+
+    for capture in captures {
+        patterns.push(capture.pat.clone());
+        values.push(build_capture_eval(&capture.expr));
+    }
+
+    parse_quote! {
+        {
+            #[allow(unused_variables)]
+            let (#(#patterns,)*) = (#(#values,)*);
+            #condition
+        }
+    }
 }
 
 fn build_capture_eval(expr: &Expr) -> Expr {
