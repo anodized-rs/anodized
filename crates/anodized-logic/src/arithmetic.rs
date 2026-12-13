@@ -5,9 +5,8 @@
 //!
 //! The result of a successful evaluation must agree with the abstract semantics.
 //!
-//! Both `int` and `nat` must agree with the semantics of Rust's built-in integral types. Results
-//! must agree with Rust’s built-in integers whenever the primitive result is independent of bit
-//! width and overflow.
+//! Results agree with Rust's built-in integers whenever the primitive result is independent
+//! of bit width and overflow.
 //!
 //! Integer division `a / b` rounds toward zero and `a % b = a - (a / b) * b`, just like Rust's.
 //!
@@ -17,9 +16,8 @@
 //! A [`nat`] can be combined only with unsigned operands in numeric expressions.
 //! Equality and ordering allow mixing signed and unsigned operands in either order.
 //!
-//! Signed bitwise operators act on the (potentially infinite) sign-extended binary expansion:
-//! bit `k` is the Euclidean remainder of `a.div_floor(2^k)` modulo two.
-//! AND, OR, and XOR act bit by bit, and `!a = -1 - a`.
+//! Signed bitwise operators use sign extension to every bit position. Bit `k` is the Euclidean
+//! remainder of `a.div_floor(2^k)` modulo two. AND, OR, and XOR act bit by bit, and `!a = -1 - a`.
 //!
 //! Assignment operators require a result in the domain of the left operand.
 //! For example, `n -= m` is unavailable for `nat` because `n - m` may be negative.
