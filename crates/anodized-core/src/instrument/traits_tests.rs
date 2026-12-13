@@ -13,11 +13,7 @@ fn embed_spec_item_trait() {
     let spec_item_trait: SpecItemTrait = parse_quote! {
         #[spec]
         trait TRAIT {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }
@@ -122,11 +118,7 @@ fn default_instrument_item_trait() {
     let spec_item_trait: SpecItemTrait = parse_quote! {
         #[spec]
         trait TRAIT {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }
@@ -178,11 +170,7 @@ fn emit_try_fn_instrument_item_trait() {
     let spec_item_trait: SpecItemTrait = parse_quote! {
         #[spec]
         trait TRAIT {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }
@@ -258,11 +246,7 @@ fn embed_spec_item_impl_trait() {
     let spec_item_impl: SpecItemImpl = parse_quote! {
         #[spec]
         impl TRAIT for IMPL_TYPE {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }
@@ -359,11 +343,7 @@ fn default_instrument_item_impl_trait() {
     let spec_item_impl: SpecItemImpl = parse_quote! {
         #[spec]
         impl TRAIT for IMPL_TYPE {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }
@@ -415,11 +395,7 @@ fn emit_try_fn_instrument_item_impl_trait() {
     let spec_item_impl: SpecItemImpl = parse_quote! {
         #[spec]
         impl TRAIT for IMPL_TYPE {
-            #[spec(
-                requires: COND_1,
-                maintains: COND_2,
-                ensures: |PAT_1| COND_3,
-            )]
+            #[spec(requires: COND_1, maintains: COND_2, ensures: |PAT_1| COND_3)]
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
                 BODY
             }

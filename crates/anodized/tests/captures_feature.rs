@@ -5,10 +5,7 @@
 use anodized::spec;
 
 // Test simple identifier capturing.
-#[spec(
-    captures: old_count = count,
-    ensures: |output| old_count <= output,
-)]
+#[spec(captures: old_count = count, ensures: |output| old_count <= output)]
 fn increment_counter(count: u32) -> u32 {
     count + 1
 }
@@ -36,17 +33,15 @@ impl Container {
         self.counter < 100
     }
 
-    #[spec(
-        captures: initial_value = self.value,
-        ensures: self.value == initial_value + amount,
-    )]
+    #[spec(captures: initial_value = self.value, ensures: self.value == initial_value + amount)]
     fn add_to_value(&mut self, amount: i32) {
         self.value += amount;
     }
 
     #[spec(
         captures: original_items = self.items.clone(),
-        ensures: self.items.len() == original_items.len() || self.items.len() == original_items.len() + 1,
+        ensures: self.items.len() == original_items.len()
+            || self.items.len() == original_items.len() + 1,
     )]
     fn maybe_push(&mut self, item: String, should_push: bool) {
         if should_push {
@@ -125,10 +120,7 @@ fn captures_with_preconditions() {
 #[test]
 #[should_panic(expected = "postcondition failed")]
 fn capture_postcondition_failure() {
-    #[spec(
-        captures: old_value = *value,
-        ensures: *value == old_value + 10,
-    )]
+    #[spec(captures: old_value = *value, ensures: *value == old_value + 10)]
     fn bad_increment(value: &mut i32) {
         // Wrong! Should add 10
         *value += 5

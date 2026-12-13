@@ -33,10 +33,7 @@ pub fn swap<T>(a: &mut T, b: &mut T) {
 pub trait Stack<T> {
     fn top(&self) -> Option<&T>;
 
-    #[spec(
-        captures: old_x = logical(&x),
-        ensures: self.top().map(logical) == Some(old_x),
-    )]
+    #[spec(captures: old_x = logical(&x), ensures: self.top().map(logical) == Some(old_x))]
     fn push(&mut self, x: T);
 
     #[spec(
