@@ -1,27 +1,18 @@
 use super::shared_ops::{binary_op, left_count, primitive_lhs, right_count, shift_op};
-use super::{IntOperand, NatOperand, int, nat};
+use super::{NatOperand, int, nat};
 use core::ops::*;
-
-// Promote to int before operating with a signed right operand.
-macro_rules! signed_rhs {
-    ($trait:ident, $method:ident; $($rhs:ty),+) => {$(
-        impl $trait<$rhs> for nat {
-            type Output = int;
-            fn $method(self, rhs: $rhs) -> int { int::from(self).$method(rhs) }
-        }
-
-        impl $trait<$rhs> for &nat {
-            type Output = int;
-            fn $method(self, rhs: $rhs) -> int { int::from(self).$method(rhs) }
-        }
-    )+};
-}
 
 macro_rules! natural_op {
     ($trait:ident, $method:ident, $assign:ident, $assign_method:ident) => {
-        binary_op!(nat, NatOperand, as_nat, $trait, $method, $assign, $assign_method);
-        signed_rhs!($trait, $method; int, i8, i16, i32, i64, i128, isize,
-            &int, &i8, &i16, &i32, &i64, &i128, &isize);
+        binary_op!(
+            nat,
+            NatOperand,
+            as_nat,
+            $trait,
+            $method,
+            $assign,
+            $assign_method
+        );
     };
 }
 
@@ -33,17 +24,17 @@ natural_op!(BitAnd, bitand, BitAndAssign, bitand_assign);
 natural_op!(BitOr, bitor, BitOrAssign, bitor_assign);
 natural_op!(BitXor, bitxor, BitXorAssign, bitxor_assign);
 
-impl<R: IntOperand> Sub<R> for nat {
+impl<R: NatOperand> Sub<R> for nat {
     type Output = int;
     fn sub(self, rhs: R) -> int {
-        int::from(self) - rhs
+        int::from(self) - int::from(rhs.as_nat().into_owned())
     }
 }
 
-impl<R: IntOperand> Sub<R> for &nat {
+impl<R: NatOperand> Sub<R> for &nat {
     type Output = int;
     fn sub(self, rhs: R) -> int {
-        int::from(self) - rhs
+        int::from(self) - int::from(rhs.as_nat().into_owned())
     }
 }
 
@@ -79,11 +70,9 @@ shift_op!(nat, Shl, shl, ShlAssign, shl_assign, left_count);
 shift_op!(nat, Shr, shr, ShrAssign, shr_assign, right_count);
 
 macro_rules! primitive_natural_ops {
-    ($($trait:ident, $method:ident, $unsigned_result:ident);+) => {$(
-        primitive_lhs!($trait, $method, nat, nat, $unsigned_result;
+    ($($trait:ident, $method:ident, $result:ident);+) => {$(
+        primitive_lhs!($trait, $method, nat, nat, $result;
             u8, u16, u32, u64, u128, usize, &u8, &u16, &u32, &u64, &u128, &usize);
-        primitive_lhs!($trait, $method, nat, int, int;
-            i8, i16, i32, i64, i128, isize, &i8, &i16, &i32, &i64, &i128, &isize);
     )+};
 }
 

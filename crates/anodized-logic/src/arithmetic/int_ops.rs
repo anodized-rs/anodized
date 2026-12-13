@@ -46,8 +46,17 @@ macro_rules! unary_op {
 unary_op!(Neg, neg);
 unary_op!(Not, not);
 
-shift_op!(int, Shl, shl, ShlAssign, shl_assign, left_count);
-shift_op!(int, Shr, shr, ShrAssign, shr_assign, right_count);
+// Unsigned primitive counts and their references implement both operand traits.
+shift_op!(int, Shl, shl, ShlAssign, shl_assign, left_count, IntOperand);
+shift_op!(
+    int,
+    Shr,
+    shr,
+    ShrAssign,
+    shr_assign,
+    right_count,
+    IntOperand
+);
 
 macro_rules! primitive_integer_ops {
     ($($trait:ident, $method:ident);+) => {$(

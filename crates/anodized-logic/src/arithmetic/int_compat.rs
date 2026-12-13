@@ -9,12 +9,6 @@ impl IntOperand for int {
     }
 }
 
-impl IntOperand for nat {
-    fn as_int(&self) -> Cow<'_, int> {
-        Cow::Owned(int::from(self))
-    }
-}
-
 impl<T: IntOperand + ?Sized> IntOperand for &T {
     fn as_int(&self) -> Cow<'_, int> {
         T::as_int(self)

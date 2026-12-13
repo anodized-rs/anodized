@@ -58,8 +58,8 @@ pub(super) fn right_count(bits: u64, count: &nat) -> u64 {
 }
 
 macro_rules! shift_op {
-    ($ty:ident, $trait:ident, $method:ident, $assign:ident, $assign_method:ident, $count:ident) => {
-        impl<R: NatOperand> $trait<R> for $ty {
+    ($ty:ident, $trait:ident, $method:ident, $assign:ident, $assign_method:ident, $count:ident $(, $bound:ident)?) => {
+        impl<R: NatOperand $(+ $bound)?> $trait<R> for $ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
                 let count = $count(self.0.bits(), &rhs.as_nat());
@@ -67,7 +67,7 @@ macro_rules! shift_op {
             }
         }
 
-        impl<R: NatOperand> $trait<R> for &$ty {
+        impl<R: NatOperand $(+ $bound)?> $trait<R> for &$ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
                 let count = $count(self.0.bits(), &rhs.as_nat());
@@ -75,7 +75,7 @@ macro_rules! shift_op {
             }
         }
 
-        impl<R: NatOperand> $assign<R> for $ty {
+        impl<R: NatOperand $(+ $bound)?> $assign<R> for $ty {
             fn $assign_method(&mut self, rhs: R) {
                 let count = $count(self.0.bits(), &rhs.as_nat());
                 self.0.$assign_method(count)

@@ -19,14 +19,10 @@ fn test_collatz() {
     }
 
     fn f(n: &nat) -> nat {
-        if n % 2 == 0 {
-            n / 2u32
-        } else {
-            3u32 * n + 1u32
-        }
+        if n % 2u8 == 0 { n / 2u8 } else { 3u8 * n + 1u8 }
     }
 
-    let large_num = nat::from(u128::MAX) + 42u32;
+    let large_num = nat::from(u128::MAX) + 42u8;
     assert_eq!(collatz(large_num), 1);
 }
 
@@ -83,7 +79,7 @@ fn signed_operations_agree_with_primitives() {
 fn shifts_and_assignments() {
     let mut x = int::from(-3);
     assert_eq!(!&x, -&x - 1);
-    x >>= &nat::from(1u8);
+    x >>= 1u8;
     assert_eq!(x, -2);
     x <<= 200u8;
     x ^= 3u8;
@@ -92,26 +88,26 @@ fn shifts_and_assignments() {
     x += &int::from(1);
     x *= int::from(2);
     assert_eq!(x, 16);
-    assert_eq!(1u8 << nat::from(200u8), int::from(2).pow(200u32));
+    assert_eq!(1u8 << nat::from(200u8), nat::from(2u8).pow(200u32));
     assert_eq!(int::from(-7) >> u128::MAX, -1);
-    assert_eq!(x >> nat::from(2u8).pow(128u32), 0);
+    assert_eq!(x >> u128::MAX, 0);
 }
 
 #[test]
 fn exact_shifts_beyond_machine_counts() {
     let count = nat::from(2u8).pow(256u32);
-    assert_eq!(int::from(0) << &count, 0);
-    assert_eq!(int::from(-17) >> &count, -1);
-    assert_eq!(int::from(17) >> &count, 0);
+    assert_eq!(nat::default() << &count, 0);
+    assert_eq!(int::from(-17) >> u128::MAX, -1);
+    assert_eq!(nat::from(17u8) >> &count, 0);
     let mut negative = int::from(-8);
-    negative >>= count;
+    negative >>= u128::MAX;
     assert_eq!(negative, -1);
 }
 
 #[test]
 #[should_panic(expected = "left shift result exceeds the supported bit length")]
 fn oversized_nonzero_left_shift_panics() {
-    let mut value = int::from(-1);
+    let mut value = nat::from(1u8);
     value <<= nat::from(2u8).pow(256u32);
 }
 
@@ -130,7 +126,7 @@ fn roots_logarithms_and_powers_of_two() {
     let power = int::from(&square).next_power_of_two();
     assert!(power.is_power_of_two());
     assert_eq!(power.next_power_of_two(), power);
-    assert_eq!(int::from(power), int::from(1) << (square.ilog2() + 1u8));
+    assert_eq!(power, nat::from(1u8) << (square.ilog2() + 1u8));
     assert_eq!(int::from(-2).next_power_of_two(), nat::from(1u8));
 }
 
@@ -217,8 +213,7 @@ fn natural_exponents() {
     assert_eq!(int::from(2).pow(nat::from(16u8).ilog2()), 16);
     assert_eq!(&even - &odd, -1);
     assert_eq!(&odd * nat::from(2u8), &odd + &odd);
-    assert_eq!(&even + int::from(-1), u128::MAX);
-    assert_eq!(int::from(-1) >> &even, -1);
+    assert_eq!(int::from(&even) + int::from(-1), u128::MAX);
     assert_eq!(nat::try_from(int::from(&odd)).unwrap(), odd);
     assert!(nat::try_from(&int::from(-1)).is_err());
     assert!(nat::try_from(i128::MIN).is_err());
@@ -230,7 +225,12 @@ fn natural_operators_and_comparisons() {
     assert!(large > u128::MAX);
     assert!(-1 < nat::default());
     assert!(nat::from(1u8) != -1);
-    assert_eq!(large, int::from(1) << 128u8);
+    let signed = int::from(1) << 128u8;
+    assert_eq!(large, signed);
+    assert_eq!(signed, large);
+    let negative = -signed;
+    assert!(large > negative);
+    assert!(negative < large);
     assert_eq!(&large / 2u8, nat::from(2u8).pow(127u8));
     assert_eq!(large.clone() % nat::from(3u8), 1);
     assert_eq!(3u8 * &large, &large * 3u8);
@@ -302,11 +302,12 @@ fn natural_logs_powers_and_parsing() {
 #[test]
 fn natural_operator_domains() {
     let n = nat::from(21u8);
-    let signed: int = &n / -4i16;
+    let i = int::from(&n);
+    let signed: int = &i / -4;
     assert_eq!(signed, -5);
-    assert_eq!(-4i16 - &n, -25);
-    assert_eq!(&n % int::from(-4), 1);
-    assert_eq!(int::from(-4) % &n, -4);
+    assert_eq!(-4 - &i, -25);
+    assert_eq!(&i % -4, 1);
+    assert_eq!(-4 % &i, -4);
     let negative: int = -&n;
     let complement: int = !&n;
     assert_eq!(negative, -21);
@@ -317,8 +318,8 @@ fn natural_operator_domains() {
     bits ^= &nat::from(1u8);
     bits &= 7u32;
     assert_eq!(bits, 4);
-    assert_eq!(&n & -2i8, 20);
-    assert_eq!(-2i8 | &n, -1);
+    assert_eq!(&i & -2, 20);
+    assert_eq!(-2 | &i, -1);
     bits += &n;
     bits *= 2u8;
     bits /= 3u32;
@@ -334,7 +335,6 @@ fn natural_operator_domains() {
     let huge = &bits * &bits;
     assert_eq!(&n >> &huge, 0);
     assert_eq!(nat::default() << &huge, 0);
-    assert_eq!(-2i8 >> &huge, -1);
 }
 
 #[test]
