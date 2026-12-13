@@ -1,4 +1,6 @@
-use super::ops::{binary_op, left_count, primitive_lhs, primitive_shifts, right_count, shift_op};
+use super::shared_ops::{
+    binary_op, left_count, primitive_lhs, primitive_shifts, right_count, shift_op,
+};
 use super::{IntOperand, NatOperand, int, nat};
 use core::ops::*;
 

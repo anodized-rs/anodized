@@ -27,7 +27,7 @@ mod int_ops;
 mod nat_compat;
 mod nat_methods;
 mod nat_ops;
-mod ops;
+mod shared_ops;
 
 /// Marker implemented for the built-in signed and unsigned integer types.
 pub trait Primitive: Copy {}
