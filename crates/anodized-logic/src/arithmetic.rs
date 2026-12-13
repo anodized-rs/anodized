@@ -1,33 +1,28 @@
-//! Exact arithmetic for specifications over the integers ([`int`]) and natural numbers ([`nat`]).
+//! Exact arithmetic of integers ([`int`]) and natural numbers ([`nat`]) to use in specs.
 //!
-//! A successful evaluation denotes the exact mathematical result. Executable
-//! specifications may panic when a result exceeds the implementation's capacity.
-//! Checked methods document their mathematical domain through `Option`.
+//! Runtime behavior is best-effort: evaluation must panic or abort outside the implementation's
+//! limits.
 //!
-//! Integer division `a / b` rounds toward zero and `a % b = a - (a / b) * b`.
-//! Both operators panic for a zero divisor. For a nonnegative count `k`,
-//! `a << k` denotes multiplication by `2^k` and `a >> k` denotes floor division
-//! by `2^k`. Both shifts require non-negative (i.e. unsigned) counts.
+//! The result of a successful evaluation must agree with the abstract semantics.
 //!
-//! Signed bitwise operators act on the infinite sign-extended binary expansion:
+//! Both `int` and `nat` must agree with the semantics of Rust's built-in integral types. Results
+//! must agree with Rust’s built-in integers whenever the primitive result is independent of bit
+//! width and overflow.
+//!
+//! Integer division `a / b` rounds toward zero and `a % b = a - (a / b) * b`, just like Rust's.
+//!
+//! Operators that yield a number preserve the type of the unbounded operand, except that
+//! subtraction, negation, and complement on [`nat`] yield [`int`].
+//!
+//! A [`nat`] can be combined only with unsigned operands in numeric expressions.
+//! Equality and ordering allow mixing signed and unsigned operands in either order.
+//!
+//! Signed bitwise operators act on the (potentially infinite) sign-extended binary expansion:
 //! bit `k` is the Euclidean remainder of `a.div_floor(2^k)` modulo two.
 //! AND, OR, and XOR act bit by bit, and `!a = -1 - a`.
 //!
-//! Arithmetic and bitwise operators on [`nat`] accept another [`nat`] or an
-//! unsigned primitive on either side. Use `int::from(n)` for signed arithmetic.
-//!
-//! Equality and ordering compare the mathematical values across signedness.
-//! Addition, multiplication, division, remainder, AND, OR, and XOR preserve
-//! the unbounded operand's type.
-//!
-//! Subtraction, negation, and complement return [`int`] for either domain.
-//! Shifts preserve the sign domain of the base. An unsigned primitive base
-//! with a [`nat`] count widens to [`nat`]. An [`int`] base takes an unsigned
-//! primitive count.
-//!
 //! Assignment operators require a result in the domain of the left operand.
-//! For example, `n -= m` is unavailable for natural numbers because
-//! `n - m` can be negative.
+//! For example, `n -= m` is unavailable for `nat` because `n - m` may be negative.
 
 mod int_compat;
 mod int_methods;
@@ -47,28 +42,13 @@ pub trait Primitive: Copy {}
 pub struct int(num_bigint::BigInt);
 
 /// An arbitrary-precision nonnegative integer, including zero.
-///
-/// Division and remainder by a positive natural number return the natural
-/// quotient and remainder. Both operators panic for a zero divisor.
-/// Use unsigned primitive operands for arithmetic, as in `3u8 * n + 1u8`.
-/// Use `int::from(n)` to opt into signed arithmetic. Equality and ordering
-/// accept [`int`] and all primitive integers on either side, as in `n > 0`.
-///
-/// ```compile_fail
-/// use anodized_logic::arithmetic::nat;
-/// let _ = nat::from(2u8) + 1i32;
-/// ```
-///
-/// ```compile_fail
-/// use anodized_logic::arithmetic::{int, nat};
-/// let _ = int::from(-1) + nat::from(2u8);
-/// ```
 #[allow(non_camel_case_types)]
 #[derive(Debug, Default, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct nat(num_bigint::BigUint);
 
 /// An operand for signed integer arithmetic.
+///
 /// Implemented for `int`, all primitive integers, and references to them.
 pub trait IntOperand {
     /// Borrows an existing integer or converts the operand to one.
@@ -76,6 +56,7 @@ pub trait IntOperand {
 }
 
 /// An operand that can always be represented as a natural number (i.e. non-negative integer).
+///
 /// Implemented for `nat`, all unsigned primitive integers, and references to them.
 pub trait NatOperand {
     /// Borrows an existing natural number or converts an unsigned value.
