@@ -155,13 +155,6 @@ impl nat {
         Self::from(self.0.count_ones())
     }
 
-    /// Counts zero bits up to the highest set bit, excluding leading zeros.
-    ///
-    /// For example, `0b100` has two zero bits. Zero has no significant bits.
-    pub fn count_zeros(&self) -> Self {
-        Self::from(self.0.bits() - self.0.count_ones())
-    }
-
     /// Counts consecutive one bits starting at the least significant bit.
     pub fn trailing_ones(&self) -> Self {
         Self::from(self.0.trailing_ones())
