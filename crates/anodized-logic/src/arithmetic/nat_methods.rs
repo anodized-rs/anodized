@@ -5,6 +5,7 @@ use num_traits::{CheckedDiv, One, Zero};
 
 impl nat {
     /// Parses an optional plus sign and one or more ASCII digits in the given base.
+    ///
     /// Invalid digits or syntax return an error. Panics for radices outside 2 through 36.
     pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, num_bigint::ParseBigIntError> {
         super::parse_integer(s, radix).map(Self)
@@ -116,6 +117,7 @@ impl nat {
     }
 
     /// Largest natural exponent `e` for which `base^e <= self`.
+    ///
     /// Panics for zero or a base less than two.
     pub fn ilog(&self, base: impl NatOperand) -> Self {
         self.checked_ilog(base)
@@ -154,6 +156,7 @@ impl nat {
     }
 
     /// Counts zero bits up to the highest set bit, excluding leading zeros.
+    ///
     /// For example, `0b100` has two zero bits. Zero has no significant bits.
     pub fn count_zeros(&self) -> Self {
         Self::from(self.0.bits() - self.0.count_ones())

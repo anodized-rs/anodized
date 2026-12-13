@@ -4,6 +4,7 @@ use num_traits::{CheckedEuclid, Euclid, Signed, Zero};
 
 impl int {
     /// Parses an optional sign and one or more ASCII digits in the given base.
+    ///
     /// Invalid digits or syntax return an error. Panics for radices outside 2 through 36.
     pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, num_bigint::ParseBigIntError> {
         super::parse_integer(s, radix).map(Self)
@@ -94,6 +95,7 @@ impl int {
     }
 
     /// Returns `self.div_ceil(rhs) * rhs`, including when `rhs` is negative.
+    ///
     /// Panics for a zero divisor.
     pub fn next_multiple_of(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.next_multiple_of(&rhs.as_int().0))
