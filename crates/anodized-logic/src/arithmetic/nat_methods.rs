@@ -34,7 +34,17 @@ impl nat {
         Self(BigUint::from(self.is_positive()))
     }
 
-    /// Floor of the square root.
+    /// Returns the unique natural number `r` such that `r^2 <= self < (r + 1)^2`.
+    ///
+    /// For a signed input, conversion to [`nat`] checks the domain.
+    ///
+    /// ```
+    /// use anodized_logic::arithmetic::{int, nat};
+    ///
+    /// let x = int::from(15);
+    /// assert_eq!(nat::try_from(&x).map(|n| n.isqrt()), Ok(nat::from(3u8)));
+    /// assert!(nat::try_from(-x).map(|n| n.isqrt()).is_err());
+    /// ```
     pub fn isqrt(&self) -> Self {
         Self(self.0.sqrt())
     }
@@ -170,7 +180,7 @@ impl nat {
     }
 }
 
-pub(super) fn checked_ilog(value: &BigUint, base: &BigUint) -> Option<nat> {
+fn checked_ilog(value: &BigUint, base: &BigUint) -> Option<nat> {
     if value.is_zero() || base.bits() < 2 {
         return None;
     }

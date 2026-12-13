@@ -119,22 +119,20 @@ fn negative_shift_panics() {
 
 #[test]
 fn roots_logarithms_and_powers_of_two() {
-    let x = int::from(3).pow(200u32);
-    assert_eq!(x.ilog(3), nat::from(200u8));
-    assert_eq!(int::from(3).pow(x.ilog(3)), x);
-    assert_eq!(int::from(1).checked_ilog2(), Some(nat::from(0u8)));
-    assert_eq!((&x - 1).ilog(3), nat::from(199u8));
-    assert_eq!(int::from(x.isqrt().pow(2u32)), x);
-    assert_eq!(int::from((&x - 1).isqrt()), x.isqrt() - 1);
-    assert_eq!(int::from(0).isqrt(), nat::default());
-    assert_eq!(int::from(-1).checked_isqrt(), None);
-    assert_eq!(int::from(0).checked_ilog10(), None);
-    assert_eq!(x.checked_ilog(1), None);
-    assert_eq!(int::from(10).pow(20u32).ilog10(), nat::from(20u8));
-    let power = x.next_power_of_two();
+    let square = nat::from(3u8).pow(200u32);
+    let before_square = nat::try_from(&square - 1u8).unwrap();
+    assert_eq!(square.ilog(3u8), nat::from(200u8));
+    assert_eq!(int::from(3).pow(square.ilog(3u8)), square);
+    assert_eq!(nat::from(1u8).checked_ilog2(), Some(nat::default()));
+    assert_eq!(before_square.ilog(3u8), nat::from(199u8));
+    let root = square.isqrt();
+    assert_eq!(root.pow(2u32), square);
+    assert_eq!(before_square.isqrt(), root - 1u8);
+    assert_eq!(nat::default().isqrt(), 0);
+    let power = int::from(&square).next_power_of_two();
     assert!(power.is_power_of_two());
     assert_eq!(power.next_power_of_two(), power);
-    assert_eq!(int::from(power), int::from(1) << (x.ilog2() + 1u8));
+    assert_eq!(int::from(power), int::from(1) << (square.ilog2() + 1u8));
     assert_eq!(int::from(-2).next_power_of_two(), nat::from(1u8));
 }
 
@@ -221,7 +219,7 @@ fn natural_exponents() {
     assert_eq!(nat::from(0u8).pow(&odd), nat::from(0u8));
     assert_eq!(nat::from(1u8).pow(&odd), nat::from(1u8));
     assert_eq!(nat::default().pow(nat::default()), nat::from(1u8));
-    assert_eq!(int::from(2).pow(int::from(16).ilog2()), 16);
+    assert_eq!(int::from(2).pow(nat::from(16u8).ilog2()), 16);
     assert_eq!(&even - &odd, -1);
     assert_eq!(&odd * nat::from(2u8), &odd + &odd);
     assert_eq!(&even + int::from(-1), u128::MAX);
@@ -286,6 +284,7 @@ fn natural_logs_powers_and_parsing() {
     let zero = nat::default();
     assert!(!zero.is_power_of_two());
     assert_eq!(zero.next_power_of_two(), nat::from(1u8));
+    assert_eq!(zero.checked_ilog(2u8), None);
     assert_eq!(zero.checked_ilog2(), None);
     assert_eq!(zero.checked_ilog10(), None);
     let power = nat::from(2u8).pow(200u8);
@@ -297,6 +296,7 @@ fn natural_logs_powers_and_parsing() {
     let decimal_power = nat::from(10u8).pow(100u8);
     assert_eq!(decimal_power.ilog10(), nat::from(100u8));
     assert_eq!(decimal_power.ilog(nat::from(100u8)), nat::from(50u8));
+    assert_eq!(decimal_power.checked_ilog(0u8), None);
     assert_eq!(decimal_power.checked_ilog(1u8), None);
     assert_eq!(nat::from_str_radix("+ff", 16).unwrap(), nat::from(255u8));
     assert_eq!("42".parse::<nat>().unwrap(), nat::from(42u8));

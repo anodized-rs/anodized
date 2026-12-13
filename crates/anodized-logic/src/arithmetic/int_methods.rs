@@ -43,16 +43,6 @@ impl int {
         (self + rhs) / 2
     }
 
-    /// Floor of the square root. Panics for negative integers.
-    pub fn isqrt(&self) -> nat {
-        self.checked_isqrt()
-            .expect("isqrt requires a nonnegative integer")
-    }
-    /// Largest natural `r` with `r^2 <= self`, or `None` for a negative integer.
-    pub fn checked_isqrt(&self) -> Option<nat> {
-        (!self.is_negative()).then(|| nat(self.0.magnitude().sqrt()))
-    }
-
     /// Truncating division. Returns `None` for a zero divisor.
     pub fn checked_div(&self, rhs: impl IntOperand) -> Option<Self> {
         self.0.checked_div(&rhs.as_int().0).map(Self)
@@ -131,39 +121,6 @@ impl int {
             return nat::from(1u8);
         }
         self.unsigned_abs().next_power_of_two()
-    }
-
-    /// Largest natural exponent `e` for which `base^e <= self`.
-    /// Panics if the value is nonpositive or the base is less than two.
-    pub fn ilog(&self, base: impl IntOperand) -> nat {
-        self.checked_ilog(base)
-            .expect("ilog requires a positive value and a base of at least two")
-    }
-    /// Floor of the base-two logarithm. Panics for nonpositive inputs.
-    pub fn ilog2(&self) -> nat {
-        self.checked_ilog2()
-            .expect("ilog2 requires a positive value")
-    }
-    /// Floor of the base-ten logarithm. Panics for nonpositive inputs.
-    pub fn ilog10(&self) -> nat {
-        self.ilog(10)
-    }
-    /// Floor of the base-two logarithm, or `None` for nonpositive inputs.
-    pub fn checked_ilog2(&self) -> Option<nat> {
-        self.is_positive().then(|| nat::from(self.0.bits() - 1))
-    }
-    /// Floor of the base-ten logarithm, or `None` for nonpositive inputs.
-    pub fn checked_ilog10(&self) -> Option<nat> {
-        self.checked_ilog(10)
-    }
-
-    /// Floor of the logarithm, or `None` when `self <= 0` or `base < 2`.
-    pub fn checked_ilog(&self, base: impl IntOperand) -> Option<nat> {
-        let base = base.as_int();
-        if self.is_negative() || base.is_negative() {
-            return None;
-        }
-        super::nat_methods::checked_ilog(self.0.magnitude(), base.0.magnitude())
     }
 
     /// Parses an optional sign and one or more ASCII digits in the given base.
