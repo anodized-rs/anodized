@@ -14,30 +14,37 @@ impl int {
     pub fn pow(&self, exp: impl NatOperand) -> Self {
         Self(num_traits::Pow::pow(&self.0, &exp.as_nat().0))
     }
+
     /// Absolute value in the signed integer type.
     pub fn abs(&self) -> Self {
         Self(self.0.abs())
     }
+
     /// Absolute value as a natural number.
     pub fn unsigned_abs(&self) -> nat {
         nat(self.0.magnitude().clone())
     }
+
     /// The distance between the operands, `|self - rhs|`.
     pub fn abs_diff(&self, rhs: impl IntOperand) -> nat {
         nat((self - rhs).0.into_parts().1)
     }
+
     /// Returns -1, 0, or 1 according to the sign of this integer.
     pub fn signum(&self) -> Self {
         Self(self.0.signum())
     }
+
     /// Whether this integer is strictly greater than zero.
     pub fn is_positive(&self) -> bool {
         self.0.is_positive()
     }
+
     /// Whether this integer is strictly less than zero.
     pub fn is_negative(&self) -> bool {
         self.0.is_negative()
     }
+
     /// Arithmetic mean rounded toward zero.
     pub fn midpoint(&self, rhs: impl IntOperand) -> Self {
         (self + rhs) / 2
@@ -70,29 +77,35 @@ impl int {
     pub fn div_euclid(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.div_euclid(&rhs.as_int().0))
     }
+
     /// Nonnegative Euclidean remainder. Panics on division by zero.
     pub fn rem_euclid(&self, rhs: impl IntOperand) -> nat {
         self.checked_rem_euclid(rhs)
             .expect("Euclidean remainder requires a nonzero divisor")
     }
+
     /// Floor of the exact quotient. Panics for a zero divisor.
     pub fn div_floor(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.div_floor(&rhs.as_int().0))
     }
+
     /// Ceiling of the exact quotient. Panics for a zero divisor.
     pub fn div_ceil(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.div_ceil(&rhs.as_int().0))
     }
+
     /// Returns `self.div_ceil(rhs) * rhs`, including when `rhs` is negative.
     /// Panics for a zero divisor.
     pub fn next_multiple_of(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.next_multiple_of(&rhs.as_int().0))
     }
+
     /// Returns `self.div_ceil(rhs) * rhs`, or `None` for a zero divisor.
     pub fn checked_next_multiple_of(&self, rhs: impl IntOperand) -> Option<Self> {
         let rhs = rhs.as_int();
         (!rhs.0.is_zero()).then(|| self.next_multiple_of(rhs.as_ref()))
     }
+
     /// Whether there is an integer `k` with `self = k * rhs`. Only zero is a multiple of zero.
     pub fn is_multiple_of(&self, rhs: impl IntOperand) -> bool {
         self.0.is_multiple_of(&rhs.as_int().0)
