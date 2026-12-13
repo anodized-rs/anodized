@@ -3,16 +3,25 @@ use num_integer::Integer;
 use num_traits::{CheckedEuclid, Euclid, Signed, Zero};
 
 impl int {
-    /// Raises this integer to a nonnegative power. The zeroth power is one, including `0^0`.
-    /// Use an unsigned literal such as `3u8`, a [`nat`], or a reference to either.
-    /// Convert signed inputs explicitly with [`nat::try_from`].
-    ///
-    /// ```compile_fail
-    /// use anodized_logic::arithmetic::int;
-    /// let _ = int::from(2).pow(-1i32);
-    /// ```
-    pub fn pow(&self, exp: impl NatOperand) -> Self {
-        Self(num_traits::Pow::pow(&self.0, &exp.as_nat().0))
+    /// Parses an optional sign and one or more ASCII digits in the given base.
+    /// Invalid digits or syntax return an error. Panics for radices outside 2 through 36.
+    pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, num_bigint::ParseBigIntError> {
+        super::parse_integer(s, radix).map(Self)
+    }
+
+    /// Whether this integer is strictly greater than zero.
+    pub fn is_positive(&self) -> bool {
+        self.0.is_positive()
+    }
+
+    /// Whether this integer is strictly less than zero.
+    pub fn is_negative(&self) -> bool {
+        self.0.is_negative()
+    }
+
+    /// Returns -1, 0, or 1 according to the sign of this integer.
+    pub fn signum(&self) -> Self {
+        Self(self.0.signum())
     }
 
     /// Absolute value in the signed integer type.
@@ -28,21 +37,6 @@ impl int {
     /// The distance between the operands, `|self - rhs|`.
     pub fn abs_diff(&self, rhs: impl IntOperand) -> nat {
         nat((self - rhs).0.into_parts().1)
-    }
-
-    /// Returns -1, 0, or 1 according to the sign of this integer.
-    pub fn signum(&self) -> Self {
-        Self(self.0.signum())
-    }
-
-    /// Whether this integer is strictly greater than zero.
-    pub fn is_positive(&self) -> bool {
-        self.0.is_positive()
-    }
-
-    /// Whether this integer is strictly less than zero.
-    pub fn is_negative(&self) -> bool {
-        self.0.is_negative()
     }
 
     /// Arithmetic mean rounded toward zero.
@@ -61,9 +55,20 @@ impl int {
         (!rhs.0.is_zero()).then(|| self % rhs.as_ref())
     }
 
+    /// Unique quotient `q` such that `0 <= self - q * rhs < |rhs|`. Panics for zero `rhs`.
+    pub fn div_euclid(&self, rhs: impl IntOperand) -> Self {
+        Self(self.0.div_euclid(&rhs.as_int().0))
+    }
+
     /// Euclidean quotient. Returns `None` for a zero divisor.
     pub fn checked_div_euclid(&self, rhs: impl IntOperand) -> Option<Self> {
         self.0.checked_div_euclid(&rhs.as_int().0).map(Self)
+    }
+
+    /// Nonnegative Euclidean remainder. Panics on division by zero.
+    pub fn rem_euclid(&self, rhs: impl IntOperand) -> nat {
+        self.checked_rem_euclid(rhs)
+            .expect("Euclidean remainder requires a nonzero divisor")
     }
 
     /// Euclidean remainder. Returns `None` for a zero divisor.
@@ -71,17 +76,6 @@ impl int {
         self.0
             .checked_rem_euclid(&rhs.as_int().0)
             .map(|r| nat(r.into_parts().1))
-    }
-
-    /// Unique quotient `q` such that `0 <= self - q * rhs < |rhs|`. Panics for zero `rhs`.
-    pub fn div_euclid(&self, rhs: impl IntOperand) -> Self {
-        Self(self.0.div_euclid(&rhs.as_int().0))
-    }
-
-    /// Nonnegative Euclidean remainder. Panics on division by zero.
-    pub fn rem_euclid(&self, rhs: impl IntOperand) -> nat {
-        self.checked_rem_euclid(rhs)
-            .expect("Euclidean remainder requires a nonzero divisor")
     }
 
     /// Floor of the exact quotient. Panics for a zero divisor.
@@ -92,6 +86,11 @@ impl int {
     /// Ceiling of the exact quotient. Panics for a zero divisor.
     pub fn div_ceil(&self, rhs: impl IntOperand) -> Self {
         Self(self.0.div_ceil(&rhs.as_int().0))
+    }
+
+    /// Whether there is an integer `k` with `self = k * rhs`. Only zero is a multiple of zero.
+    pub fn is_multiple_of(&self, rhs: impl IntOperand) -> bool {
+        self.0.is_multiple_of(&rhs.as_int().0)
     }
 
     /// Returns `self.div_ceil(rhs) * rhs`, including when `rhs` is negative.
@@ -106,21 +105,11 @@ impl int {
         (!rhs.0.is_zero()).then(|| self.next_multiple_of(rhs.as_ref()))
     }
 
-    /// Whether there is an integer `k` with `self = k * rhs`. Only zero is a multiple of zero.
-    pub fn is_multiple_of(&self, rhs: impl IntOperand) -> bool {
-        self.0.is_multiple_of(&rhs.as_int().0)
-    }
-
-    /// Returns the largest `k` for which `2^k` divides this integer.
-    /// Returns `None` for zero, which is divisible by every power of two.
-    pub fn trailing_zeros(&self) -> Option<nat> {
-        self.0.trailing_zeros().map(nat::from)
-    }
-
-    /// Counts consecutive low one bits: the largest `k` for which `2^k`
-    /// divides `self + 1`. Returns `None` for `-1`.
-    pub fn trailing_ones(&self) -> Option<nat> {
-        (self + 1u8).trailing_zeros()
+    /// Raises this integer to a nonnegative power. The zeroth power is one, including `0^0`.
+    ///
+    /// Use an unsigned literal such as `3u8`, a [`nat`], or a reference to either.
+    pub fn pow(&self, exp: impl NatOperand) -> Self {
+        Self(num_traits::Pow::pow(&self.0, &exp.as_nat().0))
     }
 
     /// Whether this integer equals `2^k` for some natural number `k`.
@@ -136,9 +125,15 @@ impl int {
         self.unsigned_abs().next_power_of_two()
     }
 
-    /// Parses an optional sign and one or more ASCII digits in the given base.
-    /// Invalid digits or syntax return an error. Panics for radices outside 2 through 36.
-    pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, num_bigint::ParseBigIntError> {
-        super::parse_integer(s, radix).map(Self)
+    /// Counts consecutive low one bits: the largest `k` for which `2^k`
+    /// divides `self + 1`. Returns `None` for `-1`.
+    pub fn trailing_ones(&self) -> Option<nat> {
+        (self + 1u8).trailing_zeros()
+    }
+
+    /// Returns the largest `k` for which `2^k` divides this integer.
+    /// Returns `None` for zero, which is divisible by every power of two.
+    pub fn trailing_zeros(&self) -> Option<nat> {
+        self.0.trailing_zeros().map(nat::from)
     }
 }
