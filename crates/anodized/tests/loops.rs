@@ -13,9 +13,7 @@ use anodized::spec;
 pub fn find_maximum(seq: &[u8]) -> u8 {
     let mut max = 0;
 
-    #[spec(
-        maintains: seq[0..i].iter().all(|elem| elem <= &max),
-    )]
+    #[spec(maintains: seq[0..i].iter().all(|elem| elem <= &max))]
     for i in 0..seq.len() {
         if seq[i] > max {
             max = seq[i]
@@ -36,10 +34,7 @@ pub fn find_maximum(seq: &[u8]) -> u8 {
 pub fn find_insert_position<T: Ord>(seq: &[T], value: &T) -> usize {
     let mut i = 0;
 
-    #[spec(
-        maintains: seq[0..i].iter().all(|item| item < value),
-        decreases: seq.len() - i,
-    )]
+    #[spec(maintains: seq[0..i].iter().all(|item| item < value), decreases: seq.len() - i)]
     while i < seq.len() && seq[i] < *value {
         i += 1;
     }

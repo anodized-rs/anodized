@@ -23,9 +23,7 @@ fn rename_success() {
     calculate_even_result(5);
 }
 
-#[spec(
-    ensures: |result| result % 2 == 0,
-)]
+#[spec(ensures: |result| result % 2 == 0)]
 #[allow(unused)]
 fn calculate_odd_result(output: i32) -> i32 {
     if output % 2 == 0 {
