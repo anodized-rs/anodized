@@ -1,7 +1,5 @@
-use super::shared_ops::{
-    binary_op, left_count, primitive_lhs, primitive_shifts, right_count, shift_op,
-};
-use super::{IntOperand, int, nat};
+use super::shared_ops::{binary_op, left_count, primitive_lhs, right_count, shift_op};
+use super::{IntOperand, NatOperand, int};
 use core::ops::*;
 
 macro_rules! integer_op {
@@ -61,8 +59,6 @@ macro_rules! primitive_integer_ops {
 
 primitive_integer_ops!(Add, add; Sub, sub; Mul, mul; Div, div; Rem, rem;
     BitAnd, bitand; BitOr, bitor; BitXor, bitxor);
-
-primitive_shifts!(int);
 
 impl<T: IntOperand> core::iter::Sum<T> for int {
     fn sum<I: Iterator<Item = T>>(iter: I) -> Self {

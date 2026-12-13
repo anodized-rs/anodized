@@ -7,7 +7,7 @@
 //! Integer division `a / b` rounds toward zero and `a % b = a - (a / b) * b`.
 //! Both operators panic for a zero divisor. For a nonnegative count `k`,
 //! `a << k` denotes multiplication by `2^k` and `a >> k` denotes floor division
-//! by `2^k`. Both shifts panic for negative counts.
+//! by `2^k`. Both shifts require non-negative (i.e. unsigned) counts.
 //!
 //! Signed bitwise operators act on the infinite sign-extended binary expansion:
 //! bit `k` is the Euclidean remainder of `a.div_floor(2^k)` modulo two.

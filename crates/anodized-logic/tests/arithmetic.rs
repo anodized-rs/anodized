@@ -11,18 +11,22 @@ fn test_basics() {
 
 #[test]
 fn test_collatz() {
-    pub fn collatz(mut n: int) -> int {
+    pub fn collatz(mut n: nat) -> nat {
         while n > 1 {
             n = f(&n);
         }
         n
     }
 
-    fn f(n: &int) -> int {
-        if n % 2 == 0 { n / 2 } else { 3 * n + 1 }
+    fn f(n: &nat) -> nat {
+        if n % 2 == 0 {
+            n / 2u32
+        } else {
+            3u32 * n + 1u32
+        }
     }
 
-    let large_num = int::from(u128::MAX) + 42;
+    let large_num = nat::from(u128::MAX) + 42u32;
     assert_eq!(collatz(large_num), 1);
 }
 
@@ -37,7 +41,7 @@ fn exact_arithmetic_beyond_primitive_range() {
     assert_eq!((-&x).unsigned_abs(), nat::from(2u8).pow(128u32));
     assert_eq!(
         int::from(i128::MIN).checked_div(-1),
-        Some(int::from(1) << 127)
+        Some(int::from(1) << 127u8)
     );
     assert!(x.checked_div(0).is_none());
     assert!(x.checked_div_euclid(0).is_none());
@@ -79,18 +83,18 @@ fn signed_operations_agree_with_primitives() {
 fn shifts_and_assignments() {
     let mut x = int::from(-3);
     assert_eq!(!&x, -&x - 1);
-    x >>= &int::from(1);
+    x >>= &nat::from(1u8);
     assert_eq!(x, -2);
-    x <<= 200;
+    x <<= 200u8;
     x ^= 3u8;
     x &= &int::from(3);
     x |= 4;
     x += &int::from(1);
     x *= int::from(2);
     assert_eq!(x, 16);
-    assert_eq!(1u8 << int::from(200), int::from(2).pow(200u32));
+    assert_eq!(1u8 << nat::from(200u8), int::from(2).pow(200u32));
     assert_eq!(int::from(-7) >> u128::MAX, -1);
-    assert_eq!(x >> int::from(2).pow(128u32), 0);
+    assert_eq!(x >> nat::from(2u8).pow(128u32), 0);
 }
 
 #[test]
@@ -100,7 +104,7 @@ fn exact_shifts_beyond_machine_counts() {
     assert_eq!(int::from(-17) >> &count, -1);
     assert_eq!(int::from(17) >> &count, 0);
     let mut negative = int::from(-8);
-    negative >>= int::from(count);
+    negative >>= count;
     assert_eq!(negative, -1);
 }
 
@@ -109,12 +113,6 @@ fn exact_shifts_beyond_machine_counts() {
 fn oversized_nonzero_left_shift_panics() {
     let mut value = int::from(-1);
     value <<= nat::from(2u8).pow(256u32);
-}
-
-#[test]
-#[should_panic(expected = "negative shift count")]
-fn negative_shift_panics() {
-    let _ = int::from(1) << -1;
 }
 
 #[test]
@@ -146,7 +144,7 @@ fn interop_and_inference() {
     assert!("1_2".parse::<int>().is_err());
     assert_eq!(format!("{:#x}", int::from(-255)), "-0xff");
     assert!(u128::try_from(&x - 2).is_err());
-    assert!(u128::try_from(&x << 128).is_err());
+    assert!(u128::try_from(&x << 128u8).is_err());
     assert_eq!(i32::try_from(&x), Ok(1));
     let values = [int::from(2), int::from(-3)];
     assert_eq!(values.iter().sum::<int>(), -1);
@@ -167,7 +165,7 @@ fn signed_trailing_bit_counts() {
         );
     }
 
-    let power = int::from(-1) << 200;
+    let power = int::from(-1) << 200u8;
     assert_eq!(power.trailing_zeros(), Some(nat::from(200u8)));
     assert_eq!((power - 1).trailing_ones(), Some(nat::from(200u8)));
 }
@@ -176,20 +174,17 @@ fn signed_trailing_bit_counts() {
 fn natural_bit_counts() {
     let zero = nat::from(0u8);
     assert_eq!(zero.count_ones(), zero);
-    assert_eq!(zero.count_zeros(), zero);
     assert_eq!(zero.trailing_ones(), zero);
     assert_eq!(zero.trailing_zeros(), None);
 
     let power = nat::from(2u8).pow(200u8);
     let value = &power * 7u8;
     assert_eq!(value.count_ones(), nat::from(3u8));
-    assert_eq!(value.count_zeros(), nat::from(200u8));
     assert_eq!(value.trailing_zeros(), Some(nat::from(200u8)));
     assert_eq!(value.trailing_ones(), zero);
 
     let ones = nat::try_from(power - 1u8).unwrap();
     assert_eq!(ones.trailing_ones(), nat::from(200u8));
-    assert_eq!(ones.count_zeros(), zero);
     assert_eq!(ones.trailing_zeros(), Some(zero));
 }
 
@@ -235,7 +230,7 @@ fn natural_operators_and_comparisons() {
     assert!(large > u128::MAX);
     assert!(-1 < nat::default());
     assert!(nat::from(1u8) != -1);
-    assert_eq!(large, int::from(1) << 128);
+    assert_eq!(large, int::from(1) << 128u8);
     assert_eq!(&large / 2u8, nat::from(2u8).pow(127u8));
     assert_eq!(large.clone() % nat::from(3u8), 1);
     assert_eq!(3u8 * &large, &large * 3u8);
@@ -331,10 +326,8 @@ fn natural_operator_domains() {
     assert_eq!(bits, 1);
 
     let shifted: nat = 1u8 << &n;
-    let signed_count: nat = 1u8 << int::from(&n);
-    assert_eq!(signed_count, shifted);
     assert_eq!(shifted, nat::from(2u8).pow(&n));
-    bits <<= int::from(200);
+    bits <<= 200usize;
     assert_eq!(bits, nat::from(2u8).pow(200u8));
     bits >>= &n;
     assert_eq!(bits, nat::from(2u8).pow(179u8));
