@@ -100,15 +100,3 @@ impl core::str::FromStr for int {
         Self::from_str_radix(s, 10)
     }
 }
-
-macro_rules! format_int {
-    ($($fmt:ident),+) => {$(
-        impl core::fmt::$fmt for int {
-            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                core::fmt::$fmt::fmt(&self.0, f)
-            }
-        }
-    )+}
-}
-
-format_int!(Display, Binary, Octal, LowerHex, UpperHex);

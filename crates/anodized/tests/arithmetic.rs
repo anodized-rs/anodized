@@ -17,5 +17,5 @@ pub fn collatz(n: nat) -> nat {
 }
 
 fn f(n: &nat) -> nat {
-    if n % 2 == 0 { n / 2 } else { 3 * n + 1 }
+    if n % 2u8 == 0 { n / 2u8 } else { 3u8 * n + 1u8 }
 }

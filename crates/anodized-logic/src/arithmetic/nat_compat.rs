@@ -1,4 +1,5 @@
-use super::{NatOperand, int, nat};
+use super::{IntOperand, NatOperand, int, nat};
+use core::cmp::Ordering;
 use num_bigint::{BigInt, BigUint, TryFromBigIntError};
 use std::borrow::Cow;
 
@@ -13,6 +14,37 @@ impl<T: NatOperand + ?Sized> NatOperand for &T {
         T::as_nat(self)
     }
 }
+
+impl From<&nat> for nat {
+    fn from(value: &nat) -> Self {
+        value.clone()
+    }
+}
+
+impl From<bool> for nat {
+    /// Converts `false` to zero and `true` to one.
+    fn from(value: bool) -> Self {
+        Self(BigUint::from(value))
+    }
+}
+
+macro_rules! to_primitives {
+    ($($ty:ty),+) => {$(
+        impl TryFrom<nat> for $ty {
+            type Error = TryFromBigIntError<BigUint>;
+            fn try_from(value: nat) -> Result<Self, Self::Error> { value.0.try_into() }
+        }
+
+        impl TryFrom<&nat> for $ty {
+            type Error = TryFromBigIntError<()>;
+            fn try_from(value: &nat) -> Result<Self, Self::Error> { (&value.0).try_into() }
+        }
+    )+};
+}
+
+to_primitives!(
+    i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+);
 
 macro_rules! unsigned_conversions {
     ($($ty:ty),+) => {$(
@@ -49,6 +81,46 @@ macro_rules! signed_conversions {
 }
 
 signed_conversions!(i8, i16, i32, i64, i128, isize);
+
+fn cmp_integer(lhs: &nat, rhs: &int) -> Ordering {
+    if rhs.is_negative() {
+        Ordering::Greater
+    } else {
+        lhs.0.cmp(rhs.0.magnitude())
+    }
+}
+
+macro_rules! integer_comparisons {
+    ($($ty:ty),+) => {$(
+        impl PartialEq<$ty> for nat {
+            fn eq(&self, rhs: &$ty) -> bool {
+                cmp_integer(self, &rhs.as_int()).is_eq()
+            }
+        }
+
+        impl PartialOrd<$ty> for nat {
+            fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> {
+                Some(cmp_integer(self, &rhs.as_int()))
+            }
+        }
+
+        impl PartialEq<nat> for $ty {
+            fn eq(&self, rhs: &nat) -> bool {
+                rhs == self
+            }
+        }
+
+        impl PartialOrd<nat> for $ty {
+            fn partial_cmp(&self, rhs: &nat) -> Option<Ordering> {
+                rhs.partial_cmp(self).map(Ordering::reverse)
+            }
+        }
+    )+};
+}
+
+integer_comparisons!(
+    int, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+);
 
 impl TryFrom<int> for nat {
     type Error = TryFromBigIntError<BigInt>;
