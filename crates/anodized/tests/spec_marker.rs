@@ -8,7 +8,7 @@ use anodized::{spec, types::Spec};
 #[spec(
     maintains: [
         // Something something...
-        todo!()
+        todo!(),
     ],
 )]
 struct T;

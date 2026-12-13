@@ -9,8 +9,14 @@ fn make_complex_spec_item_fn() -> SpecItemFn {
         #[spec(
             requires: COND_1,
             #[cfg(META_1)]
-            requires: [COND_2, COND_3],
-            maintains: [COND_4, COND_5],
+            requires: [
+                COND_2,
+                COND_3,
+            ],
+            maintains: [
+                COND_4,
+                COND_5,
+            ],
             #[cfg(META_2)]
             maintains: COND_6,
             captures: [
@@ -179,11 +185,7 @@ fn default_instrument_item_fn() {
 #[test]
 fn type_spec_enforcement_instrument_item_fn() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            requires: COND_1,
-            maintains: COND_2,
-            ensures: |OUT_PAT| COND_3,
-        )]
+        #[spec(requires: COND_1, maintains: COND_2, ensures: |OUT_PAT| COND_3)]
         fn FUNC(
             INPUT_1: Spec!(TYPE_1),
             INPUT_2: Spec!(&mut TYPE_2, inout),
@@ -565,11 +567,7 @@ fn simple_ensures() {
 #[test]
 fn simple_async_requires_maintains_and_ensures() {
     let mut spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            requires: CONDITION_1,
-            maintains: CONDITION_2,
-            ensures: CONDITION_3,
-        )]
+        #[spec(requires: CONDITION_1, maintains: CONDITION_2, ensures: CONDITION_3)]
         async fn FUNCTION() -> RET_TYPE { BODY }
     };
 
@@ -610,9 +608,18 @@ fn simple_async_requires_maintains_and_ensures() {
 fn multiple_conditions_in_clauses() {
     let mut spec_item_fn: SpecItemFn = parse_quote! {
         #[spec(
-            requires: [CONDITION_1, CONDITION_2],
-            maintains: [CONDITION_3, CONDITION_4],
-            ensures: [CONDITION_5, CONDITION_6],
+            requires: [
+                CONDITION_1,
+                CONDITION_2,
+            ],
+            maintains: [
+                CONDITION_3,
+                CONDITION_4,
+            ],
+            ensures: [
+                CONDITION_5,
+                CONDITION_6,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };
@@ -806,9 +813,15 @@ fn cfg_on_single_and_list_conditions() {
         #[spec(
             #[cfg(SETTING_1)]
             requires: CONDITION_1,
-            maintains: [CONDITION_2, CONDITION_3],
+            maintains: [
+                CONDITION_2,
+                CONDITION_3,
+            ],
             #[cfg(SETTING_2)]
-            ensures: [CONDITION_4, CONDITION_5],
+            ensures: [
+                CONDITION_4,
+                CONDITION_5,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };
@@ -864,13 +877,22 @@ fn complex_mixed_conditions() {
         #[spec(
             requires: CONDITION_1,
             #[cfg(SETTING_1)]
-            requires: [CONDITION_2, CONDITION_3],
-            maintains: [CONDITION_4, CONDITION_5],
+            requires: [
+                CONDITION_2,
+                CONDITION_3,
+            ],
+            maintains: [
+                CONDITION_4,
+                CONDITION_5,
+            ],
             #[cfg(SETTING_2)]
             maintains: CONDITION_6,
             ensures: CONDITION_7,
             #[cfg(SETTING_3)]
-            ensures: [CONDITION_8, CONDITION_9],
+            ensures: [
+                CONDITION_8,
+                CONDITION_9,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };
