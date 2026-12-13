@@ -1084,13 +1084,7 @@ fn captures_edge_case_array_of_cast_exprs() {
         maintains: vec![],
         captures: vec![Capture {
             pat: parse_quote! { r8g8b8 },
-            expr: parse_quote! {
-                [
-                    r as u8,
-                    g as u8,
-                    b as u8,
-                ]
-            },
+            expr: parse_quote! { [r as u8, g as u8, b as u8] },
         }],
         ensures: vec![],
         span: Span::call_site(),
