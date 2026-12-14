@@ -49,8 +49,8 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                             fn_spec.qualifiers,
                             &item_fn.sig.ident,
                         );
-                        let spec_requires_fn = self.build_requires_fn(&item_fn.sig, &fn_spec);
-                        let spec_ensures_fn = self.build_ensures_fn(&item_fn.sig, &fn_spec);
+                        let spec_requires_fn = self.build_requires_fn(&fn_spec, &item_fn.sig);
+                        let spec_ensures_fn = self.build_ensures_fn(&fn_spec, &item_fn.sig);
 
                         new_items.push(ImplItem::Const(spec_qualifiers_const));
                         new_items.push(ImplItem::Fn(spec_requires_fn));

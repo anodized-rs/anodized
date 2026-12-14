@@ -218,8 +218,8 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 spec.qualifiers,
                 &item_fn.sig.ident,
             );
-            let spec_requires_fn: ItemFn = self.build_requires_fn(&item_fn.sig, &spec);
-            let spec_ensures_fn: ItemFn = self.build_ensures_fn(&item_fn.sig, &spec);
+            let spec_requires_fn: ItemFn = self.build_requires_fn(&spec, &item_fn.sig);
+            let spec_ensures_fn: ItemFn = self.build_ensures_fn(&spec, &item_fn.sig);
 
             spec_qualifiers_const.to_tokens(&mut tokens);
             spec_requires_fn.to_tokens(&mut tokens);

@@ -50,8 +50,8 @@ impl Mode {
 
                     if self.emits_fn_spec_items() {
                         // Embed `spec` elements as `__anodized_fn_*` items.
-                        let spec_requires_fn = self.build_requires_fn(&func.sig, &fn_spec);
-                        let spec_ensures_fn = self.build_ensures_fn(&func.sig, &fn_spec);
+                        let spec_requires_fn = self.build_requires_fn(&fn_spec, &func.sig);
+                        let spec_ensures_fn = self.build_ensures_fn(&fn_spec, &func.sig);
 
                         new_trait_items.push(TraitItem::Fn(spec_requires_fn));
                         new_trait_items.push(TraitItem::Fn(spec_ensures_fn));
@@ -208,8 +208,8 @@ Instead, ensure that both the trait and the impl fn have a `#[spec]` annotation.
 
                     if self.emits_fn_spec_items() {
                         // Embed `spec` elements as `__anodized_fn_*` items.
-                        let spec_requires_fn = self.build_requires_fn(&func.sig, &fn_spec);
-                        let spec_ensures_fn = self.build_ensures_fn(&func.sig, &fn_spec);
+                        let spec_requires_fn = self.build_requires_fn(&fn_spec, &func.sig);
+                        let spec_ensures_fn = self.build_ensures_fn(&fn_spec, &func.sig);
 
                         new_items.push(ImplItem::Fn(spec_requires_fn));
                         new_items.push(ImplItem::Fn(spec_ensures_fn));

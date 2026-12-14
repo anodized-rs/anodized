@@ -31,7 +31,7 @@ impl Mode {
     }
 
     /// Build the sibling `fn` to embed the precondition of a function or method.
-    pub fn build_requires_fn<F: Parse>(&self, sig: &Signature, spec: &FnSpec) -> F {
+    pub fn build_requires_fn<F: Parse>(&self, spec: &FnSpec, sig: &Signature) -> F {
         let mut requires_sig = sig.clone();
         requires_sig.ident = format_ident!("__anodized_fn_requires_{}", sig.ident);
         requires_sig.output = parse_quote!(-> bool);
@@ -49,7 +49,7 @@ impl Mode {
     }
 
     /// Build the sibling `fn` to embed the postcondition of a function or method.
-    pub fn build_ensures_fn<F: Parse>(&self, sig: &Signature, spec: &FnSpec) -> F {
+    pub fn build_ensures_fn<F: Parse>(&self, spec: &FnSpec, sig: &Signature) -> F {
         let mut ensures_sig = sig.clone();
         ensures_sig.ident = format_ident!("__anodized_fn_ensures_{}", sig.ident);
         let output_binder = match &sig.output {
