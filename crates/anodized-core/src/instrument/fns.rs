@@ -2,7 +2,7 @@
 #[path = "fns_tests.rs"]
 mod fns_tests;
 
-use quote::ToTokens;
+use quote::{ToTokens, format_ident};
 use syn::{
     Attribute, Block, Expr, Ident, Meta, Pat, Path, ReturnType, Signature, Stmt, Type,
     parse::{Parse, Result},
@@ -30,72 +30,56 @@ impl Mode {
         Ok(())
     }
 
-    pub fn build_requires_fn<F: Parse>(&self, _sig: &Signature, _spec: &FnSpec) -> F {
-        todo!()
-    }
+    /// Build the sibling `fn` to embed the precondition of a function or method.
+    pub fn build_requires_fn<F: Parse>(&self, sig: &Signature, spec: &FnSpec) -> F {
+        let mut requires_sig = sig.clone();
+        requires_sig.ident = format_ident!("__anodized_fn_requires_{}", sig.ident);
+        requires_sig.output = parse_quote!(-> bool);
 
-    pub fn build_ensures_fn<F: Parse>(&self, _sig: &Signature, _spec: &FnSpec) -> F {
-        todo!()
-    }
-
-    pub fn build_precondition_fn_sig(
-        &self,
-        attrs: &mut Vec<Attribute>,
-        prefix: &str,
-        sig: &Signature,
-    ) -> Signature {
-        if let Self::Static(SpecEncoding::Charon) = self {
-            let sibling = syn::LitStr::new(&sig.ident.to_string(), sig.ident.span());
-            attrs.push(parse_quote!(
-                #[charon::contract(kind = "precondition", for = #sibling)]
-            ));
-        }
-        Signature {
-            constness: sig.constness,
-            asyncness: sig.asyncness,
-            unsafety: sig.unsafety,
-            abi: sig.abi.clone(),
-            fn_token: sig.fn_token,
-            ident: syn::Ident::new(&format!("{prefix}_{}", sig.ident), sig.ident.span()),
-            generics: sig.generics.clone(),
-            paren_token: sig.paren_token,
-            inputs: sig.inputs.clone(),
-            variadic: sig.variadic.clone(),
-            output: parse_quote!(-> bool),
+        let maybe_charon_attr = self.charon_contract_attr("precondition", &sig.ident);
+        let body =
+            Self::build_precondition_fn_body(&spec.input_specs, &spec.requires, &spec.maintains);
+        parse_quote! {
+            #[doc(hidden)]
+            #[allow(warnings)]
+            #maybe_charon_attr
+            #requires_sig #body
         }
     }
 
-    pub fn build_postcondition_fn_sig(
-        &self,
-        attrs: &mut Vec<Attribute>,
-        prefix: &str,
-        sig: &Signature,
-    ) -> Signature {
-        if let Self::Static(SpecEncoding::Charon) = self {
-            let sibling = syn::LitStr::new(&sig.ident.to_string(), sig.ident.span());
-            attrs.push(parse_quote!(
-                #[charon::contract(kind = "postcondition", for = #sibling)]
-            ));
-        }
-        let mut inputs = sig.inputs.clone();
+    /// Build the sibling `fn` to embed the postcondition of a function or method.
+    pub fn build_ensures_fn<F: Parse>(&self, sig: &Signature, spec: &FnSpec) -> F {
+        let mut ensures_sig = sig.clone();
+        ensures_sig.ident = format_ident!("__anodized_fn_ensures_{}", sig.ident);
         let output_binder = match &sig.output {
-            ReturnType::Type(_, return_type) => parse_quote! { __anodized_output: #return_type },
-            ReturnType::Default => parse_quote! { __anodized_output: () },
+            ReturnType::Type(_, ty) => parse_quote!(__anodized_output: #ty),
+            ReturnType::Default => parse_quote!(__anodized_output: ()),
         };
-        inputs.push(output_binder);
+        ensures_sig.inputs.push(output_binder);
+        ensures_sig.output = parse_quote!(-> bool);
 
-        Signature {
-            constness: sig.constness,
-            asyncness: sig.asyncness,
-            unsafety: sig.unsafety,
-            abi: sig.abi.clone(),
-            fn_token: sig.fn_token,
-            ident: syn::Ident::new(&format!("{prefix}_{}", sig.ident), sig.ident.span()),
-            generics: sig.generics.clone(),
-            paren_token: sig.paren_token,
-            inputs,
-            variadic: sig.variadic.clone(),
-            output: parse_quote!(-> bool),
+        let maybe_charon_attr = self.charon_contract_attr("postcondition", &sig.ident);
+        let body = Self::build_postcondition_fn_body(
+            &spec.input_specs,
+            spec.output_spec_flag.then_some(&sig.output),
+            &spec.maintains,
+            &spec.captures,
+            &spec.ensures,
+        );
+        parse_quote! {
+            #[doc(hidden)]
+            #[allow(warnings)]
+            #maybe_charon_attr
+            #ensures_sig #body
+        }
+    }
+
+    fn charon_contract_attr(&self, kind: &str, fn_ident: &Ident) -> Option<Attribute> {
+        if let Self::Static(SpecEncoding::Charon) = self {
+            let name = syn::LitStr::new(&fn_ident.to_string(), fn_ident.span());
+            Some(parse_quote!(#[charon::contract(kind = #kind, for = #name)]))
+        } else {
+            None
         }
     }
 
