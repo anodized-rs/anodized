@@ -218,42 +218,8 @@ Instead, you likely need to place a `#[spec]` attribute on an enclosing trait or
                 spec.qualifiers,
                 &item_fn.sig.ident,
             );
-            let mut spec_requires_attrs = attrs.to_vec();
-            let spec_requires_sig = self.build_precondition_fn_sig(
-                &mut spec_requires_attrs,
-                "__anodized_fn_requires",
-                &item_fn.sig,
-            );
-            let spec_requires_body = Self::build_precondition_fn_body(
-                &spec.input_specs,
-                &spec.requires,
-                &spec.maintains,
-            );
-            let spec_requires_fn = ItemFn {
-                attrs: spec_requires_attrs,
-                vis: syn::Visibility::Inherited,
-                sig: spec_requires_sig,
-                block: Box::new(spec_requires_body),
-            };
-            let mut spec_ensures_attrs = attrs.to_vec();
-            let spec_ensures_sig = self.build_postcondition_fn_sig(
-                &mut spec_ensures_attrs,
-                "__anodized_fn_ensures",
-                &item_fn.sig,
-            );
-            let spec_ensures_body = Self::build_postcondition_fn_body(
-                &spec.input_specs,
-                spec.output_spec_flag.then_some(&item_fn.sig.output),
-                &spec.maintains,
-                &spec.captures,
-                &spec.ensures,
-            );
-            let spec_ensures_fn = ItemFn {
-                attrs: spec_ensures_attrs,
-                vis: syn::Visibility::Inherited,
-                sig: spec_ensures_sig,
-                block: Box::new(spec_ensures_body),
-            };
+            let spec_requires_fn: ItemFn = self.build_requires_fn(&spec, &item_fn.sig);
+            let spec_ensures_fn: ItemFn = self.build_ensures_fn(&spec, &item_fn.sig);
 
             spec_qualifiers_const.to_tokens(&mut tokens);
             spec_requires_fn.to_tokens(&mut tokens);
