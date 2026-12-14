@@ -39,6 +39,7 @@ impl Mode {
         let maybe_charon_attr = self.charon_contract_attr("precondition", &sig.ident);
         let body =
             Self::build_precondition_fn_body(&spec.input_specs, &spec.requires, &spec.maintains);
+
         parse_quote! {
             #[doc(hidden)]
             #[allow(warnings)]
@@ -66,6 +67,7 @@ impl Mode {
             &spec.captures,
             &spec.ensures,
         );
+
         parse_quote! {
             #[doc(hidden)]
             #[allow(warnings)]
