@@ -82,6 +82,23 @@ fn simple_capture() {
     assert_eq!(increment_counter(0), 1);
 }
 
+#[cfg(any(anodized_embed_specs, anodized_charon))]
+#[test]
+fn embedded_postcondition_captures_entry_value() {
+    #[spec(captures: old_x = *x, ensures: *x != old_x)]
+    fn flip(x: &mut bool) {
+        *x = !*x;
+    }
+
+    for mut x in [false, true] {
+        assert!(__anodized_fn_requires_flip(&mut x));
+        let post = __anodized_fn_ensures_flip(&mut x);
+        #[allow(clippy::let_unit_value)]
+        let output = flip(&mut x);
+        assert!(post(&mut x, output));
+    }
+}
+
 #[test]
 fn capture_with_explicit_alias() {
     let mut container = Container::new();
