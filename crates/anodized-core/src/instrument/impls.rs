@@ -2,9 +2,7 @@
 #[path = "impls_tests.rs"]
 mod impls_tests;
 
-use syn::{
-    Attribute, Error, ImplItem, ImplItemFn, ItemImpl, Result, ReturnType, Visibility, parse_quote,
-};
+use syn::{Attribute, Error, ImplItem, ItemImpl, Result, ReturnType, parse_quote};
 
 use crate::{
     EmptySpec,
@@ -51,44 +49,8 @@ Instead, ensure that both the impl block and the fn have a `#[spec]` annotation.
                             fn_spec.qualifiers,
                             &item_fn.sig.ident,
                         );
-                        let mut spec_requires_attrs = attrs.to_vec();
-                        let spec_requires_sig = self.build_precondition_fn_sig(
-                            &mut spec_requires_attrs,
-                            "__anodized_fn_requires",
-                            &item_fn.sig,
-                        );
-                        let spec_requires_body = Self::build_precondition_fn_body(
-                            &fn_spec.input_specs,
-                            &fn_spec.requires,
-                            &fn_spec.maintains,
-                        );
-                        let spec_requires_fn = ImplItemFn {
-                            attrs: spec_requires_attrs,
-                            sig: spec_requires_sig,
-                            block: spec_requires_body,
-                            vis: Visibility::Inherited,
-                            defaultness: None,
-                        };
-                        let mut spec_ensures_attrs = attrs.to_vec();
-                        let spec_ensures_sig = self.build_postcondition_fn_sig(
-                            &mut spec_ensures_attrs,
-                            "__anodized_fn_ensures",
-                            &item_fn.sig,
-                        );
-                        let spec_ensures_body = Self::build_postcondition_fn_body(
-                            &fn_spec.input_specs,
-                            fn_spec.output_spec_flag.then_some(&item_fn.sig.output),
-                            &fn_spec.maintains,
-                            &fn_spec.captures,
-                            &fn_spec.ensures,
-                        );
-                        let spec_ensures_fn = ImplItemFn {
-                            attrs: spec_ensures_attrs,
-                            sig: spec_ensures_sig,
-                            block: spec_ensures_body,
-                            vis: Visibility::Inherited,
-                            defaultness: None,
-                        };
+                        let spec_requires_fn = self.build_requires_fn(&item_fn.sig, &fn_spec);
+                        let spec_ensures_fn = self.build_ensures_fn(&item_fn.sig, &fn_spec);
 
                         new_items.push(ImplItem::Const(spec_qualifiers_const));
                         new_items.push(ImplItem::Fn(spec_requires_fn));
