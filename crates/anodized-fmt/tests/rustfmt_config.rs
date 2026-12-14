@@ -85,3 +85,57 @@ fn resolve_rustfmt_settings_per_file() {
     }
     assert!(check.status().unwrap().success());
 }
+
+#[test]
+fn does_not_collapse_spec_fields_when_field_init_shorthand_is_enabled() {
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    fs::write(
+        root.join("rustfmt.toml"),
+        "use_field_init_shorthand = true\n",
+    )
+    .unwrap();
+
+    let source = "\
+#[spec(requires: requires)]
+fn f(requires: bool) {}
+
+#[spec(pure,requires:requires,ensures:ensures)]
+fn g(requires: bool, ensures: fn(bool) -> bool) -> bool {
+    true
+}
+";
+    let expected = "\
+#[spec(requires: requires)]
+fn f(requires: bool) {}
+
+#[spec(pure, requires: requires, ensures: ensures)]
+fn g(requires: bool, ensures: fn(bool) -> bool) -> bool {
+    true
+}
+";
+    let file = root.join("shorthand.rs");
+    fs::write(&file, source).unwrap();
+
+    let cli = env!("CARGO_BIN_EXE_anodized-fmt");
+    let output = Command::new(cli)
+        .current_dir(root)
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), expected);
+
+    // Formatting a second time must be a no-op.
+    let check = Command::new(cli)
+        .current_dir(root)
+        .args(["--check", "--quiet"])
+        .arg(&file)
+        .status()
+        .unwrap();
+    assert!(check.success());
+}
