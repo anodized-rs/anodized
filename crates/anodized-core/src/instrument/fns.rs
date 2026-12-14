@@ -30,6 +30,14 @@ impl Mode {
         Ok(())
     }
 
+    pub fn build_requires_fn<F: Parse>(&self, _sig: &Signature, _spec: &FnSpec) -> F {
+        todo!()
+    }
+
+    pub fn build_ensures_fn<F: Parse>(&self, _sig: &Signature, _spec: &FnSpec) -> F {
+        todo!()
+    }
+
     pub fn build_precondition_fn_sig(
         &self,
         attrs: &mut Vec<Attribute>,
