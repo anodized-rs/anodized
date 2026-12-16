@@ -6,13 +6,13 @@ use syn::{
 
 pub(super) fn rename_receiver(expr: &Expr, replacement: &Ident) -> Expr {
     let mut expr = expr.clone();
-    RenameReceiver(replacement).visit_expr_mut(&mut expr);
+    ReceiverRenamer(replacement).visit_expr_mut(&mut expr);
     expr
 }
 
-struct RenameReceiver<'a>(&'a Ident);
+struct ReceiverRenamer<'a>(&'a Ident);
 
-impl VisitMut for RenameReceiver<'_> {
+impl VisitMut for ReceiverRenamer<'_> {
     fn visit_expr_path_mut(&mut self, path: &mut ExprPath) {
         if path.path.is_ident("self") {
             path.path = self.0.clone().into();
@@ -30,7 +30,7 @@ impl VisitMut for RenameReceiver<'_> {
     }
 }
 
-impl RenameReceiver<'_> {
+impl ReceiverRenamer<'_> {
     fn rename_macro_args(&self, tokens: TokenStream) -> TokenStream {
         let mut tokens = tokens.into_iter().peekable();
         let mut result = TokenStream::new();
