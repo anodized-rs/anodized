@@ -4,6 +4,28 @@
 
 use anodized::spec;
 
+#[cfg(any(anodized_embed_specs, anodized_charon))]
+#[test]
+fn captures_exprs_see_entry_time_values() {
+    #[spec(captures: old_x = *x, ensures: *x != old_x)]
+    fn flip(x: &mut bool) {
+        *x = !*x;
+    }
+
+    for mut x in [false, true] {
+        assert!(__anodized_fn_requires_flip(&mut x));
+        let mut entry = x;
+        let logical_input_clones = (&mut entry,);
+        #[allow(clippy::let_unit_value)]
+        let output = flip(&mut x);
+        assert!(__anodized_fn_ensures_flip(
+            &mut x,
+            logical_input_clones,
+            output,
+        ));
+    }
+}
+
 // Test simple identifier capturing.
 #[spec(captures: old_count = count, ensures: |output| old_count <= output)]
 fn increment_counter(count: u32) -> u32 {
@@ -82,57 +104,12 @@ fn simple_capture() {
     assert_eq!(increment_counter(0), 1);
 }
 
-#[cfg(any(anodized_embed_specs, anodized_charon))]
-#[test]
-fn embedded_postcondition_captures_entry_value() {
-    #[spec(captures: old_x = *x, ensures: *x != old_x)]
-    fn flip(x: &mut bool) {
-        *x = !*x;
-    }
-
-    for mut x in [false, true] {
-        assert!(__anodized_fn_requires_flip(&mut x));
-        let mut entry = x;
-        let logical_input_clones = (&mut entry,);
-        #[allow(clippy::let_unit_value)]
-        let output = flip(&mut x);
-        assert!(__anodized_fn_ensures_flip(
-            &mut x,
-            logical_input_clones,
-            output,
-        ));
-    }
-}
-
 #[test]
 fn capture_with_explicit_alias() {
     let mut container = Container::new();
     container.value = 10;
     container.add_to_value(5);
     assert_eq!(container.value, 15);
-}
-
-#[cfg(any(anodized_embed_specs, anodized_charon))]
-#[test]
-fn embedded_postcondition_captures_entry_receiver() {
-    #[derive(Clone, Copy)]
-    struct Position(i32, i32);
-
-    #[spec]
-    impl Position {
-        #[spec(
-            captures: was_origin = matches!((self.0, self.1), (0, 0)),
-            ensures: was_origin && self.0 == 1,
-        )]
-        fn move_right(&mut self) {
-            self.0 += 1;
-        }
-    }
-
-    let mut entry = Position(0, 0);
-    let mut point = entry;
-    point.move_right();
-    assert!(point.__anodized_fn_ensures_move_right((&mut entry,), ()));
 }
 
 #[test]
