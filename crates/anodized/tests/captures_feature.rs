@@ -112,6 +112,29 @@ fn capture_with_explicit_alias() {
     assert_eq!(container.value, 15);
 }
 
+#[cfg(any(anodized_embed_specs, anodized_charon))]
+#[test]
+fn embedded_postcondition_captures_entry_receiver() {
+    #[derive(Clone, Copy)]
+    struct Position(i32, i32);
+
+    #[spec]
+    impl Position {
+        #[spec(
+            captures: was_origin = matches!((self.0, self.1), (0, 0)),
+            ensures: was_origin && self.0 == 1,
+        )]
+        fn move_right(&mut self) {
+            self.0 += 1;
+        }
+    }
+
+    let mut entry = Position(0, 0);
+    let mut point = entry;
+    point.move_right();
+    assert!(point.__anodized_fn_ensures_move_right((&mut entry,), ()));
+}
+
 #[test]
 fn multiple_captures() {
     let mut container = Container::new();

@@ -7,6 +7,7 @@ use syn::{
 
 use crate::{EmptySpec, FnSpec, InputSpec};
 
+mod exprs;
 pub mod fns;
 pub mod hax;
 pub mod impls;

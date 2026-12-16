@@ -12,7 +12,7 @@ use syn::{
 
 use crate::{
     Capture, Condition, FnSpec, InputSpec, PostCondition,
-    instrument::{CheckSettings, Mode, SpecEncoding, patterns::TamePat},
+    instrument::{CheckSettings, Mode, SpecEncoding, exprs::rename_receiver, patterns::TamePat},
     qualifiers::FnQualifiers,
 };
 
@@ -166,12 +166,25 @@ impl Mode {
         ensures: &[PostCondition],
     ) -> Block {
         let mut stmts: Vec<Stmt> = vec![];
+
         if !captures.is_empty() {
-            let inputs = input_specs.iter().map(|input| &input.name);
+            let mut inputs: Vec<_> = input_specs.iter().map(|input| &input.name).collect();
+            let entry_self = Ident::new("__anodized_self", proc_macro2::Span::mixed_site());
+
+            let has_receiver = matches!(inputs.first(), Some(name) if *name == "self");
+            if has_receiver {
+                inputs[0] = &entry_self;
+            }
+
             let patterns = captures.iter().map(|capture| &capture.pat);
-            let values = captures
-                .iter()
-                .map(|capture| build_capture_eval(&capture.expr));
+            let values = captures.iter().map(|capture| {
+                if has_receiver {
+                    build_capture_eval(&rename_receiver(&capture.expr, &entry_self))
+                } else {
+                    build_capture_eval(&capture.expr)
+                }
+            });
+
             stmts.push(parse_quote! {
                 let (#(#patterns,)*) = {
                     let (#(#inputs,)*) = __anodized_inputs;
@@ -179,6 +192,7 @@ impl Mode {
                 };
             });
         }
+
         emit_postcondition_checks(
             input_specs,
             output_spec,
@@ -187,6 +201,7 @@ impl Mode {
             &mut stmts,
             |eval, _, _, _| eval.clone(),
         );
+
         parse_quote! {
             {
                 #(#stmts)*
