@@ -52,6 +52,13 @@ impl Mode {
     pub fn build_ensures_fn<F: Parse>(&self, spec: &FnSpec, sig: &Signature) -> F {
         let mut ensures_sig = sig.clone();
         ensures_sig.ident = format_ident!("__anodized_fn_ensures_{}", sig.ident);
+        let input_types = sig.inputs.iter().map(|arg| match arg {
+            syn::FnArg::Receiver(receiver) => &receiver.ty,
+            syn::FnArg::Typed(input) => &input.ty,
+        });
+        ensures_sig
+            .inputs
+            .push(parse_quote!(__anodized_inputs: (#(#input_types,)*)));
         let output_binder = match &sig.output {
             ReturnType::Type(_, ty) => parse_quote!(__anodized_output: #ty),
             ReturnType::Default => parse_quote!(__anodized_output: ()),
@@ -159,10 +166,19 @@ impl Mode {
         ensures: &[PostCondition],
     ) -> Block {
         let mut stmts: Vec<Stmt> = vec![];
-        let output_eval: Expr = parse_quote! {
-            ::anodized::__::eval_once(|| { __anodized_output })
-        };
-        emit_captures_and_output_binding(captures, output_eval, &mut stmts);
+        if !captures.is_empty() {
+            let inputs = input_specs.iter().map(|input| &input.name);
+            let patterns = captures.iter().map(|capture| &capture.pat);
+            let values = captures
+                .iter()
+                .map(|capture| build_capture_eval(&capture.expr));
+            stmts.push(parse_quote! {
+                let (#(#patterns,)*) = {
+                    let (#(#inputs,)*) = __anodized_inputs;
+                    (#(#values,)*)
+                };
+            });
+        }
         emit_postcondition_checks(
             input_specs,
             output_spec,
