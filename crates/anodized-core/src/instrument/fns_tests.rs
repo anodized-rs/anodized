@@ -21,7 +21,7 @@ fn make_complex_spec_item_fn() -> SpecItemFn {
             maintains: COND_6,
             captures: [
                 ALIAS_1 = EXPR_1,
-                (ALIAS_2, ALIAS_3) = EXPR_2,
+                (ALIAS_2, ALIAS_3) = self.EXPR_2,
             ],
             ensures: |PAT_1| COND_7,
             #[cfg(META_3)]
@@ -61,12 +61,18 @@ fn embed_spec_item_fn() {
 
         #[doc(hidden)]
         #[allow(warnings)]
-        fn __anodized_fn_ensures_FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2, __anodized_output: RET_TYPE) -> bool {
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
-                ::anodized::__::eval_once(|| { __anodized_output }),
-            );
+        fn __anodized_fn_ensures_FUNC(
+            &self, PARAM_1: TYPE_1, PARAM_2: TYPE_2,
+            __anodized_inputs: (&Self, TYPE_1, TYPE_2,),
+            __anodized_output: RET_TYPE
+        ) -> bool {
+            let (ALIAS_1, (ALIAS_2, ALIAS_3),) = {
+                let (__anodized_self, PARAM_1, PARAM_2,) = __anodized_inputs;
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| __anodized_self.EXPR_2),
+                )
+            };
             let __anodized_post = true;
             let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_4);
             let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_5);
@@ -121,8 +127,7 @@ fn embed_spec_charon_item_fn() {
         #[doc(hidden)]
         #[allow(warnings)]
         #[charon::contract(kind = "postcondition", for = "FUNC")]
-        fn __anodized_fn_ensures_FUNC(__anodized_output: ()) -> bool {
-            let __anodized_output = ::anodized::__::eval_once(|| { __anodized_output });
+        fn __anodized_fn_ensures_FUNC(__anodized_inputs: (), __anodized_output: ()) -> bool {
             let __anodized_post = true;
             __anodized_post
         }
@@ -152,7 +157,7 @@ fn default_instrument_item_fn() {
             if !__anodized_pre {}
             let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
                 ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
+                ::anodized::__::eval(|| self.EXPR_2),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             let __anodized_post = true;
@@ -362,7 +367,7 @@ fn emit_try_fn_instrument_item_fn() {
             }
             let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
                 ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
+                ::anodized::__::eval(|| self.EXPR_2),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             let __anodized_post = true;
