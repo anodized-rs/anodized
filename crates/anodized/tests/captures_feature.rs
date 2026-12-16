@@ -92,10 +92,15 @@ fn embedded_postcondition_captures_entry_value() {
 
     for mut x in [false, true] {
         assert!(__anodized_fn_requires_flip(&mut x));
-        let post = __anodized_fn_ensures_flip(&mut x);
+        let mut entry = x;
+        let logical_input_clones = (&mut entry,);
         #[allow(clippy::let_unit_value)]
         let output = flip(&mut x);
-        assert!(post(&mut x, output));
+        assert!(__anodized_fn_ensures_flip(
+            &mut x,
+            logical_input_clones,
+            output,
+        ));
     }
 }
 
