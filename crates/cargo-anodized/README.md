@@ -21,7 +21,8 @@ cargo anodized run --release -- input.txt
 cargo anodized test --test integration -- --nocapture
 ```
 
-These commands append to the active `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` environment
-variable. Cargo gives those variables precedence over rustflags in Cargo configuration files.
+These commands preserve flags from `CARGO_ENCODED_RUSTFLAGS` or `RUSTFLAGS` and pass the
+combined flags to Cargo through `CARGO_ENCODED_RUSTFLAGS`. Cargo gives this variable
+precedence over rustflags in Cargo configuration files.
 With an explicit build target, Cargo normally applies rustflags only to target crates, so the
 host-built Anodized proc macro may compile without spec checks.

@@ -15,5 +15,6 @@ pub enum Error {
 }
 
 pub fn run(options: Options) -> Result<()> {
-    crate::cargo::with_checks("run", options.args).map_err(Error::from)
+    const RUSTFLAGS: &[&str] = &["--cfg", "anodized_panic", "--cfg", "anodized_print"];
+    crate::cargo::run("run", options.args, RUSTFLAGS).map_err(Error::from)
 }
