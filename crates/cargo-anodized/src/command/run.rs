@@ -1,8 +1,10 @@
 use std::{ffi::OsString, io};
 
 #[derive(clap::Args)]
+#[command(disable_help_flag = true)]
 pub struct Options {
     /// Arguments to pass to `cargo run`.
+    #[arg(allow_hyphen_values = true)]
     args: Vec<OsString>,
 }
 
@@ -14,7 +16,7 @@ pub enum Error {
     Io(#[from] io::Error),
 }
 
-pub fn run(options: Options) -> Result<()> {
+pub fn run(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
     const RUSTFLAGS: &[&str] = &["--cfg", "anodized_panic", "--cfg", "anodized_print"];
-    crate::cargo::run("run", options.args, RUSTFLAGS).map_err(Error::from)
+    crate::cargo::run("run", options.args, fwd_args, RUSTFLAGS).map_err(Error::from)
 }

@@ -1,8 +1,16 @@
 use std::{env, ffi::OsString, io, process::Command};
 
-pub fn run(subcommand: &str, args: Vec<OsString>, rustflags: &[&str]) -> io::Result<()> {
+pub fn run(
+    subcommand: &str,
+    args: Vec<OsString>,
+    fwd_args: Vec<OsString>,
+    rustflags: &[&str],
+) -> io::Result<()> {
     let mut cargo = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
     cargo.arg(subcommand).args(args);
+    if !fwd_args.is_empty() {
+        cargo.arg("--").args(fwd_args);
+    }
 
     if !rustflags.is_empty() {
         // Preserve argument boundaries, including spaces inside a compiler argument.

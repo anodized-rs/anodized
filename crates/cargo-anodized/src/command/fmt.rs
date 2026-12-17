@@ -1,5 +1,6 @@
 use std::{
     collections::BTreeSet as Set,
+    ffi::OsString,
     fs,
     io::Write,
     path::PathBuf,
@@ -33,6 +34,9 @@ type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("unexpected argument after `--` for `fmt`: {0:?}")]
+    UnexpectedArgument(OsString),
+
     #[error(transparent)]
     Io(#[from] std::io::Error),
 
@@ -52,7 +56,10 @@ pub enum Error {
     Format(#[from] anodized_fmt::FormatError),
 }
 
-pub fn fmt(options: Options) -> Result<()> {
+pub fn fmt(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
+    if let Some(arg) = fwd_args.into_iter().next() {
+        return Err(Error::UnexpectedArgument(arg));
+    }
     let Options {
         packages,
         manifest_path,

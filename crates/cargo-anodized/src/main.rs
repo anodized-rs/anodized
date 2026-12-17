@@ -31,14 +31,14 @@ fn main() {
 }
 
 fn run() -> Result<(), Error> {
-    let cli = parse_cargo_plugin_args(std::env::args_os())?;
+    let (cli, fwd_args) = parse_cargo_plugin_args(std::env::args_os())?;
 
     match cli.command {
-        Command::Fmt(options) => command::fmt::fmt(options)?,
-        Command::Run(options) => command::run::run(options)?,
-        Command::Test(options) => command::test::test(options)?,
+        Command::Fmt(options) => command::fmt::fmt(options, fwd_args)?,
+        Command::Run(options) => command::run::run(options, fwd_args)?,
+        Command::Test(options) => command::test::test(options, fwd_args)?,
         #[cfg(feature = "z3")]
-        Command::Z3Smt2In(options) => command::z3::emulate_smt2_in(options)?,
+        Command::Z3Smt2In(options) => command::z3::emulate_smt2_in(options, fwd_args)?,
     }
 
     Ok(())
@@ -48,7 +48,11 @@ fn run() -> Result<(), Error> {
 ///
 /// When invoked as `cargo anodized`, Cargo passes in `anodized` as the first argument. In that case
 /// suggest usage as `cargo anodized` instead of the actual executable name.
-fn parse_cargo_plugin_args(args: impl IntoIterator<Item = OsString>) -> Result<Cli, Error> {
+///
+/// Split arguments at the first `--`, and return all following arguments verbatim for forwarding.
+fn parse_cargo_plugin_args(
+    args: impl IntoIterator<Item = OsString>,
+) -> Result<(Cli, Vec<OsString>), Error> {
     use clap::{CommandFactory, FromArgMatches};
 
     let mut args = args.into_iter().peekable();
@@ -58,18 +62,11 @@ fn parse_cargo_plugin_args(args: impl IntoIterator<Item = OsString>) -> Result<C
         command = command.bin_name("cargo anodized");
     }
 
-    let mut args: Vec<_> = args.collect();
-    if matches!(
-        args.first().and_then(|arg| arg.to_str()),
-        Some("run" | "test")
-    ) {
-        // Give clap its own delimiter so even a leading `--` is forwarded to Cargo.
-        args.insert(1, "--".into());
-    }
-    let matches = command.get_matches_from(executable.into_iter().chain(args));
+    let plugin_args = args.by_ref().take_while(|arg| arg != "--");
+    let matches = command.get_matches_from(executable.into_iter().chain(plugin_args));
     let cli = Cli::from_arg_matches(&matches)?;
 
-    Ok(cli)
+    Ok((cli, args.collect()))
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -89,4 +86,26 @@ enum Error {
     #[cfg(feature = "z3")]
     #[error(transparent)]
     Z3Smt2In(#[from] command::z3::Error),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forwards_everything_after_the_first_separator() {
+        let args = [
+            "cargo-anodized",
+            "anodized",
+            "test",
+            "--lib",
+            "--",
+            "--exact",
+            "--",
+            "two words",
+        ];
+        let (cli, forwarded) = parse_cargo_plugin_args(args.map(OsString::from)).unwrap();
+        assert!(matches!(cli.command, Command::Test(_)));
+        assert_eq!(forwarded, ["--exact", "--", "two words"]);
+    }
 }

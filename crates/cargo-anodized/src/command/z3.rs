@@ -1,6 +1,6 @@
 #![cfg(feature = "z3")]
 
-use std::ffi::{CStr, CString};
+use std::ffi::{CStr, CString, OsString};
 use std::io::{BufRead, Write};
 
 use z3_sys::{
@@ -15,6 +15,9 @@ type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("unexpected argument after `--` for `z3-smt2-in`: {0:?}")]
+    UnexpectedArgument(OsString),
+
     #[error(transparent)]
     Io(#[from] std::io::Error),
 
@@ -22,7 +25,10 @@ pub enum Error {
     Nul(#[from] std::ffi::c_str::NulError),
 }
 
-pub fn emulate_smt2_in(_: Options) -> Result<()> {
+pub fn emulate_smt2_in(_: Options, fwd_args: Vec<OsString>) -> Result<()> {
+    if let Some(arg) = fwd_args.into_iter().next() {
+        return Err(Error::UnexpectedArgument(arg));
+    }
     let ctx = unsafe {
         let cfg = Z3_mk_config().expect("Z3_mk_config failed");
         let ctx = Z3_mk_context(cfg).expect("Z3_mk_context failed");
