@@ -3,7 +3,7 @@ use std::{env, ffi::OsString, io, process::Command};
 pub fn run(
     subcommand: &str,
     args: Vec<OsString>,
-    fwd_args: Vec<OsString>,
+    fwd_args: &[OsString],
     rustflags: &[&str],
 ) -> io::Result<()> {
     let mut cargo = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));

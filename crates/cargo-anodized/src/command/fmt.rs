@@ -53,7 +53,7 @@ pub enum Error {
     Format(#[from] anodized_fmt::FormatError),
 }
 
-pub fn fmt(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
+pub fn fmt(options: Options, fwd_args: &[OsString]) -> Result<()> {
     let Options {
         packages,
         manifest_path,

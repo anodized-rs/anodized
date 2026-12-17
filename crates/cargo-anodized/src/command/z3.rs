@@ -15,8 +15,8 @@ type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("unexpected argument after `--` for `z3-smt2-in`: {0:?}")]
-    UnexpectedArgument(OsString),
+    #[error("unexpected `--`: argument forwarding is not supported")]
+    UnexpectedSeparator,
 
     #[error(transparent)]
     Io(#[from] std::io::Error),
@@ -25,9 +25,9 @@ pub enum Error {
     Nul(#[from] std::ffi::c_str::NulError),
 }
 
-pub fn emulate_smt2_in(_: Options, fwd_args: Vec<OsString>) -> Result<()> {
-    if let Some(arg) = fwd_args.into_iter().next() {
-        return Err(Error::UnexpectedArgument(arg));
+pub fn emulate_smt2_in(_: Options, fwd_args: &[OsString]) -> Result<()> {
+    if !fwd_args.is_empty() {
+        return Err(Error::UnexpectedSeparator);
     }
     let ctx = unsafe {
         let cfg = Z3_mk_config().expect("Z3_mk_config failed");

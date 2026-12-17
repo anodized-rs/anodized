@@ -16,7 +16,7 @@ pub enum Error {
     Io(#[from] io::Error),
 }
 
-pub fn test(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
+pub fn test(options: Options, fwd_args: &[OsString]) -> Result<()> {
     const RUSTFLAGS: &[&str] = &[
         "--cfg",
         "anodized_panic",

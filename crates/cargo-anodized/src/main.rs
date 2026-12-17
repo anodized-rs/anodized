@@ -34,11 +34,11 @@ fn run() -> Result<(), Error> {
     let (cli, fwd_args) = parse_cargo_plugin_args(std::env::args_os())?;
 
     match cli.command {
-        Command::Fmt(options) => command::fmt::fmt(options, fwd_args)?,
-        Command::Run(options) => command::run::run(options, fwd_args)?,
-        Command::Test(options) => command::test::test(options, fwd_args)?,
+        Command::Fmt(options) => command::fmt::fmt(options, &fwd_args)?,
+        Command::Run(options) => command::run::run(options, &fwd_args)?,
+        Command::Test(options) => command::test::test(options, &fwd_args)?,
         #[cfg(feature = "z3")]
-        Command::Z3Smt2In(options) => command::z3::emulate_smt2_in(options, fwd_args)?,
+        Command::Z3Smt2In(options) => command::z3::emulate_smt2_in(options, &fwd_args)?,
     }
 
     Ok(())
