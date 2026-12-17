@@ -34,9 +34,6 @@ type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("unexpected argument after `--` for `fmt`: {0:?}")]
-    UnexpectedArgument(OsString),
-
     #[error(transparent)]
     Io(#[from] std::io::Error),
 
@@ -57,9 +54,6 @@ pub enum Error {
 }
 
 pub fn fmt(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
-    if let Some(arg) = fwd_args.into_iter().next() {
-        return Err(Error::UnexpectedArgument(arg));
-    }
     let Options {
         packages,
         manifest_path,
@@ -84,7 +78,7 @@ pub fn fmt(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
     if check {
         command.arg("--check");
     }
-    command.args(["--", "--verbose"]);
+    command.args(["--", "--verbose"]).args(fwd_args);
 
     if verbose {
         let command_line = std::iter::once(command.get_program())
