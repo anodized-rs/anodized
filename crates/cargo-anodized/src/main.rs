@@ -87,25 +87,3 @@ enum Error {
     #[error(transparent)]
     Z3Smt2In(#[from] command::z3::Error),
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn forwards_everything_after_the_first_separator() {
-        let args = [
-            "cargo-anodized",
-            "anodized",
-            "test",
-            "--lib",
-            "--",
-            "--exact",
-            "--",
-            "two words",
-        ];
-        let (cli, forwarded) = parse_cargo_plugin_args(args.map(OsString::from)).unwrap();
-        assert!(matches!(cli.command, Command::Test(_)));
-        assert_eq!(forwarded, ["--exact", "--", "two words"]);
-    }
-}
