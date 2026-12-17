@@ -17,6 +17,13 @@ pub enum Error {
 }
 
 pub fn test(options: Options, fwd_args: Vec<OsString>) -> Result<()> {
-    const RUSTFLAGS: &[&str] = &["--cfg", "anodized_panic", "--cfg", "anodized_print"];
+    const RUSTFLAGS: &[&str] = &[
+        "--cfg",
+        "anodized_panic",
+        "--cfg",
+        "anodized_print",
+        "--cfg",
+        "anodized_try",
+    ];
     crate::cargo::run("test", options.args, fwd_args, RUSTFLAGS).map_err(Error::from)
 }
