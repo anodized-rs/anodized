@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   expressions read each input's entry-time value from that tuple, including that of a method's
   receiver (#278).
 
+### Added
+
+- **[cargo-anodized]** `cargo anodized run` and `cargo anodized test` check specs at runtime (#286).
+- **[cargo-anodized]** `cargo anodized fmt` accepts rustfmt options after `--`.
+
 ## 0.10.0 (2026 Dec 13)
 
 ### Breaking Changes

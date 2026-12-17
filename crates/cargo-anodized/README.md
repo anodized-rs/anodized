@@ -12,4 +12,6 @@ cargo install cargo-anodized
 
 ## Subcommands
 
-- `fmt`: Run `rustfmt` and `anodized-fmt` on a Cargo project.
+- `fmt`: Format code and each `spec` in it with `rustfmt`.
+- `run`: Run an executable or example with each `spec` turned into runtime checks.
+- `test`: Run tests with each `spec` turned into runtime checks.
