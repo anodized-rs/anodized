@@ -31,6 +31,27 @@ pub struct Options {
 
 type Result<T> = std::result::Result<T, Error>;
 
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+
+    #[error("`cargo fmt` output was not valid UTF-8: {0}")]
+    Utf8(#[from] std::str::Utf8Error),
+
+    #[error("`cargo fmt` failed with status {0}")]
+    CargoFmtFailed(ExitStatus),
+
+    #[error("some files need formatting with `anodized-fmt`")]
+    CheckFailed,
+
+    #[error(transparent)]
+    Config(#[from] anodized_fmt::ConfigError),
+
+    #[error(transparent)]
+    Format(#[from] anodized_fmt::FormatError),
+}
+
 pub fn fmt(options: Options) -> Result<()> {
     let Options {
         packages,
@@ -118,27 +139,6 @@ pub fn fmt(options: Options) -> Result<()> {
     }
 
     Ok(())
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error(transparent)]
-    Io(#[from] std::io::Error),
-
-    #[error("`cargo fmt` output was not valid UTF-8: {0}")]
-    Utf8(#[from] std::str::Utf8Error),
-
-    #[error("`cargo fmt` failed with status {0}")]
-    CargoFmtFailed(ExitStatus),
-
-    #[error("some files need formatting with `anodized-fmt`")]
-    CheckFailed,
-
-    #[error(transparent)]
-    Config(#[from] anodized_fmt::ConfigError),
-
-    #[error(transparent)]
-    Format(#[from] anodized_fmt::FormatError),
 }
 
 fn formatted_paths(output: &[u8]) -> Result<Set<PathBuf>> {
