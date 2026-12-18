@@ -34,7 +34,7 @@ Anodized specs are not comments but attributes, so they are checked by the Rust 
 
 ```toml
 [dependencies]
-anodized = "0.10.0"
+anodized = "0.11.0"
 ```
 
 **2. Extend your code with specs.**
