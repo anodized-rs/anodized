@@ -7,18 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.11.0 (2026 Dec 18)
+
 ### Breaking Changes
 
 - **[anodized-core] Embedded postconditions use entry-time values for `captures`** - The signature
   of the `fn __anodized_fn_ensures_*` emitted for static analysis now takes an `__anodized_inputs`
   tuple input, after the exit-time values, and immediately before `__anodized_output`. Capture
   expressions read each input's entry-time value from that tuple, including that of a method's
-  receiver (#278).
+  receiver (#278, #287).
 
 ### Added
 
-- **[cargo-anodized]** `cargo anodized run` and `cargo anodized test` check specs at runtime (#286).
-- **[cargo-anodized]** `cargo anodized fmt` accepts rustfmt options after `--`.
+- **[cargo-anodized]** `cargo anodized run` and `cargo anodized test` check specs at runtime (#286,
+  #288).
+- **[cargo-anodized]** `cargo anodized fmt` accepts rustfmt options after `--` (#288).
 
 ## 0.10.0 (2026 Dec 13)
 
