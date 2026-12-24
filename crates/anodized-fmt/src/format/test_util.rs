@@ -26,7 +26,7 @@ pub(super) fn format_attribute_with_indent(
     let tokens = tokenize_file(input);
     let trees = token_trees(&tokens).unwrap();
     let attribute = SpecAttr::from_tokens(&trees).expect("expected a #[spec(...)] fixture");
-    format_spec_attribute(config, attribute, base_indent)
+    format_spec_attribute(config, attribute, base_indent, false)
 }
 
 #[track_caller]

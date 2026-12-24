@@ -44,6 +44,7 @@ pub fn check_file(source: &str, config: &Config) -> Result<bool> {
 pub fn format_file(source: &str, config: &Config) -> Result<String> {
     let mut output = String::with_capacity(source.len());
     let tokens = tokenize_file(source);
+    let use_crlf = detect_crlf(&tokens);
     let trees = token_trees(&tokens)?;
     let mut siblings = trees.as_slice();
     let mut parents = Vec::new();
@@ -84,7 +85,7 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
             (
                 candidate,
                 remaining,
-                format_spec_attribute(config, spec, &indent),
+                format_spec_attribute(config, spec, &indent, use_crlf),
             )
         } else {
             (std::slice::from_ref(tree), rest, None)
@@ -111,4 +112,22 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
         }
     }
     Ok(output)
+}
+
+/// Detect whether the source's first whitespace line break uses CRLF (`\r\n`).
+fn detect_crlf(tokens: &[lexer::Token<&str>]) -> bool {
+    let mut prev_ended_with_cr = false;
+    for token in tokens {
+        if token.kind == TokenKind::Whitespace
+            && let Some(pos) = token.text.find('\n')
+        {
+            return if pos == 0 {
+                prev_ended_with_cr
+            } else {
+                token.text.as_bytes()[pos - 1] == b'\r'
+            };
+        }
+        prev_ended_with_cr = token.text.ends_with('\r');
+    }
+    false
 }
