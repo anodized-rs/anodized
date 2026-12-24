@@ -3,6 +3,8 @@
 //! This library provides functionality to format #[spec] attributes in Rust code
 //! while leaving all other code unchanged.
 
+use std::{collections::HashSet, ptr};
+
 pub mod config;
 
 // Comment-preserving formatting modules
@@ -12,10 +14,10 @@ mod spec_attr;
 mod token_tree;
 
 pub use config::{Config, ConfigError};
-use format::format_spec_attribute;
+use format::{format_spec_attribute, format_spec_payload};
 use lexer::tokenize_file;
 use ra_ap_rustc_lexer::TokenKind;
-use spec_attr::SpecAttr;
+use spec_attr::{SpecAttr, nested_spec_payloads};
 use token_tree::{TokenTree, token_trees};
 
 #[derive(Debug, thiserror::Error)]
@@ -47,6 +49,8 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
     let trees = token_trees(&tokens)?;
     let mut siblings = trees.as_slice();
     let mut parents = Vec::new();
+    // Keep the identity of nested payload groups so the usual walk supplies their line indentation.
+    let mut nested_specs = HashSet::new();
     let mut indent = String::new();
     let mut at_line_start = true;
 
@@ -67,7 +71,9 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
             siblings = remaining;
             continue;
         };
-        if let TokenTree::Group(group) = tree {
+        if let TokenTree::Group(group) = tree
+            && !nested_specs.remove(&ptr::from_ref(group))
+        {
             let tokens = tree.tokens();
             output.push_str(tokens[0].text);
             at_line_start = false;
@@ -76,16 +82,30 @@ pub fn format_file(source: &str, config: &Config) -> Result<String> {
             continue;
         }
 
-        let (consumed, remaining, formatted) = if matches!(tree, TokenTree::Leaf(token) if token.kind == TokenKind::Pound)
-            && let Some(next) = rest.iter().position(|tree| !tree.is_trivia())
-            && let (candidate, remaining) = siblings.split_at(next + 2)
-            && let Some(spec) = SpecAttr::from_tokens(candidate)
-        {
+        let (consumed, remaining, formatted) = if let TokenTree::Group(group) = tree {
             (
-                candidate,
-                remaining,
-                format_spec_attribute(config, spec, &indent),
+                std::slice::from_ref(tree),
+                rest,
+                format_spec_payload(config, group, &indent),
             )
+        } else if matches!(tree, TokenTree::Leaf(token) if token.kind == TokenKind::Pound)
+            && let Some(next) = rest.iter().position(|tree| !tree.is_trivia())
+        {
+            let (candidate, remaining) = siblings.split_at(next + 2);
+            if let Some(spec) = SpecAttr::from_tokens(candidate) {
+                (
+                    candidate,
+                    remaining,
+                    format_spec_attribute(config, spec, &indent),
+                )
+            } else {
+                nested_specs.extend(
+                    nested_spec_payloads(candidate)
+                        .into_iter()
+                        .map(ptr::from_ref),
+                );
+                (std::slice::from_ref(tree), rest, None)
+            }
         } else {
             (std::slice::from_ref(tree), rest, None)
         };

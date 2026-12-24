@@ -37,3 +37,17 @@ fn keeps_payload_bytes() {
     let source = include_str!("../fixtures/file/keep/payload_bytes.rs");
     assert_formats_file(source, source);
 }
+
+#[test]
+fn changes_specs_nested_in_cfg_attr() {
+    assert_formats_file(
+        include_str!("../fixtures/file/change/nested_specs.in.rs"),
+        include_str!("../fixtures/file/change/nested_specs.out.rs"),
+    );
+}
+
+#[test]
+fn leaves_non_spec_meta_items_unchanged() {
+    let source = include_str!("../fixtures/file/keep/non_spec_meta_items.rs");
+    assert_formats_file(source, source);
+}
