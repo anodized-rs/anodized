@@ -113,7 +113,7 @@ let formatted = format_file(source, &config)?;
 
 ## How It Works
 
-1. **Find** - Lex the source and locate outer `#[spec(...)]` attributes using balanced delimiters, including attributes inside macros
+1. **Find** - Lex the source and locate `#[spec(...)]` attributes using balanced delimiters, including attributes inside macros and `spec(...)` or `anodized::spec(...)` nested in `cfg_attr`
 2. **Encode** - Wrap the attribute's fields in a Rust struct literal so `rustfmt` can format them
 3. **Decode** - Turn the formatted tokens back into a `#[spec(...)]` attribute and restore its base indentation
-4. **Replace** - Substitute the formatted attribute and copy the surrounding source verbatim
+4. **Replace** - Substitute the formatted attribute (only the payload for a nested spec) and copy the surrounding source verbatim

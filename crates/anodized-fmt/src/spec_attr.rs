@@ -87,18 +87,95 @@ impl<'a, 'src> SpecAttr<'a, &'src str> {
             return None;
         }
 
-        let token = |kind, text| Token { kind, text };
         Some(Self {
-            hash: token(TokenKind::Pound, "#"),
             trivia_1: &trees[prefix_index + 1..bracket],
-            left_brack: token(TokenKind::OpenBracket, "["),
             trivia_2: &inner[..spec],
-            spec: token(TokenKind::Ident, "spec"),
             trivia_3: &inner[spec + 1..fields],
-            fields: payload,
             trivia_4: &inner[fields + 1..],
-            right_brack: token(TokenKind::CloseBracket, "]"),
+            ..Self::from_payload(payload)
         })
+    }
+
+    /// Supply a synthetic outer attribute when the source has only the nested payload.
+    pub(crate) fn from_payload(fields: &'a Group<'a, &'src str>) -> Self {
+        let token = |kind, text| Token { kind, text };
+        Self {
+            hash: token(TokenKind::Pound, "#"),
+            trivia_1: &[],
+            left_brack: token(TokenKind::OpenBracket, "["),
+            trivia_2: &[],
+            spec: token(TokenKind::Ident, "spec"),
+            trivia_3: &[],
+            fields,
+            trivia_4: &[],
+            right_brack: token(TokenKind::CloseBracket, "]"),
+        }
+    }
+}
+
+/// The spec payloads of an outer cfg_attr, including nested cfg_attr arguments.
+pub(crate) fn nested_spec_payloads<'a, 'src>(
+    trees: &'a [TokenTree<'a, &'src str>],
+) -> Vec<&'a Group<'a, &'src str>> {
+    let Some((prefix, bracket)) = pair_indices(trees) else {
+        return Vec::new();
+    };
+    let (TokenTree::Leaf(hash), TokenTree::Group(wrapper)) = (&trees[prefix], &trees[bracket])
+    else {
+        return Vec::new();
+    };
+    if hash.kind != TokenKind::Pound || wrapper.delimiter() != TokenKind::OpenBracket {
+        return Vec::new();
+    }
+    let Some(NestedMeta::CfgAttr(args)) = nested_meta(wrapper.children()) else {
+        return Vec::new();
+    };
+
+    let mut pending = vec![args];
+    let mut payloads = Vec::new();
+    while let Some(args) = pending.pop() {
+        // The first argument is a cfg predicate; subsequent arguments are attributes.
+        for attribute in args
+            .children()
+            .split(|tree| matches!(tree, TokenTree::Leaf(token) if token.kind == TokenKind::Comma))
+            .skip(1)
+        {
+            match nested_meta(attribute) {
+                Some(NestedMeta::CfgAttr(args)) => pending.push(args),
+                Some(NestedMeta::Spec(payload)) => payloads.push(payload),
+                None => {}
+            }
+        }
+    }
+    payloads
+}
+
+enum NestedMeta<'a, 'src> {
+    CfgAttr(&'a Group<'a, &'src str>),
+    Spec(&'a Group<'a, &'src str>),
+}
+
+/// Match a complete meta item, not a function call inside another attribute's payload.
+fn nested_meta<'a, 'src>(trees: &'a [TokenTree<'a, &'src str>]) -> Option<NestedMeta<'a, 'src>> {
+    let mut significant = trees.iter().filter(|tree| !tree.is_trivia());
+    let TokenTree::Group(payload) = significant.next_back()? else {
+        return None;
+    };
+    if payload.delimiter() != TokenKind::OpenParen {
+        return None;
+    }
+    let path = significant
+        .flat_map(TokenTree::tokens)
+        .map(|token| token.text);
+    if path.clone().eq(["cfg_attr"]) {
+        Some(NestedMeta::CfgAttr(payload))
+    } else if path.clone().eq(["spec"])
+        || path.clone().eq(["anodized", ":", ":", "spec"])
+        || path.eq([":", ":", "anodized", ":", ":", "spec"])
+    {
+        Some(NestedMeta::Spec(payload))
+    } else {
+        None
     }
 }
 
