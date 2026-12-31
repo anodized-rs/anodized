@@ -316,7 +316,7 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        // Supply a tail expression when the exit block is unreachable or absent.
+        // Supply a tail expression when the postcondition checking block is unreachable or absent.
         if !self.are_checks_active() || post_checks.is_empty() {
             stmts.push(Stmt::Expr(output_expr, None));
         }
