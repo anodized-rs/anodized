@@ -314,7 +314,7 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        if !self.are_checks_active() {
+        if !self.are_checks_active() || post_checks.is_empty() {
             stmts.push(Stmt::Expr(output_expr, None));
         }
 
