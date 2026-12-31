@@ -102,9 +102,9 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
 }
 ```
 
-In dynamic mode, instrumentation rewrites the body to be conceptually equivalent to the following:
-
-Checks within each phase are combined with short-circuiting `&&` in the order shown. Once a check fails, the remaining checks in that phase are skipped.
+The following pseudocode shows how dynamic instrumentation rewrites the body when runtime checks
+are enabled. Checks within each phase use short-circuiting `&&`, so the first failure skips the
+remaining checks in that phase.
 
 ```rust,ignore
 fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
@@ -127,10 +127,8 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     //         to ensure captured values aren't accessible to the function body.
     // Note 2: The body is evaluated in a closure, so returns inside the body
     //         do not bypass postcondition checks.
-    // Note 3: When no runtime failure action is enabled, the capture expressions
-    //         are guaranteed to be unevaluated.
-    let (__anodized_captures, __anodized_output): (_, <RETURN_TYPE>) = (
-        if false { Some((<CAPTURE_EXPR>,)) } else { None },
+    let (<ALIAS>, __anodized_output): (_, <RETURN_TYPE>) = (
+        <CAPTURE_EXPR>,
         (|| { <BODY> })(),
     );
 
@@ -161,6 +159,11 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     __anodized_output
 }
 ```
+
+With runtime checks disabled, the macro places capture expressions in an `if false` branch
+before the body. Rust can then type-check a capture such as `input.len()` even if the body
+later moves `input`. A second `if false` block binds the capture aliases and contains the
+postcondition checks. Neither block runs.
 
 When a condition has a `#[cfg(...)]` attribute, its generated evaluator is individually guarded
 with `!cfg!(...) || ...`. This follows standard Rust `#[cfg]` semantics: the condition is evaluated
