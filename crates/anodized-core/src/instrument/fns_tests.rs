@@ -385,12 +385,15 @@ fn emit_try_fn_instrument_item_fn() {
                     return ::anodized::result::pre_err();
                 }
             }
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| self.EXPR_2),
+            let (__anodized_captures, __anodized_output) = (
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| self.EXPR_2),
+                ),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             {
+                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = { __anodized_captures };
                 let __anodized_post = true;
                 let __anodized_post = __anodized_post && (
                     ::anodized::__::eval::<bool>(|| COND_4)
@@ -1133,12 +1136,15 @@ fn captures() {
                     panic!("precondition failed");
                 }
             }
-            let (ALIAS_1, ALIAS_2, __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
+            let (__anodized_captures, __anodized_output) = (
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| EXPR_2),
+                ),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             {
+                let (ALIAS_1, ALIAS_2) = { __anodized_captures };
                 let __anodized_post = true;
                 let __anodized_post = __anodized_post && (
                     ::anodized::__::eval::<bool>(|| CONDITION_2)
