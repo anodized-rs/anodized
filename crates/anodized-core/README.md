@@ -84,7 +84,8 @@ Tools select how specifications are processed through `instrument::Mode`:
 
 `Mode::from_raw_cfg` maps compiler configuration settings to these modes and rejects incompatible
 combinations. With no `anodized_*` settings, it selects dynamic mode with runtime failure actions
-disabled. Captures still execute in that mode.
+disabled. In that mode, conditions and captures are type-checked but inert: the capture
+expressions sit in a branch that never runs, so they do not execute.
 
 The `#[spec]` macro transforms the function body by injecting code, determined by compiler `cfg` settings (e.g. `anodized_panic`, `anodized_print`). This process, known as instrumentation, follows a clear pattern.
 
@@ -127,13 +128,19 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     //         to ensure captured values aren't accessible to the function body.
     // Note 2: The body is evaluated in a closure, so returns inside the body
     //         do not bypass postcondition checks.
-    let (<ALIAS>, __anodized_output): (_, <RETURN_TYPE>) = (
-        <CAPTURE_EXPR>,
+    // Note 3: When no runtime failure action is enabled, the capture expressions
+    //         stay here, ahead of the body where the inputs they read are still
+    //         alive, but in a branch that never runs: they are bound to
+    //         __anodized_captures, an Option that is always None at run time.
+    let (__anodized_captures, __anodized_output): (_, <RETURN_TYPE>) = (
+        if false { Some((<CAPTURE_EXPR>,)) } else { None },
         (|| { <BODY> })(),
     );
 
     // 3. Invariants and postconditions are checked.
     // Note 1: Captured values are in scope for postconditions.
+    // Note 3: When no runtime failure action is enabled, this whole step is in
+    //         a branch that never runs, and unwraps __anodized_captures first.
     // Note 2: `__anodized_output` is also in scope for postconditions,
     //         but referring to it is strongly discouraged.
     let __anodized_post = true;

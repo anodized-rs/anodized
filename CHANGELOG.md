@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- **[anodized-core] Inert captures without runtime checks** - With no `anodized_*`
+  settings, `captures` expressions are now type-checked but never evaluated, so they no
+  longer run code alongside the function body. They stay ahead of the function body, so a
+  capture may still read an input that the body then moves (#232).
+
 ## 0.11.0 (2026 Dec 18)
 
 ### Breaking Changes

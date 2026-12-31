@@ -31,7 +31,7 @@ const CONFIG: Mode = Mode::from_raw_cfg(RawCfg {
 /// - Otherwise, dynamic mode validates specification expressions and adds runtime checks
 ///   controlled by `anodized_panic`, `anodized_print`, and `anodized_try`.
 ///
-/// With no settings, runtime failure actions are disabled, but captures still execute.
+/// With no settings, runtime failure actions are disabled, and captures stay inert.
 #[proc_macro_attribute]
 pub fn spec(args: TokenStream, input: TokenStream) -> TokenStream {
     // Parse the `#[spec]` attribute's arguments.
