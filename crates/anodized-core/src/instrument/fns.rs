@@ -18,7 +18,6 @@ use crate::{
 };
 
 impl Mode {
-    /// Process loop specs in the body and, in dynamic mode, instrument function entry and exit.
     pub fn instrument_fn(&self, spec: &FnSpec, sig: &Signature, body: &mut Block) -> Result<()> {
         self.instrument_loops_in_fn_body(body)?;
 
@@ -26,6 +25,7 @@ impl Mode {
             return Ok(());
         };
 
+        // Instrument the function.
         check_config.instrument_fn_sig_and_body(spec, sig, body)?;
 
         Ok(())
@@ -138,7 +138,6 @@ impl Mode {
         }
     }
 
-    /// Build a predicate that returns the conjunction of the entry checks.
     pub fn build_precondition_fn_body(
         input_specs: &[InputSpec],
         requires: &[Condition],
@@ -157,7 +156,6 @@ impl Mode {
         }
     }
 
-    /// Build an exit predicate that reconstructs captures from the entry-time inputs.
     pub fn build_postcondition_fn_body(
         input_specs: &[InputSpec],
         output_spec: Option<&ReturnType>,
@@ -249,6 +247,7 @@ impl CheckSettings {
 
         let mut stmts = vec![];
 
+        // Generate precondition checks.
         let pre_checks = build_precondition_checks(
             &spec.input_specs,
             &spec.requires,
@@ -272,7 +271,7 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        // Keep early returns and `?` inside the body so exit checks see the result.
+        // Generate the binding for captures and the return value.
         let return_type = &sig.output;
         let output_eval = if sig.asyncness.is_some() {
             parse_quote! { ::anodized::__::eval_once(async || #return_type #body).await }
@@ -281,6 +280,7 @@ impl CheckSettings {
         };
         stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
 
+        // Generate postcondition checks.
         let post_checks = build_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
@@ -409,6 +409,8 @@ fn build_precondition_checks(
 ) -> Vec<Stmt> {
     let mut statements = vec![];
 
+    // Enforce type specs of inputs.
+
     for input in input_specs.iter().filter(|input| input.flags.on_entry()) {
         let ident = &input.name;
         let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
@@ -468,6 +470,8 @@ fn build_postcondition_checks(
         );
         statements.push(build_postcond_check(&None, &instrumented_eval));
     }
+
+    // Enforce type specs of inputs on exit.
 
     for input in input_specs.iter().filter(|input| input.flags.on_exit()) {
         let ident = &input.name;
