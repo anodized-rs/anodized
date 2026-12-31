@@ -252,7 +252,8 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
-        let are_captures_inert = !self.are_checks_active() && !spec.captures.is_empty();
+        // With no captures, the active path emits just the output binding.
+        let are_captures_active = self.are_checks_active() || spec.captures.is_empty();
         let return_type = &sig.output;
         let output_eval: Expr = if sig.asyncness.is_some() {
             parse_quote! {
@@ -265,7 +266,7 @@ impl CheckSettings {
         };
         emit_captures_and_output_binding(
             &spec.captures,
-            are_captures_inert,
+            are_captures_active,
             output_eval,
             &mut stmts,
         );
@@ -285,7 +286,9 @@ impl CheckSettings {
                 #postcond_fail_action
             }
         });
-        if are_captures_inert {
+        if are_captures_active {
+            stmts.extend(exit_stmts);
+        } else {
             let patterns = spec.captures.iter().map(|capture| &capture.pat);
             stmts.push(parse_quote! {
                 if false {
@@ -295,8 +298,6 @@ impl CheckSettings {
                     }
                 }
             });
-        } else {
-            stmts.extend(exit_stmts);
         }
 
         stmts.push(Stmt::Expr(output_expr, None));
@@ -406,7 +407,7 @@ fn emit_precondition_checks(
 /// they read are still alive. At runtime, `__anodized_captures` is always `None` in this case.
 fn emit_captures_and_output_binding(
     captures: &[Capture],
-    are_captures_inert: bool,
+    are_captures_active: bool,
     output_eval: Expr,
     statements: &mut Vec<Stmt>,
 ) {
@@ -420,20 +421,20 @@ fn emit_captures_and_output_binding(
     }
 
     let output_ident = Pat::Path(parse_quote! { __anodized_output });
-    let binding = if are_captures_inert {
-        parse_quote! {
-            let (__anodized_captures, #output_ident) = (
-                if false { Some((#(#values,)*)) } else { None },
-                #output_eval,
-            );
-        }
-    } else {
+    let binding = if are_captures_active {
         patterns.push(output_ident);
         values.push(output_eval);
         if patterns.len() > 1 {
             parse_quote! { let (#(#patterns,)*) = (#(#values,)*); }
         } else {
             parse_quote! { let #(#patterns)* = #(#values)*; }
+        }
+    } else {
+        parse_quote! {
+            let (__anodized_captures, #output_ident) = (
+                if false { Some((#(#values,)*)) } else { None },
+                #output_eval,
+            );
         }
     };
 
