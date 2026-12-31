@@ -18,6 +18,7 @@ use crate::{
 };
 
 impl Mode {
+    /// Process loop specs in the body and, in dynamic mode, instrument function entry and exit.
     pub fn instrument_fn(&self, spec: &FnSpec, sig: &Signature, body: &mut Block) -> Result<()> {
         self.instrument_loops_in_fn_body(body)?;
 
@@ -25,7 +26,6 @@ impl Mode {
             return Ok(());
         };
 
-        // Instrument the function.
         check_config.instrument_fn_sig_and_body(spec, sig, body)?;
 
         Ok(())
@@ -138,6 +138,7 @@ impl Mode {
         }
     }
 
+    /// Build a predicate that returns the conjunction of the entry checks.
     pub fn build_precondition_fn_body(
         input_specs: &[InputSpec],
         requires: &[Condition],
@@ -156,6 +157,7 @@ impl Mode {
         }
     }
 
+    /// Build an exit predicate that reconstructs captures from the entry-time inputs.
     pub fn build_postcondition_fn_body(
         input_specs: &[InputSpec],
         output_spec: Option<&ReturnType>,
@@ -234,18 +236,19 @@ impl CheckSettings {
                 )
             };
 
+        // Guard each phase as a whole so Rust still checks the types of disabled specs.
         let check_guard: Option<TokenStream> = if self.are_checks_active() {
             None
         } else {
             Some(quote! { if false })
         };
 
-        let mut stmts = vec![];
         let instrument_eval = |eval: &Expr, cfg: &Option<Meta>, msg: &str, repr: &Expr| {
             self.instrument_cond_eval(eval, cfg, msg, repr)
         };
 
-        // Generate precondition checks.
+        let mut stmts = vec![];
+
         let pre_checks = build_precondition_checks(
             &spec.input_specs,
             &spec.requires,
@@ -278,7 +281,6 @@ impl CheckSettings {
         };
         stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
 
-        // Generate postcondition checks.
         let post_checks = build_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
@@ -306,6 +308,7 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
+        // Supply a tail expression when the exit block is unreachable or absent.
         if !self.are_checks_active() || post_checks.is_empty() {
             stmts.push(Stmt::Expr(output_expr, None));
         }
@@ -314,12 +317,12 @@ impl CheckSettings {
         Ok(())
     }
 
+    /// Bind the output alone or pair it with the captures in evaluation order.
     fn build_captures_and_output_binding(&self, captures: &[Capture], output_eval: Expr) -> Stmt {
         if captures.is_empty() {
             return parse_quote! { let __anodized_output = #output_eval; };
         }
 
-        // Type-check captures before the body can move their inputs.
         let values = captures
             .iter()
             .map(|capture| build_capture_eval(&capture.expr));
@@ -327,6 +330,8 @@ impl CheckSettings {
         let captures_eval = if self.are_checks_active() {
             tuple
         } else {
+            // Infer the tuple type before the body moves any inputs. Only the unreachable
+            // exit block needs to unwrap the resulting option.
             quote! {
                 if false {
                     ::core::option::Option::Some(#tuple)
@@ -340,6 +345,7 @@ impl CheckSettings {
         }
     }
 
+    /// Bind capture patterns inside the exit block, which exists only when there are exit checks.
     fn build_capture_unpacking(&self, captures: &[Capture]) -> Option<Stmt> {
         if captures.is_empty() {
             return None;
@@ -403,8 +409,6 @@ fn build_precondition_checks(
 ) -> Vec<Stmt> {
     let mut statements = vec![];
 
-    // Enforce type specs of inputs.
-
     for input in input_specs.iter().filter(|input| input.flags.on_entry()) {
         let ident = &input.name;
         let message = format!("precondition failed: type spec of `{ident}`, `{{}}`");
@@ -464,8 +468,6 @@ fn build_postcondition_checks(
         );
         statements.push(build_postcond_check(&None, &instrumented_eval));
     }
-
-    // Enforce type specs of inputs on exit.
 
     for input in input_specs.iter().filter(|input| input.flags.on_exit()) {
         let ident = &input.name;

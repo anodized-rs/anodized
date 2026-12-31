@@ -30,7 +30,7 @@ pub struct FnSpec {
     pub requires: Vec<Condition>,
     /// Invariants: conditions that must hold both when the function is called and when it returns.
     pub maintains: Vec<Condition>,
-    /// Captures: expressions to snapshot at function entry for use in postconditions.
+    /// Entry-time expressions and the patterns that bind their values on exit.
     pub captures: Vec<Capture>,
     /// Postconditions: conditions that must hold when the function returns.
     pub ensures: Vec<PostCondition>,
@@ -162,8 +162,7 @@ pub struct Condition {
     pub expr: Expr,
     /// **Static analyzers can safely ignore this field.**
     ///
-    /// Build configuration filter to decide whether to add runtime checks.
-    /// Passed to a `cfg!()` guard in the instrumented function.
+    /// When function checks are active, a `cfg!()` guard controls whether this condition runs.
     pub cfg: Option<Meta>,
 }
 
@@ -176,17 +175,16 @@ pub struct PostCondition {
     pub expr: Expr,
     /// **Static analyzers can safely ignore this field.**
     ///
-    /// Build configuration filter to decide whether to add runtime checks.
-    /// Passed to a `cfg!()` guard in the instrumented function.
+    /// When function checks are active, a `cfg!()` guard controls whether this condition runs.
     pub cfg: Option<Meta>,
 }
 
-/// Captures an expression's value at function entry.
+/// An entry-time value for use in exit checks.
 #[derive(Debug)]
 pub struct Capture {
-    /// The pattern to bind/destructure the captured value.
+    /// Dynamic instrumentation binds this pattern only when there are exit checks.
     pub pat: Pat,
-    /// The expression to capture.
+    /// With runtime checks enabled, this runs after entry checks and before the body.
     pub expr: Expr,
 }
 
