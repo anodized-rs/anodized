@@ -271,14 +271,22 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        // Generate the binding for captures and the return value.
+        // Bind captures. Separation avoids copying the output through a temporary tuple.
+        stmts.extend(self.build_capture_binding(&spec.captures));
+
+        // Bind the output.
         let return_type = &sig.output;
-        let output_eval = if sig.asyncness.is_some() {
-            parse_quote! { ::anodized::__::eval_once(async || #return_type #body).await }
+        let output_binding = if sig.asyncness.is_some() {
+            parse_quote! {
+                let __anodized_output =
+                    ::anodized::__::eval_once(async || #return_type #body).await;
+            }
         } else {
-            parse_quote! { ::anodized::__::eval_once(|| #return_type #body) }
+            parse_quote! {
+                let __anodized_output = ::anodized::__::eval_once(|| #return_type #body);
+            }
         };
-        stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
+        stmts.push(output_binding);
 
         // Generate postcondition checks.
         let post_checks = build_postcondition_checks(
@@ -317,10 +325,10 @@ impl CheckSettings {
         Ok(())
     }
 
-    /// Bind the output alone or pair it with the captures in evaluation order.
-    fn build_captures_and_output_binding(&self, captures: &[Capture], output_eval: Expr) -> Stmt {
+    /// Build the statement that binds the captures.
+    fn build_capture_binding(&self, captures: &[Capture]) -> Option<Stmt> {
         if captures.is_empty() {
-            return parse_quote! { let __anodized_output = #output_eval; };
+            return None;
         }
 
         let values = captures
@@ -339,12 +347,10 @@ impl CheckSettings {
                 }
             }
         };
-        parse_quote! {
-            let (__anodized_captures, __anodized_output) = (#captures_eval, #output_eval);
-        }
+        Some(parse_quote! { let __anodized_captures = #captures_eval; })
     }
 
-    /// Bind capture patterns inside the exit block, which exists only when there are exit checks.
+    /// Build the statement that unpacks the captures.
     fn build_capture_unpacking(&self, captures: &[Capture]) -> Option<Stmt> {
         if captures.is_empty() {
             return None;
