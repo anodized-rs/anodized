@@ -290,12 +290,12 @@ impl CheckSettings {
             stmts.extend(exit_stmts);
         } else {
             let patterns = spec.captures.iter().map(|capture| &capture.pat);
+            // A plain let requires irrefutable patterns, just as it does for active captures.
             stmts.push(parse_quote! {
                 if false {
-                    if let Some((#(#patterns,)*)) = __anodized_captures {
-                        #(#exit_stmts)*
-                        return __anodized_output;
-                    }
+                    let (#(#patterns,)*) = __anodized_captures.unwrap();
+                    #(#exit_stmts)*
+                    return __anodized_output;
                 }
             });
         }
