@@ -16,9 +16,7 @@ pub struct NonEmptyVec<T: Spec>(pub Vec<T>);
 #[spec(maintains: self.0.iter().rev().eq(&self.0))]
 pub struct PalindromeVec<T: Eq + Spec>(pub Vec<T>);
 
-#[spec(
-    maintains: (&self.0).into_iter().rev().eq((&self.0).into_iter())
-)]
+#[spec(maintains: (&self.0).into_iter().rev().eq((&self.0).into_iter()))]
 pub struct PalindromeContainer<T: Eq + Spec, C: Spec>(C)
 where
     for<'a> &'a C: IntoIterator<Item = &'a T>,
@@ -28,7 +26,7 @@ where
     maintains: [
         self.size <= BUFFER_SIZE,
         str::from_utf8(&self.buffer[0..self.size]).is_ok(),
-    ]
+    ],
 )]
 pub struct SliceBackedString<const BUFFER_SIZE: usize = 1024> {
     pub size: usize,
@@ -45,7 +43,5 @@ fn type_invariants_short_circuit() {
     assert!(!invalid.predicate());
 }
 
-#[spec(
-    maintains: std::mem::size_of::<T>() * DIM * 8 == SIMD_BITS
-)]
+#[spec(maintains: std::mem::size_of::<T>() * DIM * 8 == SIMD_BITS)]
 pub struct SimdVector<const DIM: usize, T = f32, const SIMD_BITS: usize = 128>(pub [T; DIM]);

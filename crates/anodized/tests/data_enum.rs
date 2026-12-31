@@ -7,7 +7,7 @@ use anodized::{spec, types::Spec};
     maintains: match self {
         Ascending(vec) => vec.is_sorted(),
         Descending(vec) => vec.iter().rev().is_sorted(),
-    }
+    },
 )]
 pub enum MonotonicVec<T: Ord> {
     Ascending(Vec<T>),
@@ -18,7 +18,7 @@ pub enum MonotonicVec<T: Ord> {
     maintains: match self {
         Small { count, .. } => *count <= UNBOXED_CAPACITY,
         Large(vec) => vec.len() > UNBOXED_CAPACITY,
-    }
+    },
 )]
 pub enum SmallVec<T: Default + Spec, const UNBOXED_CAPACITY: usize = 128> {
     Small {

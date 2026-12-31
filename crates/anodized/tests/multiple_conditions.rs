@@ -65,18 +65,38 @@ fn get_element_panics_on_out_of_bounds() {
 #[cfg(all(anodized_print, not(anodized_panic)))]
 #[test]
 fn dependent_conditions_short_circuit() {
-    #[spec(requires: [i < v.len(), v[i] == 42])]
+    #[spec(
+        requires: [
+            i < v.len(),
+            v[i] == 42,
+        ],
+    )]
     fn requires_indexed_value(v: &[u8], i: usize) {}
 
-    #[spec(ensures: [i < v.len(), v[i] == 42])]
+    #[spec(
+        ensures: [
+            i < v.len(),
+            v[i] == 42,
+        ],
+    )]
     fn ensures_indexed_value(v: &[u8], i: usize) {}
 
-    #[spec(ensures: |v| [!v.is_empty(), v[0] == 42])]
+    #[spec(
+        ensures: |v| [
+            !v.is_empty(),
+            v[0] == 42,
+        ],
+    )]
     fn owned_output(v: Vec<u8>) -> Vec<u8> {
         v
     }
 
-    #[spec(ensures: |ref v| [!v.is_empty(), v[0] == 42])]
+    #[spec(
+        ensures: |ref v| [
+            !v.is_empty(),
+            v[0] == 42,
+        ],
+    )]
     fn borrowed_output(v: Vec<u8>) -> Vec<u8> {
         v
     }

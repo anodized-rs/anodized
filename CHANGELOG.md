@@ -7,13 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.11.0 (2026 Dec 18)
+
+### Breaking Changes
+
+- **[anodized-core] Embedded postconditions use entry-time values for `captures`** - The signature
+  of the `fn __anodized_fn_ensures_*` emitted for static analysis now takes an `__anodized_inputs`
+  tuple input, after the exit-time values, and immediately before `__anodized_output`. Capture
+  expressions read each input's entry-time value from that tuple, including that of a method's
+  receiver (#278, #287).
+
+### Added
+
+- **[cargo-anodized]** `cargo anodized run` and `cargo anodized test` check specs at runtime (#286,
+  #288).
+- **[cargo-anodized]** `cargo anodized fmt` accepts rustfmt options after `--` (#288).
+
+## 0.10.0 (2026 Dec 13)
+
+### Breaking Changes
+
+- **[anodized-fmt] Formatter configuration now comes from `rustfmt`** - Install `rustfmt` on
+  your `PATH` and move shared settings such as `max_width` and `tab_spaces` from
+  `anodized-fmt.toml` to `rustfmt.toml` or `.rustfmt.toml`. The formatter reads settings per
+  source file. The `--config`, `reorder_spec_items`, and `trailing_comma` options were removed.
+  Library callers can use `Config::for_file` to load the settings for a path and import
+  `format_file` and `check_file` from the crate root (#265, #270).
+
+### Added
+
+- **[anodized-logic] Arbitrary-precision natural numbers and expanded integer arithmetic** -
+  Use `nat` for nonnegative values in specifications. Both `nat` and `int` support bitwise
+  operations, shifts, checked division, and comparisons with primitive integers. Subtracting
+  two `nat` values yields an `int` so the difference can be negative (#280).
+
 ### Changed
 
-- **[anodized-core] Inert captures without runtime checks** - With no `anodized_*`
-  settings, `captures` expressions are now type-checked but never evaluated, so they no
-  longer run code alongside the function body. When runtime checks are disabled, the
-  captures are instead bound inside each postcondition closure, so a capture expression
-  may no longer reference a value that the function body moves (#232).
+- **[anodized-fmt] Spec attributes use rustfmt layout** - The formatter finds `#[spec(...)]`
+  inside macros, preserves field order, and delegates expression layout to `rustfmt`. Short
+  specs can fit on one line, while nonempty condition lists span multiple lines (#261, #265,
+  #268, #270).
+
+### Fixed
+
+- **[anodized-fmt] Comment markers in literals** - Specs containing strings such as
+  `"https://example.org"` now format correctly (#269).
+- **[anodized-fmt] Check-mode exit status** - `--check` succeeds on correctly formatted files
+  and reports failure for files that need formatting, including in quiet mode (#265).
 
 ## 0.9.0 (2026 Dec 06)
 

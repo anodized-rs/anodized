@@ -2,7 +2,7 @@
 #[path = "fns_tests.rs"]
 mod fns_tests;
 
-use quote::ToTokens;
+use quote::{ToTokens, format_ident};
 use syn::{
     Attribute, Block, Expr, Ident, Meta, Pat, Path, ReturnType, Signature, Stmt, Type,
     parse::{Parse, Result},
@@ -12,7 +12,7 @@ use syn::{
 
 use crate::{
     Capture, Condition, FnSpec, InputSpec, PostCondition,
-    instrument::{CheckSettings, Mode, SpecEncoding, patterns::TamePat},
+    instrument::{CheckSettings, Mode, SpecEncoding, exprs::rename_receiver, patterns::TamePat},
     qualifiers::FnQualifiers,
 };
 
@@ -30,64 +30,65 @@ impl Mode {
         Ok(())
     }
 
-    pub fn build_precondition_fn_sig(
-        &self,
-        attrs: &mut Vec<Attribute>,
-        prefix: &str,
-        sig: &Signature,
-    ) -> Signature {
-        if let Self::Static(SpecEncoding::Charon) = self {
-            let sibling = syn::LitStr::new(&sig.ident.to_string(), sig.ident.span());
-            attrs.push(parse_quote!(
-                #[charon::contract(kind = "precondition", for = #sibling)]
-            ));
-        }
-        Signature {
-            constness: sig.constness,
-            asyncness: sig.asyncness,
-            unsafety: sig.unsafety,
-            abi: sig.abi.clone(),
-            fn_token: sig.fn_token,
-            ident: syn::Ident::new(&format!("{prefix}_{}", sig.ident), sig.ident.span()),
-            generics: sig.generics.clone(),
-            paren_token: sig.paren_token,
-            inputs: sig.inputs.clone(),
-            variadic: sig.variadic.clone(),
-            output: parse_quote!(-> bool),
+    /// Build the sibling `fn` to embed the precondition of a function or method.
+    pub fn build_requires_fn<F: Parse>(&self, spec: &FnSpec, sig: &Signature) -> F {
+        let mut requires_sig = sig.clone();
+        requires_sig.ident = format_ident!("__anodized_fn_requires_{}", sig.ident);
+        requires_sig.output = parse_quote!(-> bool);
+
+        let maybe_charon_attr = self.charon_contract_attr("precondition", &sig.ident);
+        let body =
+            Self::build_precondition_fn_body(&spec.input_specs, &spec.requires, &spec.maintains);
+
+        parse_quote! {
+            #[doc(hidden)]
+            #[allow(warnings)]
+            #maybe_charon_attr
+            #requires_sig #body
         }
     }
 
-    pub fn build_postcondition_fn_sig(
-        &self,
-        attrs: &mut Vec<Attribute>,
-        prefix: &str,
-        sig: &Signature,
-    ) -> Signature {
-        if let Self::Static(SpecEncoding::Charon) = self {
-            let sibling = syn::LitStr::new(&sig.ident.to_string(), sig.ident.span());
-            attrs.push(parse_quote!(
-                #[charon::contract(kind = "postcondition", for = #sibling)]
-            ));
-        }
-        let mut inputs = sig.inputs.clone();
+    /// Build the sibling `fn` to embed the postcondition of a function or method.
+    pub fn build_ensures_fn<F: Parse>(&self, spec: &FnSpec, sig: &Signature) -> F {
+        let mut ensures_sig = sig.clone();
+        ensures_sig.ident = format_ident!("__anodized_fn_ensures_{}", sig.ident);
+        let input_types = sig.inputs.iter().map(|arg| match arg {
+            syn::FnArg::Receiver(receiver) => &receiver.ty,
+            syn::FnArg::Typed(input) => &input.ty,
+        });
+        ensures_sig
+            .inputs
+            .push(parse_quote!(__anodized_inputs: (#(#input_types,)*)));
         let output_binder = match &sig.output {
-            ReturnType::Type(_, return_type) => parse_quote! { __anodized_output: #return_type },
-            ReturnType::Default => parse_quote! { __anodized_output: () },
+            ReturnType::Type(_, ty) => parse_quote!(__anodized_output: #ty),
+            ReturnType::Default => parse_quote!(__anodized_output: ()),
         };
-        inputs.push(output_binder);
+        ensures_sig.inputs.push(output_binder);
+        ensures_sig.output = parse_quote!(-> bool);
 
-        Signature {
-            constness: sig.constness,
-            asyncness: sig.asyncness,
-            unsafety: sig.unsafety,
-            abi: sig.abi.clone(),
-            fn_token: sig.fn_token,
-            ident: syn::Ident::new(&format!("{prefix}_{}", sig.ident), sig.ident.span()),
-            generics: sig.generics.clone(),
-            paren_token: sig.paren_token,
-            inputs,
-            variadic: sig.variadic.clone(),
-            output: parse_quote!(-> bool),
+        let maybe_charon_attr = self.charon_contract_attr("postcondition", &sig.ident);
+        let body = Self::build_postcondition_fn_body(
+            &spec.input_specs,
+            spec.output_spec_flag.then_some(&sig.output),
+            &spec.maintains,
+            &spec.captures,
+            &spec.ensures,
+        );
+
+        parse_quote! {
+            #[doc(hidden)]
+            #[allow(warnings)]
+            #maybe_charon_attr
+            #ensures_sig #body
+        }
+    }
+
+    fn charon_contract_attr(&self, kind: &str, fn_ident: &Ident) -> Option<Attribute> {
+        if let Self::Static(SpecEncoding::Charon) = self {
+            let name = syn::LitStr::new(&fn_ident.to_string(), fn_ident.span());
+            Some(parse_quote!(#[charon::contract(kind = #kind, for = #name)]))
+        } else {
+            None
         }
     }
 
@@ -165,19 +166,42 @@ impl Mode {
         ensures: &[PostCondition],
     ) -> Block {
         let mut stmts: Vec<Stmt> = vec![];
-        let output_eval: Expr = parse_quote! {
-            ::anodized::__::eval_once(|| { __anodized_output })
-        };
-        emit_captures_and_output_binding(captures, output_eval, &mut stmts, true);
+
+        if !captures.is_empty() {
+            let mut inputs: Vec<_> = input_specs.iter().map(|input| &input.name).collect();
+            let entry_self = Ident::new("__anodized_self", proc_macro2::Span::mixed_site());
+
+            let has_receiver = matches!(inputs.first(), Some(name) if *name == "self");
+            if has_receiver {
+                inputs[0] = &entry_self;
+            }
+
+            let patterns = captures.iter().map(|capture| &capture.pat);
+            let values = captures.iter().map(|capture| {
+                if has_receiver {
+                    build_capture_eval(&rename_receiver(&capture.expr, &entry_self))
+                } else {
+                    build_capture_eval(&capture.expr)
+                }
+            });
+
+            stmts.push(parse_quote! {
+                let (#(#patterns,)*) = {
+                    let (#(#inputs,)*) = __anodized_inputs;
+                    (#(#values,)*)
+                };
+            });
+        }
+
         emit_postcondition_checks(
             input_specs,
             output_spec,
             maintains,
-            None,
             ensures,
             &mut stmts,
             |eval, _, _, _| eval.clone(),
         );
+
         parse_quote! {
             {
                 #(#stmts)*
@@ -228,11 +252,6 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
-        //
-        // When runtime checks are disabled, capture expressions must stay
-        // inert, like the conditions: they are only type-checked then, and
-        // the captures are instead bound inside each postcondition closure.
-        let runtime_checks_active = self.does_print || self.does_panic.is_some();
         let return_type = &sig.output;
         let output_eval: Expr = if sig.asyncness.is_some() {
             parse_quote! {
@@ -243,20 +262,13 @@ impl CheckSettings {
                 ::anodized::__::eval_once(|| #return_type #body)
             }
         };
-        emit_captures_and_output_binding(
-            &spec.captures,
-            output_eval,
-            &mut stmts,
-            runtime_checks_active,
-        );
+        emit_captures_and_output_binding(&spec.captures, output_eval, &mut stmts);
 
         // Generate postcondition checks.
-        let inert_captures = (!runtime_checks_active).then_some(spec.captures.as_slice());
         emit_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
-            inert_captures,
             &spec.ensures,
             &mut stmts,
             |eval, cfg, msg, repr| self.instrument_cond_eval(eval, cfg, msg, repr),
@@ -372,17 +384,14 @@ fn emit_captures_and_output_binding(
     captures: &[Capture],
     output_eval: Expr,
     statements: &mut Vec<Stmt>,
-    binds_captures: bool,
 ) {
     let mut patterns = vec![];
     let mut values = vec![];
 
-    if binds_captures {
-        for capture in captures {
-            patterns.push(capture.pat.clone());
-            let capture_eval = build_capture_eval(&capture.expr);
-            values.push(capture_eval);
-        }
+    for capture in captures {
+        patterns.push(capture.pat.clone());
+        let capture_eval = build_capture_eval(&capture.expr);
+        values.push(capture_eval);
     }
 
     let output_ident = Pat::Path(parse_quote! { __anodized_output });
@@ -398,16 +407,10 @@ fn emit_captures_and_output_binding(
     statements.push(binding);
 }
 
-/// Emit the exit checks: the input type specs on exit, the invariants, and the postconditions.
-///
-/// `inert_captures` carries the captures to bind inside each postcondition
-/// closure instead of at the binding site, which keeps their expressions
-/// type-checked but inert when runtime checks are disabled.
 fn emit_postcondition_checks(
     input_specs: &[InputSpec],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
-    inert_captures: Option<&[Capture]>,
     ensures: &[PostCondition],
     statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
@@ -455,13 +458,7 @@ fn emit_postcondition_checks(
     }
 
     for postcondition in ensures {
-        let expr = match inert_captures {
-            Some(captures) if !captures.is_empty() => {
-                bind_captures_in_condition(&postcondition.expr, captures)
-            }
-            _ => postcondition.expr.clone(),
-        };
-        let eval = build_cond_eval(&expr);
+        let eval = build_cond_eval(&postcondition.expr);
         let instrumented_eval = instrument_eval(
             &eval,
             &postcondition.cfg,
@@ -476,26 +473,6 @@ fn emit_postcondition_checks(
 fn build_cond_eval(expr: &Expr) -> Expr {
     let span = expr.span();
     parse_quote_spanned! { span => ::anodized::__::eval::<bool>(|| #expr) }
-}
-
-/// Bind the captures inside a condition so the condition stays type-checked
-/// while the captured expressions remain inert.
-fn bind_captures_in_condition(condition: &Expr, captures: &[Capture]) -> Expr {
-    let mut patterns = vec![];
-    let mut values = vec![];
-
-    for capture in captures {
-        patterns.push(capture.pat.clone());
-        values.push(build_capture_eval(&capture.expr));
-    }
-
-    parse_quote! {
-        {
-            #[allow(unused_variables)]
-            let (#(#patterns,)*) = (#(#values,)*);
-            #condition
-        }
-    }
 }
 
 fn build_capture_eval(expr: &Expr) -> Expr {

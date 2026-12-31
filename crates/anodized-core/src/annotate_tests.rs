@@ -129,10 +129,7 @@ fn spec_markers_on_enum_fields() {
 #[test]
 fn simple_spec() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            requires: is_valid(x),
-            ensures: output > x,
-        )]
+        #[spec(requires: is_valid(x), ensures: output > x)]
         fn f() {}
     };
 
@@ -202,12 +199,7 @@ fn fn_qualifiers_pure_total() {
 #[test]
 fn fn_qualifiers_deterministic_effectfree_infallible_terminating() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            deterministic,
-            effectfree,
-            infallible,
-            terminating,
-        )]
+        #[spec(deterministic, effectfree, infallible, terminating)]
         fn f() {}
     };
 
@@ -286,10 +278,7 @@ fn fn_qualifiers_functional_total() {
 #[should_panic = "this qualifier is redundant; remove it"]
 fn fn_qualifiers_pure_deterministic() {
     let _: SpecItemFn = parse_quote! {
-        #[spec(
-            pure,
-            deterministic,
-        )]
+        #[spec(pure, deterministic)]
         fn f() {}
     };
 }
@@ -363,11 +352,7 @@ fn all_clauses() {
 #[should_panic(expected = "unknown spec field")]
 fn unknown_keyword() {
     let _: SpecItemFn = parse_quote! {
-        #[spec(
-            ensures: output == x,
-            goat: 42,
-            requires: x > 0 && !is_zero(x),
-        )]
+        #[spec(ensures: output == x, goat: 42, requires: x > 0 && !is_zero(x))]
         fn f() {}
     };
 }
@@ -376,10 +361,7 @@ fn unknown_keyword() {
 #[should_panic(expected = "fields are out of order")]
 fn out_of_order() {
     let _: SpecItemFn = parse_quote! {
-        #[spec(
-            ensures: output == x,
-            requires: x > 0 && !is_zero(x),
-        )]
+        #[spec(ensures: output == x, requires: x > 0 && !is_zero(x))]
         fn f() {}
     };
 }
@@ -408,10 +390,7 @@ fn deprecated_binds() {
 )]
 fn multiple_captures() {
     let _: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: old_value = value,
-            captures: old_count = count,
-        )]
+        #[spec(captures: old_value = value, captures: old_count = count)]
         fn f() {}
     };
 }
@@ -870,10 +849,7 @@ fn rename_return_value() {
 #[test]
 fn captures_simple_identifier() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: old_count = count,
-            ensures: output == old_count + 1,
-        )]
+        #[spec(captures: old_count = count, ensures: output == old_count + 1)]
         fn f() {}
     };
 
@@ -1005,10 +981,7 @@ fn captures_with_all_clauses() {
 #[should_panic(expected = "fields are out of order")]
 fn captures_out_of_order() {
     let _: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: old_value = value,
-            maintains: self.is_valid(),
-        )]
+        #[spec(captures: old_value = value, maintains: self.is_valid())]
         fn f() {}
     };
 }
@@ -1016,10 +989,7 @@ fn captures_out_of_order() {
 #[test]
 fn captures_array_expression() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: slice = [a, b, c],
-            ensures: slice.len() == 3,
-        )]
+        #[spec(captures: slice = [a, b, c], ensures: slice.len() == 3)]
         fn f() {}
     };
 
@@ -1102,11 +1072,7 @@ fn captures_edge_case_cast_expr() {
 #[test]
 fn captures_edge_case_array_of_cast_exprs() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(captures: r8g8b8 = [
-            r as u8,
-            g as u8,
-            b as u8,
-        ])]
+        #[spec(captures: r8g8b8 = [r as u8, g as u8, b as u8])]
         fn f() {}
     };
 
@@ -1118,13 +1084,7 @@ fn captures_edge_case_array_of_cast_exprs() {
         maintains: vec![],
         captures: vec![Capture {
             pat: parse_quote! { r8g8b8 },
-            expr: parse_quote! {
-                [
-                    r as u8,
-                    g as u8,
-                    b as u8,
-                ]
-            },
+            expr: parse_quote! { [r as u8, g as u8, b as u8] },
         }],
         ensures: vec![],
         span: Span::call_site(),

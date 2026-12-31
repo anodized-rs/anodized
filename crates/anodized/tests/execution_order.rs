@@ -24,20 +24,38 @@ impl ExecLog {
 
 #[spec(
     requires: [
-        return { log.push("requires1"); conditions_pass },
-        return { log.push("requires2"); conditions_pass },
+        return {
+            log.push("requires1");
+            conditions_pass
+        },
+        return {
+            log.push("requires2");
+            conditions_pass
+        },
     ],
     maintains: [
-        return { log.push("maintains1"); conditions_pass },
-        return { log.push("maintains2"); conditions_pass },
+        return {
+            log.push("maintains1");
+            conditions_pass
+        },
+        return {
+            log.push("maintains2");
+            conditions_pass
+        },
     ],
     captures: [
         _alias1 = return log.push("captures1"),
         _alias2 = return log.push("captures2"),
     ],
     ensures: [
-        return { log.push("ensures1"); conditions_pass },
-        return { log.push("ensures2"); conditions_pass },
+        return {
+            log.push("ensures1");
+            conditions_pass
+        },
+        return {
+            log.push("ensures2");
+            conditions_pass
+        },
     ],
 )]
 #[allow(unused)]
@@ -133,7 +151,12 @@ fn async_execution_order() {
     );
 }
 
-#[spec(maintains: { self.log.push(self.label); true })]
+#[spec(
+    maintains: {
+        self.log.push(self.label);
+        true
+    },
+)]
 #[cfg_attr(anodized_hax, allow(dead_code))]
 pub struct TypeWithSpec<'a> {
     label: &'static str,
@@ -141,8 +164,14 @@ pub struct TypeWithSpec<'a> {
 }
 
 #[spec(
-    requires: { i2.log.push("pre"); true },
-    ensures: { i2.log.push("post"); true },
+    requires: {
+        i2.log.push("pre");
+        true
+    },
+    ensures: {
+        i2.log.push("post");
+        true
+    },
 )]
 #[cfg_attr(anodized_hax, allow(unused_variables))]
 pub fn func_io<'a>(

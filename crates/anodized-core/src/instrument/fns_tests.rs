@@ -9,13 +9,19 @@ fn make_complex_spec_item_fn() -> SpecItemFn {
         #[spec(
             requires: COND_1,
             #[cfg(META_1)]
-            requires: [COND_2, COND_3],
-            maintains: [COND_4, COND_5],
+            requires: [
+                COND_2,
+                COND_3,
+            ],
+            maintains: [
+                COND_4,
+                COND_5,
+            ],
             #[cfg(META_2)]
             maintains: COND_6,
             captures: [
                 ALIAS_1 = EXPR_1,
-                (ALIAS_2, ALIAS_3) = EXPR_2,
+                (ALIAS_2, ALIAS_3) = self.EXPR_2,
             ],
             ensures: |PAT_1| COND_7,
             #[cfg(META_3)]
@@ -55,12 +61,18 @@ fn embed_spec_item_fn() {
 
         #[doc(hidden)]
         #[allow(warnings)]
-        fn __anodized_fn_ensures_FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2, __anodized_output: RET_TYPE) -> bool {
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
-                ::anodized::__::eval_once(|| { __anodized_output }),
-            );
+        fn __anodized_fn_ensures_FUNC(
+            &self, PARAM_1: TYPE_1, PARAM_2: TYPE_2,
+            __anodized_inputs: (&Self, TYPE_1, TYPE_2,),
+            __anodized_output: RET_TYPE
+        ) -> bool {
+            let (ALIAS_1, (ALIAS_2, ALIAS_3),) = {
+                let (__anodized_self, PARAM_1, PARAM_2,) = __anodized_inputs;
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| __anodized_self.EXPR_2),
+                )
+            };
             let __anodized_post = true;
             let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_4);
             let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_5);
@@ -115,8 +127,7 @@ fn embed_spec_charon_item_fn() {
         #[doc(hidden)]
         #[allow(warnings)]
         #[charon::contract(kind = "postcondition", for = "FUNC")]
-        fn __anodized_fn_ensures_FUNC(__anodized_output: ()) -> bool {
-            let __anodized_output = ::anodized::__::eval_once(|| { __anodized_output });
+        fn __anodized_fn_ensures_FUNC(__anodized_inputs: (), __anodized_output: ()) -> bool {
             let __anodized_post = true;
             __anodized_post
         }
@@ -144,42 +155,25 @@ fn default_instrument_item_fn() {
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_5));
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_6));
             if !__anodized_pre {}
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
+            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
+                ::anodized::__::eval(|| EXPR_1),
+                ::anodized::__::eval(|| self.EXPR_2),
+                ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
+            );
             let __anodized_post = true;
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
             let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
-                    #[allow(unused_variables)]
-                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
-                        ::anodized::__::eval(|| EXPR_1),
-                        ::anodized::__::eval(|| EXPR_2),
-                    );
-                    COND_7
-                })), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)), PAT_1),
                 __anodized_output,
             );
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
-                    #[allow(unused_variables)]
-                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
-                        ::anodized::__::eval(|| EXPR_1),
-                        ::anodized::__::eval(|| EXPR_2),
-                    );
-                    COND_8
-                })), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)), PAT_1),
                 __anodized_output,
             );
             let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
-                    #[allow(unused_variables)]
-                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
-                        ::anodized::__::eval(|| EXPR_1),
-                        ::anodized::__::eval(|| EXPR_2),
-                    );
-                    COND_9
-                })), PAT_1),
+                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)), PAT_1),
                 __anodized_output,
             );
             if !__anodized_post {}
@@ -194,67 +188,9 @@ fn default_instrument_item_fn() {
 }
 
 #[test]
-fn inert_captures_without_runtime_checks() {
-    let mut spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            captures: [
-                ALIAS_1 = EXPR_1,
-                (ALIAS_2, ALIAS_3) = EXPR_2,
-            ],
-            ensures: |PAT_1| COND_1,
-            ensures: COND_2,
-        )]
-        fn FUNCTION() -> RET_TYPE { BODY }
-    };
-
-    let expected: Block = parse_quote! {
-        {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| {
-                    #[allow(unused_variables)]
-                    let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
-                        ::anodized::__::eval(|| EXPR_1),
-                        ::anodized::__::eval(|| EXPR_2),
-                    );
-                    COND_1
-                })), PAT_1),
-                __anodized_output,
-            );
-            let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| {
-                #[allow(unused_variables)]
-                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = (
-                    ::anodized::__::eval(|| EXPR_1),
-                    ::anodized::__::eval(|| EXPR_2),
-                );
-                COND_2
-            }));
-            if !__anodized_post {}
-            __anodized_output
-        }
-    };
-
-    CheckSettings::DEFAULT
-        .instrument_fn_sig_and_body(
-            &spec_item_fn.spec,
-            &spec_item_fn.node.sig,
-            &mut spec_item_fn.node.block,
-        )
-        .unwrap();
-    assert_tokens_eq(&spec_item_fn.node.block, &expected);
-}
-
-#[test]
 fn type_spec_enforcement_instrument_item_fn() {
     let spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            requires: COND_1,
-            maintains: COND_2,
-            ensures: |OUT_PAT| COND_3,
-        )]
+        #[spec(requires: COND_1, maintains: COND_2, ensures: |OUT_PAT| COND_3)]
         fn FUNC(
             INPUT_1: Spec!(TYPE_1),
             INPUT_2: Spec!(&mut TYPE_2, inout),
@@ -431,7 +367,7 @@ fn emit_try_fn_instrument_item_fn() {
             }
             let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
                 ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
+                ::anodized::__::eval(|| self.EXPR_2),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             let __anodized_post = true;
@@ -636,11 +572,7 @@ fn simple_ensures() {
 #[test]
 fn simple_async_requires_maintains_and_ensures() {
     let mut spec_item_fn: SpecItemFn = parse_quote! {
-        #[spec(
-            requires: CONDITION_1,
-            maintains: CONDITION_2,
-            ensures: CONDITION_3,
-        )]
+        #[spec(requires: CONDITION_1, maintains: CONDITION_2, ensures: CONDITION_3)]
         async fn FUNCTION() -> RET_TYPE { BODY }
     };
 
@@ -681,9 +613,18 @@ fn simple_async_requires_maintains_and_ensures() {
 fn multiple_conditions_in_clauses() {
     let mut spec_item_fn: SpecItemFn = parse_quote! {
         #[spec(
-            requires: [CONDITION_1, CONDITION_2],
-            maintains: [CONDITION_3, CONDITION_4],
-            ensures: [CONDITION_5, CONDITION_6],
+            requires: [
+                CONDITION_1,
+                CONDITION_2,
+            ],
+            maintains: [
+                CONDITION_3,
+                CONDITION_4,
+            ],
+            ensures: [
+                CONDITION_5,
+                CONDITION_6,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };
@@ -877,9 +818,15 @@ fn cfg_on_single_and_list_conditions() {
         #[spec(
             #[cfg(SETTING_1)]
             requires: CONDITION_1,
-            maintains: [CONDITION_2, CONDITION_3],
+            maintains: [
+                CONDITION_2,
+                CONDITION_3,
+            ],
             #[cfg(SETTING_2)]
-            ensures: [CONDITION_4, CONDITION_5],
+            ensures: [
+                CONDITION_4,
+                CONDITION_5,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };
@@ -935,13 +882,22 @@ fn complex_mixed_conditions() {
         #[spec(
             requires: CONDITION_1,
             #[cfg(SETTING_1)]
-            requires: [CONDITION_2, CONDITION_3],
-            maintains: [CONDITION_4, CONDITION_5],
+            requires: [
+                CONDITION_2,
+                CONDITION_3,
+            ],
+            maintains: [
+                CONDITION_4,
+                CONDITION_5,
+            ],
             #[cfg(SETTING_2)]
             maintains: CONDITION_6,
             ensures: CONDITION_7,
             #[cfg(SETTING_3)]
-            ensures: [CONDITION_8, CONDITION_9],
+            ensures: [
+                CONDITION_8,
+                CONDITION_9,
+            ],
         )]
         fn FUNCTION() -> RET_TYPE { BODY }
     };

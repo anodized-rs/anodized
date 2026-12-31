@@ -11,9 +11,7 @@ struct Counter {
 
 #[spec]
 impl Counter {
-    #[spec(
-        maintains: self.count <= self.capacity,
-    )]
+    #[spec(maintains: self.count <= self.capacity)]
     fn increment(&mut self) {
         self.count += 1;
     }

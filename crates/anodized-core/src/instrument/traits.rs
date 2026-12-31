@@ -2,10 +2,7 @@
 #[path = "traits_tests.rs"]
 mod traits_tests;
 
-use syn::{
-    Attribute, Block, ImplItem, ImplItemFn, ReturnType, TraitItem, TraitItemFn, Visibility,
-    parse_quote,
-};
+use syn::{Attribute, Block, ImplItem, ReturnType, TraitItem, parse_quote};
 
 use crate::{
     EmptySpec,
@@ -53,42 +50,8 @@ impl Mode {
 
                     if self.emits_fn_spec_items() {
                         // Embed `spec` elements as `__anodized_fn_*` items.
-                        let mut spec_requires_attrs = attrs.to_vec();
-                        let spec_requires_sig = self.build_precondition_fn_sig(
-                            &mut spec_requires_attrs,
-                            "__anodized_fn_requires",
-                            &func.sig,
-                        );
-                        let spec_requires_body = Self::build_precondition_fn_body(
-                            &fn_spec.input_specs,
-                            &fn_spec.requires,
-                            &fn_spec.maintains,
-                        );
-                        let spec_requires_fn = TraitItemFn {
-                            attrs: spec_requires_attrs,
-                            sig: spec_requires_sig,
-                            default: Some(spec_requires_body),
-                            semi_token: None,
-                        };
-                        let mut spec_ensures_attrs = attrs.to_vec();
-                        let spec_ensures_sig = self.build_postcondition_fn_sig(
-                            &mut spec_ensures_attrs,
-                            "__anodized_fn_ensures",
-                            &func.sig,
-                        );
-                        let spec_ensures_body = Self::build_postcondition_fn_body(
-                            &fn_spec.input_specs,
-                            fn_spec.output_spec_flag.then_some(&func.sig.output),
-                            &fn_spec.maintains,
-                            &fn_spec.captures,
-                            &fn_spec.ensures,
-                        );
-                        let spec_ensures_fn = TraitItemFn {
-                            attrs: spec_ensures_attrs,
-                            sig: spec_ensures_sig,
-                            default: Some(spec_ensures_body),
-                            semi_token: None,
-                        };
+                        let spec_requires_fn = self.build_requires_fn(&fn_spec, &func.sig);
+                        let spec_ensures_fn = self.build_ensures_fn(&fn_spec, &func.sig);
 
                         new_trait_items.push(TraitItem::Fn(spec_requires_fn));
                         new_trait_items.push(TraitItem::Fn(spec_ensures_fn));
@@ -245,44 +208,8 @@ Instead, ensure that both the trait and the impl fn have a `#[spec]` annotation.
 
                     if self.emits_fn_spec_items() {
                         // Embed `spec` elements as `__anodized_fn_*` items.
-                        let mut spec_requires_attrs = attrs.to_vec();
-                        let spec_requires_sig = self.build_precondition_fn_sig(
-                            &mut spec_requires_attrs,
-                            "__anodized_fn_requires",
-                            &func.sig,
-                        );
-                        let spec_requires_body = Self::build_precondition_fn_body(
-                            &fn_spec.input_specs,
-                            &fn_spec.requires,
-                            &fn_spec.maintains,
-                        );
-                        let spec_requires_fn = ImplItemFn {
-                            attrs: spec_requires_attrs,
-                            sig: spec_requires_sig,
-                            block: spec_requires_body,
-                            vis: Visibility::Inherited,
-                            defaultness: None,
-                        };
-                        let mut spec_ensures_attrs = attrs.to_vec();
-                        let spec_ensures_sig = self.build_postcondition_fn_sig(
-                            &mut spec_ensures_attrs,
-                            "__anodized_fn_ensures",
-                            &func.sig,
-                        );
-                        let spec_ensures_body = Self::build_postcondition_fn_body(
-                            &fn_spec.input_specs,
-                            fn_spec.output_spec_flag.then_some(&func.sig.output),
-                            &fn_spec.maintains,
-                            &fn_spec.captures,
-                            &fn_spec.ensures,
-                        );
-                        let spec_ensures_fn = ImplItemFn {
-                            attrs: spec_ensures_attrs,
-                            sig: spec_ensures_sig,
-                            block: spec_ensures_body,
-                            vis: Visibility::Inherited,
-                            defaultness: None,
-                        };
+                        let spec_requires_fn = self.build_requires_fn(&fn_spec, &func.sig);
+                        let spec_ensures_fn = self.build_ensures_fn(&fn_spec, &func.sig);
 
                         new_items.push(ImplItem::Fn(spec_requires_fn));
                         new_items.push(ImplItem::Fn(spec_ensures_fn));

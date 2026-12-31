@@ -21,19 +21,13 @@ pub fn f2() -> u8 {
 
 #[spec]
 pub trait T {
-    #[spec(
-        requires: x > 0,
-        ensures: |output| output > 0,
-    )]
+    #[spec(requires: x > 0, ensures: |output| output > 0)]
     fn f3(x: u8) -> u8;
 }
 
 #[spec]
 impl T for u8 {
-    #[spec(
-        requires: true,
-        ensures: |output| output > 1,
-    )]
+    #[spec(requires: true, ensures: |output| output > 1)]
     fn f3(x: u8) -> u8 {
         2
     }
@@ -47,9 +41,7 @@ impl T for u8 {
 )]
 pub fn f_loop(x: &[u8]) -> u8 {
     let mut max = 0;
-    #[spec(
-        maintains: |i: usize| forall(|j: usize| implies!(j < i, x[j] <= max)),
-    )]
+    #[spec(maintains: |i: usize| forall(|j: usize| implies!(j < i, x[j] <= max)))]
     for i in 0..x.len() {
         if x[i] > max {
             max = x[i]
@@ -95,9 +87,7 @@ pub fn f_blob(x: u8) {}
 pub fn f_ref(x: u8) {}
 
 // Refinement types
-#[spec(
-    maintains: self.x > 0,
-)]
+#[spec(maintains: self.x > 0)]
 pub struct S {
     #[allow(unused)]
     x: u8,

@@ -1,0 +1,2 @@
+# These fixtures test exact bytes, including CRLF and mixed line endings.
+keep/payload_bytes.rs -text

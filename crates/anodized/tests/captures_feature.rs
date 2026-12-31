@@ -4,11 +4,30 @@
 
 use anodized::spec;
 
+#[cfg(any(anodized_embed_specs, anodized_charon))]
+#[test]
+fn captures_exprs_see_entry_time_values() {
+    #[spec(captures: old_x = *x, ensures: *x != old_x)]
+    fn flip(x: &mut bool) {
+        *x = !*x;
+    }
+
+    for mut x in [false, true] {
+        assert!(__anodized_fn_requires_flip(&mut x));
+        let mut entry = x;
+        let logical_input_clones = (&mut entry,);
+        #[allow(clippy::let_unit_value)]
+        let output = flip(&mut x);
+        assert!(__anodized_fn_ensures_flip(
+            &mut x,
+            logical_input_clones,
+            output,
+        ));
+    }
+}
+
 // Test simple identifier capturing.
-#[spec(
-    captures: old_count = count,
-    ensures: |output| old_count <= output,
-)]
+#[spec(captures: old_count = count, ensures: |output| old_count <= output)]
 fn increment_counter(count: u32) -> u32 {
     count + 1
 }
@@ -36,17 +55,15 @@ impl Container {
         self.counter < 100
     }
 
-    #[spec(
-        captures: initial_value = self.value,
-        ensures: self.value == initial_value + amount,
-    )]
+    #[spec(captures: initial_value = self.value, ensures: self.value == initial_value + amount)]
     fn add_to_value(&mut self, amount: i32) {
         self.value += amount;
     }
 
     #[spec(
         captures: original_items = self.items.clone(),
-        ensures: self.items.len() == original_items.len() || self.items.len() == original_items.len() + 1,
+        ensures: self.items.len() == original_items.len()
+            || self.items.len() == original_items.len() + 1,
     )]
     fn maybe_push(&mut self, item: String, should_push: bool) {
         if should_push {
@@ -125,10 +142,7 @@ fn captures_with_preconditions() {
 #[test]
 #[should_panic(expected = "postcondition failed")]
 fn capture_postcondition_failure() {
-    #[spec(
-        captures: old_value = *value,
-        ensures: *value == old_value + 10,
-    )]
+    #[spec(captures: old_value = *value, ensures: *value == old_value + 10)]
     fn bad_increment(value: &mut i32) {
         // Wrong! Should add 10
         *value += 5
@@ -251,29 +265,4 @@ fn match_struct_success() {
 #[test]
 fn capture_as_array_success() {
     capture_as_array(10, 20, 30);
-}
-
-#[cfg(not(any(anodized_print, anodized_panic)))]
-#[test]
-fn captures_are_inert_without_runtime_checks() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    static CAPTURE_SIDE_EFFECTS: AtomicUsize = AtomicUsize::new(0);
-
-    // The capture expression counts its evaluations. With runtime checks
-    // disabled, it must not run at all, like the conditions around it.
-    #[spec(
-        captures: old_count = {
-            CAPTURE_SIDE_EFFECTS.fetch_add(1, Ordering::SeqCst);
-            count
-        },
-        ensures: |output| old_count <= output,
-    )]
-    fn increment(count: u8) -> u8 {
-        count + 1
-    }
-
-    assert_eq!(increment(1), 2);
-    assert_eq!(increment(2), 3);
-    assert_eq!(CAPTURE_SIDE_EFFECTS.load(Ordering::SeqCst), 0);
 }

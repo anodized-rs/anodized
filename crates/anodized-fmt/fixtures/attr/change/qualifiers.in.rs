@@ -1,0 +1,4 @@
+#[spec(
+    infallible,
+    deterministic,
+)]
