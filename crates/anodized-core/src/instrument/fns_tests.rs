@@ -158,17 +158,18 @@ fn default_instrument_item_fn() {
             }
             let (__anodized_captures, __anodized_output) = (
                 if false {
-                    ::core::option::Option::Some((
+                    ::anodized::__::capture_phantom((
                         ::anodized::__::eval(|| EXPR_1),
                         ::anodized::__::eval(|| self.EXPR_2),
                     ))
                 } else {
-                    ::core::option::Option::None
+                    ::core::marker::PhantomData
                 },
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
             if false {
-                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = __anodized_captures.unwrap();
+                let (ALIAS_1, (ALIAS_2, ALIAS_3)) =
+                    ::anodized::__::unpack_phantom(__anodized_captures);
                 let __anodized_post = true;
                 let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_4);
                 let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_5);
