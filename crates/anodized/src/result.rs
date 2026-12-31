@@ -23,11 +23,13 @@ pub use anodized_macros::try_call;
 pub type Result<T> = std::result::Result<T, Error<T>>;
 
 /// Construct a precondition failure.
+#[inline(always)]
 pub fn pre_err<T>() -> Result<T> {
     Result::Err(Error::Pre)
 }
 
 /// Construct a postcondition failure.
+#[inline(always)]
 pub fn post_err<T>(output: T) -> Result<T> {
     Result::Err(Error::Post(output))
 }
