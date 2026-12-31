@@ -320,7 +320,12 @@ fn type_spec_enforcement_unmarked_output() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC() -> RET_TYPE {
-            BODY
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
+            if false {
+                let __anodized_post = true;
+                return __anodized_output;
+            }
+            __anodized_output
         }
     };
 
@@ -499,7 +504,12 @@ fn requires_disable_runtime_checks() {
                 let __anodized_pre = true;
                 let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| CONDITION_1);
             }
-            { BODY }
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
+            if false {
+                let __anodized_post = true;
+                return __anodized_output;
+            }
+            __anodized_output
         }
     };
 
