@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.13.0 (2026 Dec 31)
+
 ### Changed
 
 - **[anodized-core] Streamlined `fn` checks** - With no `anodized_*` settings, the macro places
   pre/postcondition checks and capture expressions in `if false` blocks. The compiler still
   type-checks them, but they remain unevaluated even in builds without optimizations (#232, #297).
-- **[anodized-core] Zero-sized inactive captures** - With runtime checks off, `captures` no longer
-  cost space on the stack (#301).
+- **[anodized-core] Zero-sized inactive `captures`** - With runtime checks off, captured values
+  no longer consume space in the stack frame (#301).
+- **[anodized] Inlined helpers** - Helper functions called by generated code now use
+  `#[inline(always)]` to reduce call overhead even in unoptimized builds (#279, #299).
 
 ## 0.11.0 (2026 Dec 18)
 
