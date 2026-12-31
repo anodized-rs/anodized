@@ -23,9 +23,8 @@ pub enum Mode {
     Off,
     /// Enable static analysis: encode specs as new items and leave implementation code unaltered.
     Static(SpecEncoding),
-    /// Instrument functions and methods for runtime checking.
-    /// With printing and panicking disabled, Rust type-checks the entry checks, capture
-    /// expressions, and exit checks in unreachable branches.
+    /// Enable dynamic analysis (e.g. testing, fuzzing): add runtime checks to implementation code.
+    /// With printing and panicking disabled, conditions and captures are type-checked but inert.
     Dynamic(CheckSettings),
 }
 
@@ -40,7 +39,6 @@ pub enum SpecEncoding {
     Hax,
 }
 
-/// Function checks run when printing or panicking is enabled.
 #[derive(Debug, Clone)]
 pub struct CheckSettings {
     /// Print errors about violated clauses.
