@@ -432,7 +432,11 @@ fn emit_captures_and_output_binding(
     } else {
         parse_quote! {
             let (__anodized_captures, #output_ident) = (
-                if false { Some((#(#values,)*)) } else { None },
+                if false {
+                    ::core::option::Option::Some((#(#values,)*))
+                } else {
+                    ::core::option::Option::None
+                },
                 #output_eval,
             );
         }

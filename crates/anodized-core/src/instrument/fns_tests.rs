@@ -157,12 +157,12 @@ fn default_instrument_item_fn() {
             if !__anodized_pre {}
             let (__anodized_captures, __anodized_output) = (
                 if false {
-                    Some((
+                    ::core::option::Option::Some((
                         ::anodized::__::eval(|| EXPR_1),
                         ::anodized::__::eval(|| self.EXPR_2),
                     ))
                 } else {
-                    None
+                    ::core::option::Option::None
                 },
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
@@ -232,12 +232,12 @@ fn inert_captures_without_runtime_checks() {
             if !__anodized_pre {}
             let (__anodized_captures, __anodized_output) = (
                 if false {
-                    Some((
+                    ::core::option::Option::Some((
                         ::anodized::__::eval(|| EXPR_1),
                         ::anodized::__::eval(|| EXPR_2),
                     ))
                 } else {
-                    None
+                    ::core::option::Option::None
                 },
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
