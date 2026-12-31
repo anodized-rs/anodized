@@ -147,14 +147,15 @@ fn default_instrument_item_fn() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_3));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_4));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_5));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_6));
-            if !__anodized_pre {}
+            if false {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_3);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_4);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_5);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_6);
+            }
             let (__anodized_captures, __anodized_output) = (
                 if false {
                     ::core::option::Option::Some((
@@ -169,34 +170,21 @@ fn default_instrument_item_fn() {
             if false {
                 let (ALIAS_1, (ALIAS_2, ALIAS_3)) = __anodized_captures.unwrap();
                 let __anodized_post = true;
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_4);
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_5);
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_6);
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_7), PAT_1),
                     __anodized_output,
                 );
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_8), PAT_1),
                     __anodized_output,
                 );
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_9), PAT_1),
                     __anodized_output,
                 );
-                if !__anodized_post {}
                 return __anodized_output;
             }
             __anodized_output
@@ -224,36 +212,35 @@ fn type_spec_enforcement_instrument_item_fn() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT_1: TYPE_1, INPUT_2: &mut TYPE_2) -> RET_TYPE {
-            // Check input type specs.
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_1));
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_2));
-            // Check preconditions.
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-            if !__anodized_pre {}
+            if false {
+                let __anodized_pre = true;
+                // Check input type specs.
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval_type_spec(&INPUT_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval_type_spec(&INPUT_2);
+                // Check preconditions.
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+            }
             // Evaluate the function body.
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { let ref INPUT_1 = INPUT_1; BODY });
-            // Check output type spec.
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            // Enforce the mutable input's type spec after the body.
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_2));
-            // Check postconditions.
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval::<bool>(|| COND_2));
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |OUT_PAT| (
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_3)),
-                    OUT_PAT
-                ),
-                __anodized_output,
-            );
-            if !__anodized_post {}
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE {
+                let ref INPUT_1 = INPUT_1;
+                BODY
+            });
+            if false {
+                let __anodized_post = true;
+                // Check output type spec.
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                // Enforce the mutable input's type spec after the body.
+                let __anodized_post = __anodized_post && ::anodized::__::eval_type_spec(&INPUT_2);
+                // Check postconditions.
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_2);
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |OUT_PAT| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_3), OUT_PAT),
+                    __anodized_output,
+                );
+                return __anodized_output;
+            }
             // Return the output.
             __anodized_output
         }
@@ -276,15 +263,14 @@ fn type_spec_enforcement_spec_marker_input_out() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT: &mut TYPE) -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&INPUT));
-            if !__anodized_post {}
+            if false {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                let __anodized_post = __anodized_post && ::anodized::__::eval_type_spec(&INPUT);
+                return __anodized_output;
+            }
             __anodized_output
         }
     };
@@ -306,13 +292,13 @@ fn type_spec_enforcement_unmarked_input() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT: TYPE) -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            if !__anodized_post {}
+            if false {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                return __anodized_output;
+            }
             __anodized_output
         }
     };
@@ -334,12 +320,7 @@ fn type_spec_enforcement_unmarked_output() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC() -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {}
-            __anodized_output
+            BODY
         }
     };
 
@@ -470,14 +451,11 @@ fn requires_disable_runtime_checks() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval::<bool>(|| CONDITION_1));
-            if !__anodized_pre {}
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {}
-            __anodized_output
+            if false {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| CONDITION_1);
+            }
+            { BODY }
         }
     };
 
@@ -503,10 +481,8 @@ fn requires_no_panic_runtime() {
             let __anodized_pre = true;
             let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
                 || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             let __anodized_post = true;
-            if !__anodized_post {}
             __anodized_output
         }
     };
