@@ -321,10 +321,6 @@ fn type_spec_enforcement_unmarked_output() {
     let expected: TokenStream = parse_quote! {
         fn FUNC() -> RET_TYPE {
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            if false {
-                let __anodized_post = true;
-                return __anodized_output;
-            }
             __anodized_output
         }
     };
@@ -471,13 +467,7 @@ fn simple_requires() {
                 }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            {
-                let __anodized_post = true;
-                if !__anodized_post {
-                    panic!("postcondition failed");
-                }
-                return __anodized_output;
-            }
+            __anodized_output
         }
     };
 
@@ -505,10 +495,6 @@ fn requires_disable_runtime_checks() {
                 let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| CONDITION_1);
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            if false {
-                let __anodized_post = true;
-                return __anodized_output;
-            }
             __anodized_output
         }
     };
@@ -540,10 +526,7 @@ fn requires_no_panic_runtime() {
                 );
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            {
-                let __anodized_post = true;
-                return __anodized_output;
-            }
+            __anodized_output
         }
     };
 
@@ -610,12 +593,6 @@ fn simple_ensures() {
 
     let expected: Block = parse_quote! {
         {
-            {
-                let __anodized_pre = true;
-                if !__anodized_pre {
-                    panic!("precondition failed");
-                }
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             {
                 let __anodized_post = true;
@@ -783,12 +760,6 @@ fn postcond_closure_form() {
 
     let expected: Block = parse_quote! {
         {
-            {
-                let __anodized_pre = true;
-                if !__anodized_pre {
-                    panic!("precondition failed");
-                }
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             {
                 let __anodized_post = true;
@@ -827,12 +798,6 @@ fn postcond_borrowing_closure_form() {
 
     let expected: Block = parse_quote! {
         {
-            {
-                let __anodized_pre = true;
-                if !__anodized_pre {
-                    panic!("precondition failed");
-                }
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             {
                 let __anodized_post = true;
