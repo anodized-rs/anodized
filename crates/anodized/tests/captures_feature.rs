@@ -266,3 +266,37 @@ fn match_struct_success() {
 fn capture_as_array_success() {
     capture_as_array(10, 20, 30);
 }
+
+#[cfg(not(any(anodized_print, anodized_panic)))]
+#[test]
+fn captures_are_inert_without_runtime_checks() {
+    use std::cell::Cell;
+
+    #[spec(
+        captures: old_count = {
+            was_evaluated.set(true);
+            count
+        },
+        ensures: |output| old_count <= output,
+    )]
+    fn increment(count: u8, was_evaluated: &Cell<bool>) -> u8 {
+        count + 1
+    }
+
+    let was_evaluated = Cell::new(false);
+    assert_eq!(increment(1, &was_evaluated), 2);
+    assert!(!was_evaluated.get());
+}
+
+#[test]
+fn capture_may_read_an_input_the_body_consumes() {
+    #[spec(
+        captures: input_len = input.len(),
+        ensures: |output| output.len() == input_len,
+    )]
+    fn identity<T>(input: Vec<T>) -> Vec<T> {
+        input
+    }
+
+    assert_eq!(identity(vec![1, 2, 3]), vec![1, 2, 3]);
+}

@@ -155,28 +155,50 @@ fn default_instrument_item_fn() {
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_5));
             let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_6));
             if !__anodized_pre {}
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| self.EXPR_2),
+            let (__anodized_captures, __anodized_output) = (
+                if false {
+                    ::core::option::Option::Some((
+                        ::anodized::__::eval(|| EXPR_1),
+                        ::anodized::__::eval(|| self.EXPR_2),
+                    ))
+                } else {
+                    ::core::option::Option::None
+                },
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
-            let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
-            let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)), PAT_1),
-                __anodized_output,
-            );
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)), PAT_1),
-                __anodized_output,
-            );
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)), PAT_1),
-                __anodized_output,
-            );
-            if !__anodized_post {}
+            if false {
+                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = __anodized_captures.unwrap();
+                let __anodized_post = true;
+                let __anodized_post =
+                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
+                let __anodized_post =
+                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
+                let __anodized_post =
+                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                if !__anodized_post {}
+                return __anodized_output;
+            }
             __anodized_output
         }
     };

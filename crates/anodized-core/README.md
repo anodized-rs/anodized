@@ -84,7 +84,7 @@ Tools select how specifications are processed through `instrument::Mode`:
 
 `Mode::from_raw_cfg` maps compiler configuration settings to these modes and rejects incompatible
 combinations. With no `anodized_*` settings, it selects dynamic mode with runtime failure actions
-disabled. Captures still execute in that mode.
+disabled. In that mode, conditions and captures are type-checked but inert.
 
 The `#[spec]` macro transforms the function body by injecting code, determined by compiler `cfg` settings (e.g. `anodized_panic`, `anodized_print`). This process, known as instrumentation, follows a clear pattern.
 
@@ -102,9 +102,9 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
 }
 ```
 
-In dynamic mode, instrumentation rewrites the body to be conceptually equivalent to the following:
-
-Checks within each phase are combined with short-circuiting `&&` in the order shown. Once a check fails, the remaining checks in that phase are skipped.
+The following pseudocode shows how dynamic instrumentation rewrites the body when runtime checks
+are enabled. Checks within each phase use short-circuiting `&&`, so the first failure skips the
+remaining checks in that phase.
 
 ```rust,ignore
 fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
@@ -159,6 +159,11 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     __anodized_output
 }
 ```
+
+With runtime checks disabled, the macro places capture expressions in an `if false` branch
+before the body. Rust can then type-check a capture such as `input.len()` even if the body
+later moves `input`. A second `if false` block binds the capture aliases and contains the
+postcondition checks. Neither block runs.
 
 When a condition has a `#[cfg(...)]` attribute, its generated evaluator is individually guarded
 with `!cfg!(...) || ...`. This follows standard Rust `#[cfg]` semantics: the condition is evaluated
