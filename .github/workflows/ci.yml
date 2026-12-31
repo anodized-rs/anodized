@@ -188,7 +188,7 @@ jobs:
           components: clippy
 
       - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
 
       - name: Lint fuzz targets
         run: cargo clippy -p fuzz --all-targets -- -D warnings
@@ -228,7 +228,7 @@ jobs:
         run: cargo clippy --manifest-path ./fuzz/Cargo.toml --all-targets -- -D warnings
 
       - name: Install cargo-fuzz
-        run: cargo install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
 
       - name: Build fuzz targets
         run: cargo +nightly fuzz build -Ztarget-applies-to-host -Zhost-config
