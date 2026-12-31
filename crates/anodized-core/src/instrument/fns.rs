@@ -330,13 +330,12 @@ impl CheckSettings {
         let captures_eval = if self.are_checks_active() {
             tuple
         } else {
-            // Infer the tuple type before the body moves any inputs. Only the unreachable
-            // exit block needs to unwrap the resulting option.
+            // Infer the tuple type before the body moves any inputs, then carry only its type.
             quote! {
                 if false {
-                    ::core::option::Option::Some(#tuple)
+                    ::anodized::__::capture_phantom(#tuple)
                 } else {
-                    ::core::option::Option::None
+                    ::core::marker::PhantomData
                 }
             }
         };
@@ -356,7 +355,7 @@ impl CheckSettings {
             // Move the tuple so ignored values drop before the postconditions run.
             quote! { { __anodized_captures } }
         } else {
-            quote! { __anodized_captures.unwrap() }
+            quote! { ::anodized::__::unpack_phantom(__anodized_captures) }
         };
         Some(parse_quote! { let (#(#patterns,)*) = #values; })
     }
