@@ -252,8 +252,8 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
-        let runtime_checks_active = self.does_print || self.does_panic.is_some();
-        let inert_captures = !runtime_checks_active && !spec.captures.is_empty();
+        let are_runtime_checks_active = self.does_print || self.does_panic.is_some();
+        let are_captures_inert = !are_runtime_checks_active && !spec.captures.is_empty();
         let return_type = &sig.output;
         let output_eval: Expr = if sig.asyncness.is_some() {
             parse_quote! {
@@ -264,7 +264,12 @@ impl CheckSettings {
                 ::anodized::__::eval_once(|| #return_type #body)
             }
         };
-        emit_captures_and_output_binding(&spec.captures, output_eval, &mut stmts, inert_captures);
+        emit_captures_and_output_binding(
+            &spec.captures,
+            are_captures_inert,
+            output_eval,
+            &mut stmts,
+        );
 
         // Generate postcondition checks.
         let mut exit_stmts: Vec<Stmt> = vec![];
@@ -281,7 +286,7 @@ impl CheckSettings {
                 #postcond_fail_action
             }
         });
-        if inert_captures {
+        if are_captures_inert {
             let patterns = spec.captures.iter().map(|capture| &capture.pat);
             stmts.push(parse_quote! {
                 if false {
@@ -396,16 +401,15 @@ fn emit_precondition_checks(
     }
 }
 
-/// Bind the return value to `__anodized_output`, and the captures when `inert` is off.
+/// Bind the return value to `__anodized_output` and any active captures to their patterns.
 ///
-/// With `inert` on, the capture expressions stay ahead of the body evaluation, where the inputs
-/// they read are still alive, but in a branch that never runs: they are bound to
-/// `__anodized_captures` as an `Option` that is always `None` at run time.
+/// Inert capture expressions stay in an unreachable branch before the body, where the inputs
+/// they read are still alive. At runtime, `__anodized_captures` is always `None` in this case.
 fn emit_captures_and_output_binding(
     captures: &[Capture],
+    are_captures_inert: bool,
     output_eval: Expr,
     statements: &mut Vec<Stmt>,
-    inert: bool,
 ) {
     let mut patterns = vec![];
     let mut values = vec![];
@@ -417,7 +421,7 @@ fn emit_captures_and_output_binding(
     }
 
     let output_ident = Pat::Path(parse_quote! { __anodized_output });
-    let binding = if inert {
+    let binding = if are_captures_inert {
         parse_quote! {
             let (__anodized_captures, #output_ident) = (
                 if false { Some((#(#values,)*)) } else { None },
