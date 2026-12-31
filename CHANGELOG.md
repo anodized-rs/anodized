@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **[anodized-core] Captures are zero-cost when runtime checks are off** - With no `anodized_*`
-  settings, `captures` expressions are now type-checked but never evaluated, so they no
+  settings, `captures` expressions are now only type-checked but never evaluated, so they no
   longer run code alongside the function body (#232).
 
 ## 0.11.0 (2026 Dec 18)
