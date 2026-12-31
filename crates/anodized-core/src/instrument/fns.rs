@@ -271,14 +271,22 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        // Generate the binding for captures and the return value.
+        // Bind captures. Separation avoids copying the output through a temporary tuple.
+        stmts.extend(self.build_capture_binding(&spec.captures));
+
+        // Bind the output.
         let return_type = &sig.output;
-        let output_eval = if sig.asyncness.is_some() {
-            parse_quote! { ::anodized::__::eval_once(async || #return_type #body).await }
+        let output_binding = if sig.asyncness.is_some() {
+            parse_quote! {
+                let __anodized_output =
+                    ::anodized::__::eval_once(async || #return_type #body).await;
+            }
         } else {
-            parse_quote! { ::anodized::__::eval_once(|| #return_type #body) }
+            parse_quote! {
+                let __anodized_output = ::anodized::__::eval_once(|| #return_type #body);
+            }
         };
-        stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
+        stmts.push(output_binding);
 
         // Generate postcondition checks.
         let post_checks = build_postcondition_checks(
@@ -308,7 +316,7 @@ impl CheckSettings {
             stmts.push(guarded_block);
         }
 
-        // Supply a tail expression when the exit block is unreachable or absent.
+        // Supply a tail expression when the postcondition checking block is unreachable or absent.
         if !self.are_checks_active() || post_checks.is_empty() {
             stmts.push(Stmt::Expr(output_expr, None));
         }
@@ -317,10 +325,10 @@ impl CheckSettings {
         Ok(())
     }
 
-    /// Bind the output alone or pair it with the captures in evaluation order.
-    fn build_captures_and_output_binding(&self, captures: &[Capture], output_eval: Expr) -> Stmt {
+    /// Build the statement that binds the captures.
+    fn build_capture_binding(&self, captures: &[Capture]) -> Option<Stmt> {
         if captures.is_empty() {
-            return parse_quote! { let __anodized_output = #output_eval; };
+            return None;
         }
 
         let values = captures
@@ -330,22 +338,19 @@ impl CheckSettings {
         let captures_eval = if self.are_checks_active() {
             tuple
         } else {
-            // Infer the tuple type before the body moves any inputs. Only the unreachable
-            // exit block needs to unwrap the resulting option.
+            // Infer the tuple type before the body moves any inputs, then carry only its type.
             quote! {
                 if false {
-                    ::core::option::Option::Some(#tuple)
+                    ::anodized::__::capture_phantom(#tuple)
                 } else {
-                    ::core::option::Option::None
+                    ::core::marker::PhantomData
                 }
             }
         };
-        parse_quote! {
-            let (__anodized_captures, __anodized_output) = (#captures_eval, #output_eval);
-        }
+        Some(parse_quote! { let __anodized_captures = #captures_eval; })
     }
 
-    /// Bind capture patterns inside the exit block, which exists only when there are exit checks.
+    /// Build the statement that unpacks the captures.
     fn build_capture_unpacking(&self, captures: &[Capture]) -> Option<Stmt> {
         if captures.is_empty() {
             return None;
@@ -356,7 +361,7 @@ impl CheckSettings {
             // Move the tuple so ignored values drop before the postconditions run.
             quote! { { __anodized_captures } }
         } else {
-            quote! { __anodized_captures.unwrap() }
+            quote! { ::anodized::__::unpack_phantom(__anodized_captures) }
         };
         Some(parse_quote! { let (#(#patterns,)*) = #values; })
     }
