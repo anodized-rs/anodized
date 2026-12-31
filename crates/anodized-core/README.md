@@ -127,10 +127,8 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     // 2. Values are captured and the original function body is executed.
     // The body is evaluated in a closure, so returns inside the body
     // do not bypass postcondition checks.
-    let (__anodized_captures, __anodized_output) = (
-        (<CAPTURE_EXPR>,),
-        (|| { <BODY> })(),
-    );
+    let __anodized_captures = (<CAPTURE_EXPR>,);
+    let __anodized_output = (|| { <BODY> })();
 
     // 3. Invariants and postconditions are checked.
     // Note 1: Captured values are in scope for postconditions.
