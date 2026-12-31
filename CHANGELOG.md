@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **[anodized-core] Streamlined `fn` checks** - With no `anodized_*` settings, the macro places
-  entry checks, capture expressions, and exit checks in `if false` branches. The compiler still
+  pre/postcondition checks and capture expressions in `if false` blocks. The compiler still
   type-checks them, but they remain unevaluated even in builds without optimizations (#232, #297).
 - **[anodized-core] Zero-sized inactive captures** - With runtime checks off, `captures` no longer
   cost space on the stack (#301).
