@@ -270,40 +270,33 @@ fn capture_as_array_success() {
 #[cfg(not(any(anodized_print, anodized_panic)))]
 #[test]
 fn captures_are_inert_without_runtime_checks() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::cell::Cell;
 
-    static CAPTURE_SIDE_EFFECTS: AtomicUsize = AtomicUsize::new(0);
-
-    // The capture expression counts its evaluations. With runtime checks
-    // disabled, it must not run at all, like the conditions around it.
     #[spec(
         captures: old_count = {
-            CAPTURE_SIDE_EFFECTS.fetch_add(1, Ordering::SeqCst);
+            was_evaluated.set(true);
             count
         },
         ensures: |output| old_count <= output,
     )]
-    fn increment(count: u8) -> u8 {
+    fn increment(count: u8, was_evaluated: &Cell<bool>) -> u8 {
         count + 1
     }
 
-    assert_eq!(increment(1), 2);
-    assert_eq!(increment(2), 3);
-    assert_eq!(CAPTURE_SIDE_EFFECTS.load(Ordering::SeqCst), 0);
+    let was_evaluated = Cell::new(false);
+    assert_eq!(increment(1, &was_evaluated), 2);
+    assert!(!was_evaluated.get());
 }
 
-#[cfg(not(any(anodized_print, anodized_panic)))]
 #[test]
-fn an_inert_capture_may_read_an_input_the_body_consumes() {
-    // The capture reads `input` ahead of the body, in a branch that never runs,
-    // so the body may move `input` afterwards.
+fn capture_may_read_an_input_the_body_consumes() {
     #[spec(
         captures: input_len = input.len(),
         ensures: |output| output.len() == input_len,
     )]
-    fn do_stuff<T: Sized>(input: Vec<T>) -> Vec<T> {
+    fn identity<T>(input: Vec<T>) -> Vec<T> {
         input
     }
 
-    assert_eq!(do_stuff(vec![1, 2, 3]), vec![1, 2, 3]);
+    assert_eq!(identity(vec![1, 2, 3]), vec![1, 2, 3]);
 }
