@@ -252,8 +252,7 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
-        let are_runtime_checks_active = self.does_print || self.does_panic.is_some();
-        let are_captures_inert = !are_runtime_checks_active && !spec.captures.is_empty();
+        let are_captures_inert = !self.are_checks_active() && !spec.captures.is_empty();
         let return_type = &sig.output;
         let output_eval: Expr = if sig.asyncness.is_some() {
             parse_quote! {
@@ -319,7 +318,7 @@ impl CheckSettings {
     ) -> Expr {
         let span = cond.span();
 
-        let guard: Option<Expr> = if self.does_print || self.does_panic.is_some() {
+        let guard: Option<Expr> = if self.are_checks_active() {
             cfg.as_ref().map(|meta| parse_quote! { !cfg!(#meta) })
         } else {
             Some(parse_quote! { true })

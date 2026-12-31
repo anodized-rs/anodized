@@ -47,6 +47,12 @@ pub struct CheckSettings {
     pub does_panic: Option<PanicSettings>,
 }
 
+impl CheckSettings {
+    fn are_checks_active(&self) -> bool {
+        self.does_print || self.does_panic.is_some()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PanicSettings {
     /// Generate an entry point that defers the panic. Used for fuzzing, PBT, etc.
