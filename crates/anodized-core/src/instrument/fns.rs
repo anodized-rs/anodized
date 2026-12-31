@@ -206,6 +206,7 @@ impl Mode {
 
         parse_quote! {
             {
+                let __anodized_post = true;
                 #(#stmts)*
                 __anodized_post
             }
@@ -257,17 +258,21 @@ impl CheckSettings {
             &mut pre_checks,
             instrument_eval,
         );
-        if let Some(action) = precond_fail_action {
-            pre_checks.push(parse_quote! { if !__anodized_pre { #action } });
-        }
+
         if !pre_checks.is_empty() {
-            let pre_check_stmt = parse_quote! {
+            let action_stmt = precond_fail_action.map(|action| -> Stmt {
+                parse_quote! {
+                    if !__anodized_pre { #action }
+                }
+            });
+            let guarded_block = parse_quote! {
                 #check_guard {
                     let __anodized_pre = true;
                     #(#pre_checks)*
+                    #action_stmt
                 }
             };
-            stmts.push(pre_check_stmt);
+            stmts.push(guarded_block);
         }
 
         // Keep early returns and `?` inside the body so exit checks see the result.
@@ -281,7 +286,6 @@ impl CheckSettings {
 
         // Generate postcondition checks.
         let mut post_checks = vec![];
-        post_checks.extend(self.build_capture_unpacking(&spec.captures));
         emit_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
@@ -290,18 +294,26 @@ impl CheckSettings {
             &mut post_checks,
             instrument_eval,
         );
-        if let Some(action) = postcond_fail_action {
-            post_checks.push(parse_quote! { if !__anodized_post { #action } });
-        }
+
         if !post_checks.is_empty() {
-            let post_check_stmt = parse_quote! {
+            let capture_unpack_stmt = self.build_capture_unpacking(&spec.captures);
+            let action_stmt = postcond_fail_action.map(|action| -> Stmt {
+                parse_quote! {
+                    if !__anodized_post { #action }
+                }
+            });
+            let guarded_block = parse_quote! {
                 #check_guard {
+                    #capture_unpack_stmt
+                    let __anodized_post = true;
                     #(#post_checks)*
+                    #action_stmt
                     return #output_expr;
                 }
             };
-            stmts.push(post_check_stmt);
+            stmts.push(guarded_block);
         }
+
         if !self.are_checks_active() {
             stmts.push(Stmt::Expr(output_expr, None));
         }
@@ -444,10 +456,6 @@ fn emit_postcondition_checks(
     statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
 ) {
-    statements.push(parse_quote! {
-        let __anodized_post = true;
-    });
-
     if output_spec.is_some() {
         let expr = parse_quote! {
             ::anodized::__::eval_type_spec(&__anodized_output)
