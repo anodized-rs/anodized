@@ -47,6 +47,21 @@ pub(crate) fn format_spec_attribute(
     Some(reindented_output.iter().display_iter().to_string())
 }
 
+/// Format just the parenthesized fields, keeping the nested attribute's path and wrapper verbatim.
+pub(crate) fn format_spec_payload(
+    config: &Config,
+    fields: &Group<&str>,
+    base_indent: &str,
+) -> Option<String> {
+    let formatted = format_spec_attribute(config, SpecAttr::from_payload(fields), base_indent)?;
+    Some(
+        formatted
+            .strip_prefix("#[spec")?
+            .strip_suffix(']')?
+            .to_owned(),
+    )
+}
+
 fn compare_tokens(left: &[Token<&str>], right: &[Token<&str>]) -> Ordering {
     let left_bytes = left.iter().flat_map(|token| token.text.bytes());
     let right_bytes = right.iter().flat_map(|token| token.text.bytes());
