@@ -437,7 +437,7 @@ fn emit_try_fn_instrument_item_fn() {
                 if !__anodized_post {
                     return ::anodized::result::post_err(__anodized_output);
                 }
-                Ok(__anodized_output)
+                return Ok(__anodized_output);
             }
         }
     };
@@ -471,7 +471,7 @@ fn simple_requires() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -532,7 +532,7 @@ fn requires_no_panic_runtime() {
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
             {
                 let __anodized_post = true;
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -576,7 +576,7 @@ fn simple_maintains() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -616,7 +616,7 @@ fn simple_ensures() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -668,7 +668,7 @@ fn simple_async_requires_maintains_and_ensures() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -749,7 +749,7 @@ fn multiple_conditions_in_clauses() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -793,7 +793,7 @@ fn postcond_closure_form() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -842,7 +842,7 @@ fn postcond_borrowing_closure_form() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -905,7 +905,7 @@ fn cfg_attributes() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -983,7 +983,7 @@ fn cfg_on_single_and_list_conditions() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -1092,7 +1092,7 @@ fn complex_mixed_conditions() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };
@@ -1157,7 +1157,7 @@ fn captures() {
                 if !__anodized_post {
                     panic!("postcondition failed");
                 }
-                __anodized_output
+                return __anodized_output;
             }
         }
     };

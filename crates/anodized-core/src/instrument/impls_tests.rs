@@ -277,7 +277,7 @@ fn emit_try_fn_instrument_item_impl() {
                     if !__anodized_post {
                         return ::anodized::result::post_err(__anodized_output);
                     }
-                    Ok(__anodized_output)
+                    return Ok(__anodized_output);
                 }
             }
         }

@@ -250,7 +250,7 @@ fn emit_try_fn_instrument_item_trait() {
                     if !__anodized_post {
                         return ::anodized::result::post_err(__anodized_output);
                     }
-                    Ok(__anodized_output)
+                    return Ok(__anodized_output);
                 }
             }
         }
@@ -478,7 +478,7 @@ fn emit_try_fn_instrument_item_impl_trait() {
                     if !__anodized_post {
                         panic!("postcondition failed");
                     }
-                    __anodized_output
+                    return __anodized_output;
                 }
             }
         }
