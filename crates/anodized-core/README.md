@@ -109,26 +109,26 @@ remaining checks in that phase.
 ```rust,ignore
 fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     // 1. Preconditions and invariants are checked.
-    let __anodized_pre = true;
-    let __anodized_pre = __anodized_pre && check_condition!(
-        <PRECONDITION>,
-        "precondition failed: <PRECONDITION>",
-    );
-    let __anodized_pre = __anodized_pre && check_condition!(
-        <INVARIANT>,
-        "preinvariant failed: <INVARIANT>",
-    );
-    if !__anodized_pre {
-        handle_failure!();
+    {
+        let __anodized_pre = true;
+        let __anodized_pre = __anodized_pre && check_condition!(
+            <PRECONDITION>,
+            "precondition failed: <PRECONDITION>",
+        );
+        let __anodized_pre = __anodized_pre && check_condition!(
+            <INVARIANT>,
+            "preinvariant failed: <INVARIANT>",
+        );
+        if !__anodized_pre {
+            handle_failure!();
+        }
     }
 
     // 2. Values are captured and the original function body is executed.
-    // Note 1: Captures and body execution happen in a single tuple assignment
-    //         to ensure captured values aren't accessible to the function body.
-    // Note 2: The body is evaluated in a closure, so returns inside the body
-    //         do not bypass postcondition checks.
-    let (<ALIAS>, __anodized_output): (_, <RETURN_TYPE>) = (
-        <CAPTURE_EXPR>,
+    // The body is evaluated in a closure, so returns inside the body
+    // do not bypass postcondition checks.
+    let (__anodized_captures, __anodized_output) = (
+        (<CAPTURE_EXPR>,),
         (|| { <BODY> })(),
     );
 
@@ -136,36 +136,37 @@ fn my_function(<FUNCTION_INPUTS>) -> <RETURN_TYPE> {
     // Note 1: Captured values are in scope for postconditions.
     // Note 2: `__anodized_output` is also in scope for postconditions,
     //         but referring to it is strongly discouraged.
-    let __anodized_post = true;
-    let __anodized_post = __anodized_post && check_condition!(
-        <INVARIANT>,
-        "postinvariant failed: <INVARIANT>",
-    );
-    // Each postcondition is evaluated with its output bindings in scope.
-    // Note 1: Details of pattern handling are omitted for brevity.
-    let __anodized_post = __anodized_post && check_condition!(
-        { let <OUTPUT_BINDING> = __anodized_output; <POSTCONDITION> },
-        "postcondition failed: | <OUTPUT_BINDING> | <POSTCONDITION>",
-    );
-    if !__anodized_post {
-        handle_failure!();
+    {
+        let (<ALIAS>,) = { __anodized_captures };
+        let __anodized_post = true;
+        let __anodized_post = __anodized_post && check_condition!(
+            <INVARIANT>,
+            "postinvariant failed: <INVARIANT>",
+        );
+        // Each postcondition is evaluated with its output bindings in scope.
+        // Note 1: Details of pattern handling are omitted for brevity.
+        let __anodized_post = __anodized_post && check_condition!(
+            { let <OUTPUT_BINDING> = __anodized_output; <POSTCONDITION> },
+            "postcondition failed: | <OUTPUT_BINDING> | <POSTCONDITION>",
+        );
+        if !__anodized_post {
+            handle_failure!();
+        }
+        return __anodized_output;
     }
-
-    // `check_condition!` represents the generated condition expression. Depending on
-    // enabled settings, it evaluates the condition, prints a diagnostic, or short-circuits
-    // to `true` when no runtime action is enabled.
-
-    // 4. The result is returned
-    __anodized_output
 }
 ```
 
-With runtime checks disabled, the macro places capture expressions in an `if false` branch
-before the body. Rust can then type-check a capture such as `input.len()` even if the body
-later moves `input`. A second `if false` block binds the capture aliases and contains the
-postcondition checks. Neither block runs.
+`check_condition!` represents the generated condition expression, including any configuration guard
+and optional diagnostic.
 
-When a condition has a `#[cfg(...)]` attribute, its generated evaluator is individually guarded
+With runtime checks off, all checks and supporting bindings are guarded by `if false` blocks. This
+enables syntax- and type-checking specification elements with no observable effect at runtime.
+
+When there are no pre/postconditions, the corresponding block of checks is omitted. Similarly, when
+`captures` is empty, the `__anodized_captures` binding is omitted.
+
+With runtime checks enabled, a condition with a `#[cfg(...)]` attribute is individually guarded
 with `!cfg!(...) || ...`. This follows standard Rust `#[cfg]` semantics: the condition is evaluated
 only when the configuration predicate is true, but the condition remains type-checked in every build
 configuration, with details of diagnostics and failure handling determined by the `anodized_*`

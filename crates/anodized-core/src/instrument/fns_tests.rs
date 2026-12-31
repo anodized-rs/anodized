@@ -147,14 +147,15 @@ fn default_instrument_item_fn() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_3));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_4));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_5));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_6));
-            if !__anodized_pre {}
+            if false {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_3);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_4);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_5);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_6);
+            }
             let (__anodized_captures, __anodized_output) = (
                 if false {
                     ::core::option::Option::Some((
@@ -169,34 +170,21 @@ fn default_instrument_item_fn() {
             if false {
                 let (ALIAS_1, (ALIAS_2, ALIAS_3)) = __anodized_captures.unwrap();
                 let __anodized_post = true;
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_4));
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_5));
-                let __anodized_post =
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_6));
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_4);
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_5);
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_6);
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_7)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_7), PAT_1),
                     __anodized_output,
                 );
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_8)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_8), PAT_1),
                     __anodized_output,
                 );
                 let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (
-                        __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_9)),
-                        PAT_1,
-                    ),
+                    |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_9), PAT_1),
                     __anodized_output,
                 );
-                if !__anodized_post {}
                 return __anodized_output;
             }
             __anodized_output
@@ -224,36 +212,35 @@ fn type_spec_enforcement_instrument_item_fn() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT_1: TYPE_1, INPUT_2: &mut TYPE_2) -> RET_TYPE {
-            // Check input type specs.
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_1));
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_2));
-            // Check preconditions.
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-            let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-            if !__anodized_pre {}
+            if false {
+                let __anodized_pre = true;
+                // Check input type specs.
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval_type_spec(&INPUT_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval_type_spec(&INPUT_2);
+                // Check preconditions.
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+            }
             // Evaluate the function body.
-            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { let ref INPUT_1 = INPUT_1; BODY });
-            // Check output type spec.
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            // Enforce the mutable input's type spec after the body.
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&INPUT_2));
-            // Check postconditions.
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval::<bool>(|| COND_2));
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |OUT_PAT| (
-                    __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_3)),
-                    OUT_PAT
-                ),
-                __anodized_output,
-            );
-            if !__anodized_post {}
+            let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE {
+                let ref INPUT_1 = INPUT_1;
+                BODY
+            });
+            if false {
+                let __anodized_post = true;
+                // Check output type spec.
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                // Enforce the mutable input's type spec after the body.
+                let __anodized_post = __anodized_post && ::anodized::__::eval_type_spec(&INPUT_2);
+                // Check postconditions.
+                let __anodized_post = __anodized_post && ::anodized::__::eval::<bool>(|| COND_2);
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |OUT_PAT| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_3), OUT_PAT),
+                    __anodized_output,
+                );
+                return __anodized_output;
+            }
             // Return the output.
             __anodized_output
         }
@@ -276,15 +263,14 @@ fn type_spec_enforcement_spec_marker_input_out() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT: &mut TYPE) -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&INPUT));
-            if !__anodized_post {}
+            if false {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                let __anodized_post = __anodized_post && ::anodized::__::eval_type_spec(&INPUT);
+                return __anodized_output;
+            }
             __anodized_output
         }
     };
@@ -306,13 +292,13 @@ fn type_spec_enforcement_unmarked_input() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC(INPUT: TYPE) -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post &&
-                (true || ::anodized::__::eval_type_spec(&__anodized_output));
-            if !__anodized_post {}
+            if false {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post &&
+                    ::anodized::__::eval_type_spec(&__anodized_output);
+                return __anodized_output;
+            }
             __anodized_output
         }
     };
@@ -334,11 +320,7 @@ fn type_spec_enforcement_unmarked_output() {
 
     let expected: TokenStream = parse_quote! {
         fn FUNC() -> RET_TYPE {
-            let __anodized_pre = true;
-            if !__anodized_pre {}
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {}
             __anodized_output
         }
     };
@@ -371,53 +353,93 @@ fn emit_try_fn_instrument_item_fn() {
         fn __anodized_fn_try_FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2)
             -> ::anodized::result::Result<RET_TYPE>
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_1)
-                || eprintln!("precondition failed: {}", "COND_1") != ());
-            let __anodized_pre = __anodized_pre && (!cfg!(META_1) || ::anodized::__::eval::<bool>(|| COND_2)
-                || eprintln!("precondition failed: {}", "COND_2") != ());
-            let __anodized_pre = __anodized_pre && (!cfg!(META_1) || ::anodized::__::eval::<bool>(|| COND_3)
-                || eprintln!("precondition failed: {}", "COND_3") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_4)
-                || eprintln!("preinvariant failed: {}", "COND_4") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_5)
-                || eprintln!("preinvariant failed: {}", "COND_5") != ());
-            let __anodized_pre = __anodized_pre && (!cfg!(META_2) || ::anodized::__::eval::<bool>(|| COND_6)
-                || eprintln!("preinvariant failed: {}", "COND_6") != ());
-            if !__anodized_pre {
-                return ::anodized::result::pre_err();
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| COND_1)
+                        || eprintln!("precondition failed: {}", "COND_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(META_1)
+                        || ::anodized::__::eval::<bool>(|| COND_2)
+                        || eprintln!("precondition failed: {}", "COND_2") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(META_1)
+                        || ::anodized::__::eval::<bool>(|| COND_3)
+                        || eprintln!("precondition failed: {}", "COND_3") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| COND_4)
+                        || eprintln!("preinvariant failed: {}", "COND_4") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| COND_5)
+                        || eprintln!("preinvariant failed: {}", "COND_5") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(META_2)
+                        || ::anodized::__::eval::<bool>(|| COND_6)
+                        || eprintln!("preinvariant failed: {}", "COND_6") != ()
+                );
+                if !__anodized_pre {
+                    return ::anodized::result::pre_err();
+                }
             }
-            let (ALIAS_1, (ALIAS_2, ALIAS_3), __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| self.EXPR_2),
+            let (__anodized_captures, __anodized_output) = (
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| self.EXPR_2),
+                ),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| COND_4)
-                    || eprintln!("postinvariant failed: {}", "COND_4") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| COND_5)
-                    || eprintln!("postinvariant failed: {}", "COND_5") != ());
-            let __anodized_post = __anodized_post && (!cfg!(META_2) || ::anodized::__::eval::<bool>(|| COND_6)
-                    || eprintln!("postinvariant failed: {}", "COND_6") != ());
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (::anodized::__::eval::<bool>(|| COND_7)
-                        || eprintln!("postcondition failed: {}", "COND_7") != ()), PAT_1),
-                __anodized_output,
-            );
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (!cfg!(META_3) || ::anodized::__::eval::<bool>(|| COND_8)
-                        || eprintln!("postcondition failed: {}", "COND_8") != ()), PAT_1),
-                __anodized_output,
-            );
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |PAT_1| (__anodized_post && (!cfg!(META_3) || ::anodized::__::eval::<bool>(|| COND_9)
-                        || eprintln!("postcondition failed: {}", "COND_9") != ()), PAT_1),
-                __anodized_output,
-            );
-            if !__anodized_post {
-                return ::anodized::result::post_err(__anodized_output);
+            {
+                let (ALIAS_1, (ALIAS_2, ALIAS_3)) = { __anodized_captures };
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| COND_4)
+                        || eprintln!("postinvariant failed: {}", "COND_4") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| COND_5)
+                        || eprintln!("postinvariant failed: {}", "COND_5") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(META_2)
+                        || ::anodized::__::eval::<bool>(|| COND_6)
+                        || eprintln!("postinvariant failed: {}", "COND_6") != ()
+                );
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (::anodized::__::eval::<bool>(|| COND_7)
+                            || eprintln!("postcondition failed: {}", "COND_7") != ()),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (!cfg!(META_3)
+                            || ::anodized::__::eval::<bool>(|| COND_8)
+                            || eprintln!("postcondition failed: {}", "COND_8") != ()),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |PAT_1| (
+                        __anodized_post && (!cfg!(META_3)
+                            || ::anodized::__::eval::<bool>(|| COND_9)
+                            || eprintln!("postcondition failed: {}", "COND_9") != ()),
+                        PAT_1,
+                    ),
+                    __anodized_output,
+                );
+                if !__anodized_post {
+                    return ::anodized::result::post_err(__anodized_output);
+                }
+                return Ok(__anodized_output);
             }
-            Ok(__anodized_output)
         }
     };
 
@@ -436,17 +458,15 @@ fn simple_requires() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
+                    || eprintln!("precondition failed: {}", "CONDITION_1") != ());
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {
-                panic!("postcondition failed");
-            }
             __anodized_output
         }
     };
@@ -470,13 +490,11 @@ fn requires_disable_runtime_checks() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre &&
-                (true || ::anodized::__::eval::<bool>(|| CONDITION_1));
-            if !__anodized_pre {}
+            if false {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| CONDITION_1);
+            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {}
             __anodized_output
         }
     };
@@ -500,13 +518,14 @@ fn requires_no_panic_runtime() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            if !__anodized_pre {}
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            if !__anodized_post {}
             __anodized_output
         }
     };
@@ -530,20 +549,28 @@ fn simple_maintains() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("preinvariant failed: {}", "CONDITION_1") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_1") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("postinvariant failed: {}", "CONDITION_1") != ());
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_1") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -566,18 +593,18 @@ fn simple_ensures() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            if !__anodized_pre {
-                panic!("precondition failed");
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("postcondition failed: {}", "CONDITION_1") != ());
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("postcondition failed: {}", "CONDITION_1") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -600,24 +627,36 @@ fn simple_async_requires_maintains_and_ensures() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("preinvariant failed: {}", "CONDITION_2") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_2") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(async || -> RET_TYPE { BODY }).await;
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("postinvariant failed: {}", "CONDITION_2") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                || eprintln!("postcondition failed: {}", "CONDITION_3") != ());
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("postcondition failed: {}", "CONDITION_3") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -653,32 +692,52 @@ fn multiple_conditions_in_clauses() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("precondition failed: {}", "CONDITION_2") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                || eprintln!("preinvariant failed: {}", "CONDITION_3") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_4)
-                || eprintln!("preinvariant failed: {}", "CONDITION_4") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("precondition failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_3") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_4)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_4") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                || eprintln!("postinvariant failed: {}", "CONDITION_3") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_4)
-                || eprintln!("postinvariant failed: {}", "CONDITION_4") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_5)
-                || eprintln!("postcondition failed: {}", "CONDITION_5") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_6)
-                || eprintln!("postcondition failed: {}", "CONDITION_6") != ());
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_3") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_4)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_4") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_5)
+                        || eprintln!("postcondition failed: {}", "CONDITION_5") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_6)
+                        || eprintln!("postcondition failed: {}", "CONDITION_6") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -701,26 +760,22 @@ fn postcond_closure_form() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            if !__anodized_pre {
-                panic!("precondition failed");
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |OUTPUT_PATTERN| (
-                    __anodized_post && (
-                        ::anodized::__::eval::<bool>(|| CONDITION_1)
-                            || eprintln!("postcondition failed: {}", "CONDITION_1") != ()
+            {
+                let __anodized_post = true;
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |OUTPUT_PATTERN| (
+                        __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_1)
+                            || eprintln!("postcondition failed: {}", "CONDITION_1") != ()),
+                        OUTPUT_PATTERN,
                     ),
-                    OUTPUT_PATTERN,
-                ),
-                __anodized_output,
-            );
-            if !__anodized_post {
-                panic!("postcondition failed");
+                    __anodized_output,
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -743,29 +798,27 @@ fn postcond_borrowing_closure_form() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            if !__anodized_pre {
-                panic!("precondition failed");
-            }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                |__anodized_output| {
-                    ::anodized::__::coerce_input(
-                        #[allow(unused)] |ref OUTPUT_PATTERN| (), &__anodized_output);
-                    let ref OUTPUT_PATTERN = __anodized_output else { unreachable!() };
-                    (
-                        __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                            || eprintln!("postcondition failed: {}", "CONDITION_1") != ()),
-                        __anodized_output,
-                    )
-                },
-                __anodized_output,
-            );
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                    |__anodized_output| {
+                        ::anodized::__::coerce_input(
+                            #[allow(unused)] |ref OUTPUT_PATTERN| (), &__anodized_output);
+                        let ref OUTPUT_PATTERN = __anodized_output else { unreachable!() };
+                        (
+                            __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_1)
+                                || eprintln!("postcondition failed: {}", "CONDITION_1") != ()),
+                            __anodized_output,
+                        )
+                    },
+                    __anodized_output,
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -795,32 +848,40 @@ fn cfg_attributes() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_1) || ::anodized::__::eval::<bool>(|| CONDITION_1)
-                    || eprintln!("precondition failed: {}", "CONDITION_1") != ()
-            );
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_2)
-                    || eprintln!("preinvariant failed: {}", "CONDITION_2") != ()
-            );
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_1)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_2)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_2") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_2)
-                    || eprintln!("postinvariant failed: {}", "CONDITION_2") != ()
-            );
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_3) || ::anodized::__::eval::<bool>(|| CONDITION_3)
-                    || eprintln!("postcondition failed: {}", "CONDITION_3") != ()
-            );
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_2)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_3)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("postcondition failed: {}", "CONDITION_3") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -855,36 +916,50 @@ fn cfg_on_single_and_list_conditions() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_1) || ::anodized::__::eval::<bool>(|| CONDITION_1)
-                    || eprintln!("precondition failed: {}", "CONDITION_1") != ()
-            );
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("preinvariant failed: {}", "CONDITION_2") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                || eprintln!("preinvariant failed: {}", "CONDITION_3") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_1)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_3") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("postinvariant failed: {}", "CONDITION_2") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                    || eprintln!("postinvariant failed: {}", "CONDITION_3") != ());
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_4)
-                    || eprintln!("postcondition failed: {}", "CONDITION_4") != ()
-            );
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_5)
-                    || eprintln!("postcondition failed: {}", "CONDITION_5") != ()
-            );
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_3") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_2)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_4)
+                        || eprintln!("postcondition failed: {}", "CONDITION_4") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_5)
+                        || eprintln!("postcondition failed: {}", "CONDITION_5") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -926,52 +1001,74 @@ fn complex_mixed_conditions() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_1) || ::anodized::__::eval::<bool>(|| CONDITION_2)
-                    || eprintln!("precondition failed: {}", "CONDITION_2") != ()
-            );
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_1) || ::anodized::__::eval::<bool>(|| CONDITION_3)
-                    || eprintln!("precondition failed: {}", "CONDITION_3") != ()
-            );
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_4)
-                || eprintln!("preinvariant failed: {}", "CONDITION_4") != ());
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_5)
-                || eprintln!("preinvariant failed: {}", "CONDITION_5") != ());
-            let __anodized_pre = __anodized_pre && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_6)
-                    || eprintln!("preinvariant failed: {}", "CONDITION_6") != ()
-            );
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_1)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("precondition failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_1)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("precondition failed: {}", "CONDITION_3") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_4)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_4") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_5)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_5") != ()
+                );
+                let __anodized_pre = __anodized_pre && (
+                    !cfg!(SETTING_2)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_6)
+                        || eprintln!("preinvariant failed: {}", "CONDITION_6") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
             let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_4)
-                || eprintln!("postinvariant failed: {}", "CONDITION_4") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_5)
-                    || eprintln!("postinvariant failed: {}", "CONDITION_5") != ());
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_2) || ::anodized::__::eval::<bool>(|| CONDITION_6)
-                    || eprintln!("postinvariant failed: {}", "CONDITION_6") != ()
-            );
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_7)
-                || eprintln!("postcondition failed: {}", "CONDITION_7") != ());
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_3) || ::anodized::__::eval::<bool>(|| CONDITION_8)
-                    || eprintln!("postcondition failed: {}", "CONDITION_8") != ()
-            );
-            let __anodized_post = __anodized_post && (
-                !cfg!(SETTING_3) || ::anodized::__::eval::<bool>(|| CONDITION_9)
-                    || eprintln!("postcondition failed: {}", "CONDITION_9") != ()
-            );
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_4)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_4") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_5)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_5") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_2)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_6)
+                        || eprintln!("postinvariant failed: {}", "CONDITION_6") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_7)
+                        || eprintln!("postcondition failed: {}", "CONDITION_7") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_3)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_8)
+                        || eprintln!("postcondition failed: {}", "CONDITION_8") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    !cfg!(SETTING_3)
+                        || ::anodized::__::eval::<bool>(|| CONDITION_9)
+                        || eprintln!("postcondition failed: {}", "CONDITION_9") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 
@@ -1004,26 +1101,39 @@ fn captures() {
 
     let expected: Block = parse_quote! {
         {
-            let __anodized_pre = true;
-            let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| CONDITION_1)
-                || eprintln!("precondition failed: {}", "CONDITION_1") != ());
-            if !__anodized_pre {
-                panic!("precondition failed");
+            {
+                let __anodized_pre = true;
+                let __anodized_pre = __anodized_pre && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_1)
+                        || eprintln!("precondition failed: {}", "CONDITION_1") != ()
+                );
+                if !__anodized_pre {
+                    panic!("precondition failed");
+                }
             }
-            let (ALIAS_1, ALIAS_2, __anodized_output) = (
-                ::anodized::__::eval(|| EXPR_1),
-                ::anodized::__::eval(|| EXPR_2),
+            let (__anodized_captures, __anodized_output) = (
+                (
+                    ::anodized::__::eval(|| EXPR_1),
+                    ::anodized::__::eval(|| EXPR_2),
+                ),
                 ::anodized::__::eval_once(|| -> RET_TYPE { BODY }),
             );
-            let __anodized_post = true;
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_2)
-                || eprintln!("postcondition failed: {}", "CONDITION_2") != ());
-            let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| CONDITION_3)
-                || eprintln!("postcondition failed: {}", "CONDITION_3") != ());
-            if !__anodized_post {
-                panic!("postcondition failed");
+            {
+                let (ALIAS_1, ALIAS_2) = { __anodized_captures };
+                let __anodized_post = true;
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_2)
+                        || eprintln!("postcondition failed: {}", "CONDITION_2") != ()
+                );
+                let __anodized_post = __anodized_post && (
+                    ::anodized::__::eval::<bool>(|| CONDITION_3)
+                        || eprintln!("postcondition failed: {}", "CONDITION_3") != ()
+                );
+                if !__anodized_post {
+                    panic!("postcondition failed");
+                }
+                return __anodized_output;
             }
-            __anodized_output
         }
     };
 

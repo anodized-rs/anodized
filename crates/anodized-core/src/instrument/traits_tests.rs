@@ -144,18 +144,24 @@ fn default_instrument_item_trait() {
             }
 
             fn FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2) -> RET_TYPE {
-                let __anodized_pre = true;
-                let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-                let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-                if !__anodized_pre {}
-                let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { Self::__anodized_FUNC(self, PARAM_1, PARAM_2) });
-                let __anodized_post = true;
-                let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_2));
-                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_3)), PAT_1),
-                    __anodized_output,
-                );
-                if !__anodized_post {}
+                if false {
+                    let __anodized_pre = true;
+                    let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                    let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+                }
+                let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE {
+                    Self::__anodized_FUNC(self, PARAM_1, PARAM_2)
+                });
+                if false {
+                    let __anodized_post = true;
+                    let __anodized_post = __anodized_post &&
+                        ::anodized::__::eval::<bool>(|| COND_2);
+                    let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                        |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_3), PAT_1),
+                        __anodized_output,
+                    );
+                    return __anodized_output;
+                }
                 __anodized_output
             }
         }
@@ -212,27 +218,40 @@ fn emit_try_fn_instrument_item_trait() {
             fn __anodized_fn_try_FUNC(&self, PARAM_1: TYPE_1, PARAM_2: TYPE_2)
                 -> ::anodized::result::Result<RET_TYPE>
             {
-                let __anodized_pre = true;
-                let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_1)
-                    || eprintln!("precondition failed: {}", "COND_1") != ());
-                let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_2)
-                    || eprintln!("preinvariant failed: {}", "COND_2") != ());
-                if !__anodized_pre {
-                    return ::anodized::result::pre_err();
+                {
+                    let __anodized_pre = true;
+                    let __anodized_pre = __anodized_pre && (
+                        ::anodized::__::eval::<bool>(|| COND_1)
+                            || eprintln!("precondition failed: {}", "COND_1") != ()
+                    );
+                    let __anodized_pre = __anodized_pre && (
+                        ::anodized::__::eval::<bool>(|| COND_2)
+                            || eprintln!("preinvariant failed: {}", "COND_2") != ()
+                    );
+                    if !__anodized_pre {
+                        return ::anodized::result::pre_err();
+                    }
                 }
                 let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { Self::__anodized_FUNC(self, PARAM_1, PARAM_2) });
-                let __anodized_post = true;
-                let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| COND_2)
-                        || eprintln!("postinvariant failed: {}", "COND_2") != ());
-                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (__anodized_post && (::anodized::__::eval::<bool>(|| COND_3)
-                        || eprintln!("postcondition failed: {}", "COND_3") != ()), PAT_1),
-                    __anodized_output,
-                );
-                if !__anodized_post {
-                    return ::anodized::result::post_err(__anodized_output);
+                {
+                    let __anodized_post = true;
+                    let __anodized_post = __anodized_post && (
+                        ::anodized::__::eval::<bool>(|| COND_2)
+                            || eprintln!("postinvariant failed: {}", "COND_2") != ()
+                    );
+                    let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                        |PAT_1| (
+                            __anodized_post && (::anodized::__::eval::<bool>(|| COND_3)
+                                || eprintln!("postcondition failed: {}", "COND_3") != ()),
+                            PAT_1,
+                        ),
+                        __anodized_output,
+                    );
+                    if !__anodized_post {
+                        return ::anodized::result::post_err(__anodized_output);
+                    }
+                    return Ok(__anodized_output);
                 }
-                Ok(__anodized_output)
             }
         }
     };
@@ -371,18 +390,22 @@ fn default_instrument_item_impl_trait() {
                         "the qualifiers on the impl `IMPL_TYPE::FUNC` cannot be weaker than the qualifiers on the trait `TRAIT::FUNC`",
                     );
                 };
-                let __anodized_pre = true;
-                let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_1));
-                let __anodized_pre = __anodized_pre && (true || ::anodized::__::eval::<bool>(|| COND_2));
-                if !__anodized_pre {}
+                if false {
+                    let __anodized_pre = true;
+                    let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_1);
+                    let __anodized_pre = __anodized_pre && ::anodized::__::eval::<bool>(|| COND_2);
+                }
                 let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-                let __anodized_post = true;
-                let __anodized_post = __anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_2));
-                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (__anodized_post && (true || ::anodized::__::eval::<bool>(|| COND_3)), PAT_1),
-                    __anodized_output,
-                );
-                if !__anodized_post {}
+                if false {
+                    let __anodized_post = true;
+                    let __anodized_post = __anodized_post &&
+                        ::anodized::__::eval::<bool>(|| COND_2);
+                    let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                        |PAT_1| (__anodized_post && ::anodized::__::eval::<bool>(|| COND_3), PAT_1),
+                        __anodized_output,
+                    );
+                    return __anodized_output;
+                }
                 __anodized_output
             }
         }
@@ -423,27 +446,40 @@ fn emit_try_fn_instrument_item_impl_trait() {
                         "the qualifiers on the impl `IMPL_TYPE::FUNC` cannot be weaker than the qualifiers on the trait `TRAIT::FUNC`",
                     );
                 };
-                let __anodized_pre = true;
-                let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_1)
-                    || eprintln!("precondition failed: {}", "COND_1") != ());
-                let __anodized_pre = __anodized_pre && (::anodized::__::eval::<bool>(|| COND_2)
-                    || eprintln!("preinvariant failed: {}", "COND_2") != ());
-                if !__anodized_pre {
-                    panic!("precondition failed");
+                {
+                    let __anodized_pre = true;
+                    let __anodized_pre = __anodized_pre && (
+                        ::anodized::__::eval::<bool>(|| COND_1)
+                            || eprintln!("precondition failed: {}", "COND_1") != ()
+                    );
+                    let __anodized_pre = __anodized_pre && (
+                        ::anodized::__::eval::<bool>(|| COND_2)
+                            || eprintln!("preinvariant failed: {}", "COND_2") != ()
+                    );
+                    if !__anodized_pre {
+                        panic!("precondition failed");
+                    }
                 }
                 let __anodized_output = ::anodized::__::eval_once(|| -> RET_TYPE { BODY });
-                let __anodized_post = true;
-                let __anodized_post = __anodized_post && (::anodized::__::eval::<bool>(|| COND_2)
-                        || eprintln!("postinvariant failed: {}", "COND_2") != ());
-                let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
-                    |PAT_1| (__anodized_post && (::anodized::__::eval::<bool>(|| COND_3)
-                        || eprintln!("postcondition failed: {}", "COND_3") != ()), PAT_1),
-                    __anodized_output,
-                );
-                if !__anodized_post {
-                    panic!("postcondition failed");
+                {
+                    let __anodized_post = true;
+                    let __anodized_post = __anodized_post && (
+                        ::anodized::__::eval::<bool>(|| COND_2)
+                            || eprintln!("postinvariant failed: {}", "COND_2") != ()
+                    );
+                    let (__anodized_post, __anodized_output) = ::anodized::__::apply_keep(
+                        |PAT_1| (
+                            __anodized_post && (::anodized::__::eval::<bool>(|| COND_3)
+                                || eprintln!("postcondition failed: {}", "COND_3") != ()),
+                            PAT_1,
+                        ),
+                        __anodized_output,
+                    );
+                    if !__anodized_post {
+                        panic!("postcondition failed");
+                    }
+                    return __anodized_output;
                 }
-                __anodized_output
             }
         }
     };

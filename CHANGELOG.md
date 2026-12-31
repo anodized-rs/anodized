@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **[anodized-core] Captures are zero-cost when runtime checks are off** - With no `anodized_*`
-  settings, `captures` expressions are now only type-checked but never evaluated, so they no
-  longer run code alongside the function body (#232).
+- **[anodized-core] Disabled function checks** - With no `anodized_*` settings, the macro places
+  entry checks, capture expressions, and exit checks in `if false` branches. The compiler still
+  type-checks them, but they remain unevaluated even in builds without optimizations (#232, #297).
 
 ## 0.11.0 (2026 Dec 18)
 

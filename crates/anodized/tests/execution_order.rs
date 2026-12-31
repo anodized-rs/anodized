@@ -64,6 +64,14 @@ fn func(log: &ExecLog, conditions_pass: bool) {
     return;
 }
 
+#[cfg(not(any(anodized_panic, anodized_print)))]
+#[test]
+fn only_the_body_runs_without_runtime_checks() {
+    let log = ExecLog::new();
+    func(&log, true);
+    assert_eq!(log.into_vec(), ["body"]);
+}
+
 #[cfg(any(anodized_panic, anodized_print))]
 #[test]
 fn execution_order_all_conditions_pass() {
@@ -125,6 +133,14 @@ fn execution_order_short_circuits_on_false() {
 async fn async_func(log: &ExecLog) {
     log.push("body");
     return;
+}
+
+#[cfg(not(any(anodized_panic, anodized_print)))]
+#[test]
+fn only_the_async_body_runs_without_runtime_checks() {
+    let log = ExecLog::new();
+    pollster::block_on(async_func(&log));
+    assert_eq!(log.into_vec(), ["body"]);
 }
 
 #[cfg(any(anodized_panic, anodized_print))]

@@ -2,9 +2,10 @@
 #[path = "fns_tests.rs"]
 mod fns_tests;
 
-use quote::{ToTokens, format_ident};
+use proc_macro2::TokenStream;
+use quote::{ToTokens, format_ident, quote};
 use syn::{
-    Attribute, Block, Expr, Ident, Meta, Pat, Path, ReturnType, Signature, Stmt, Type,
+    Attribute, Block, Expr, Ident, Meta, Path, ReturnType, Signature, Stmt, Type,
     parse::{Parse, Result},
     parse_quote, parse_quote_spanned,
     spanned::Spanned,
@@ -142,17 +143,14 @@ impl Mode {
         requires: &[Condition],
         maintains: &[Condition],
     ) -> Block {
-        let mut stmts: Vec<Stmt> = vec![];
-        emit_precondition_checks(
-            input_specs,
-            requires,
-            maintains,
-            &mut stmts,
-            |eval, _, _, _| eval.clone(),
-        );
+        let pre_checks =
+            build_precondition_checks(input_specs, requires, maintains, |eval, _, _, _| {
+                eval.clone()
+            });
         parse_quote! {
             {
-                #(#stmts)*
+                let __anodized_pre = true;
+                #(#pre_checks)*
                 __anodized_pre
             }
         }
@@ -165,9 +163,7 @@ impl Mode {
         captures: &[Capture],
         ensures: &[PostCondition],
     ) -> Block {
-        let mut stmts: Vec<Stmt> = vec![];
-
-        if !captures.is_empty() {
+        let capture_unpack_stmt: Option<Stmt> = if !captures.is_empty() {
             let mut inputs: Vec<_> = input_specs.iter().map(|input| &input.name).collect();
             let entry_self = Ident::new("__anodized_self", proc_macro2::Span::mixed_site());
 
@@ -185,26 +181,29 @@ impl Mode {
                 }
             });
 
-            stmts.push(parse_quote! {
+            Some(parse_quote! {
                 let (#(#patterns,)*) = {
                     let (#(#inputs,)*) = __anodized_inputs;
                     (#(#values,)*)
                 };
-            });
-        }
+            })
+        } else {
+            None
+        };
 
-        emit_postcondition_checks(
+        let post_checks = build_postcondition_checks(
             input_specs,
             output_spec,
             maintains,
             ensures,
-            &mut stmts,
             |eval, _, _, _| eval.clone(),
         );
 
         parse_quote! {
             {
-                #(#stmts)*
+                #capture_unpack_stmt
+                let __anodized_post = true;
+                #(#post_checks)*
                 __anodized_post
             }
         }
@@ -235,79 +234,131 @@ impl CheckSettings {
                 )
             };
 
-        let mut stmts: Vec<Stmt> = vec![];
+        // Guard each phase as a whole so Rust still checks the types of disabled specs.
+        let check_guard: Option<TokenStream> = if self.are_checks_active() {
+            None
+        } else {
+            Some(quote! { if false })
+        };
+
+        let instrument_eval = |eval: &Expr, cfg: &Option<Meta>, msg: &str, repr: &Expr| {
+            self.instrument_cond_eval(eval, cfg, msg, repr)
+        };
+
+        let mut stmts = vec![];
 
         // Generate precondition checks.
-        emit_precondition_checks(
+        let pre_checks = build_precondition_checks(
             &spec.input_specs,
             &spec.requires,
             &spec.maintains,
-            &mut stmts,
-            |eval, cfg, msg, repr| self.instrument_cond_eval(eval, cfg, msg, repr),
+            instrument_eval,
         );
-        stmts.push(parse_quote! {
-            if !__anodized_pre {
-                #precond_fail_action
-            }
-        });
+
+        if !pre_checks.is_empty() {
+            let action_stmt = precond_fail_action.map(|action| -> Stmt {
+                parse_quote! {
+                    if !__anodized_pre { #action }
+                }
+            });
+            let guarded_block = parse_quote! {
+                #check_guard {
+                    let __anodized_pre = true;
+                    #(#pre_checks)*
+                    #action_stmt
+                }
+            };
+            stmts.push(guarded_block);
+        }
 
         // Generate the binding for captures and the return value.
-        // With no captures, the active path emits just the output binding.
-        let are_captures_active = self.are_checks_active() || spec.captures.is_empty();
         let return_type = &sig.output;
-        let output_eval: Expr = if sig.asyncness.is_some() {
-            parse_quote! {
-                ::anodized::__::eval_once(async || #return_type #body).await
-            }
+        let output_eval = if sig.asyncness.is_some() {
+            parse_quote! { ::anodized::__::eval_once(async || #return_type #body).await }
         } else {
-            parse_quote! {
-                ::anodized::__::eval_once(|| #return_type #body)
-            }
+            parse_quote! { ::anodized::__::eval_once(|| #return_type #body) }
         };
-        emit_captures_and_output_binding(
-            &spec.captures,
-            are_captures_active,
-            output_eval,
-            &mut stmts,
-        );
+        stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
 
         // Generate postcondition checks.
-        let mut exit_stmts: Vec<Stmt> = vec![];
-        emit_postcondition_checks(
+        let post_checks = build_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
             &spec.ensures,
-            &mut exit_stmts,
-            |eval, cfg, msg, repr| self.instrument_cond_eval(eval, cfg, msg, repr),
+            instrument_eval,
         );
-        exit_stmts.push(parse_quote! {
-            if !__anodized_post {
-                #postcond_fail_action
-            }
-        });
-        if are_captures_active {
-            stmts.extend(exit_stmts);
-        } else {
-            let patterns = spec.captures.iter().map(|capture| &capture.pat);
-            // A plain let requires irrefutable patterns, just as it does for active captures.
-            stmts.push(parse_quote! {
-                if false {
-                    let (#(#patterns,)*) = __anodized_captures.unwrap();
-                    #(#exit_stmts)*
-                    return __anodized_output;
+
+        if !post_checks.is_empty() {
+            let capture_unpack_stmt = self.build_capture_unpacking(&spec.captures);
+            let action_stmt = postcond_fail_action.map(|action| -> Stmt {
+                parse_quote! {
+                    if !__anodized_post { #action }
                 }
             });
+            let guarded_block = parse_quote! {
+                #check_guard {
+                    #capture_unpack_stmt
+                    let __anodized_post = true;
+                    #(#post_checks)*
+                    #action_stmt
+                    return #output_expr;
+                }
+            };
+            stmts.push(guarded_block);
         }
 
-        stmts.push(Stmt::Expr(output_expr, None));
+        // Supply a tail expression when the exit block is unreachable or absent.
+        if !self.are_checks_active() || post_checks.is_empty() {
+            stmts.push(Stmt::Expr(output_expr, None));
+        }
 
-        *body = Block {
-            brace_token: body.brace_token,
-            stmts,
-        };
-
+        body.stmts = stmts;
         Ok(())
+    }
+
+    /// Bind the output alone or pair it with the captures in evaluation order.
+    fn build_captures_and_output_binding(&self, captures: &[Capture], output_eval: Expr) -> Stmt {
+        if captures.is_empty() {
+            return parse_quote! { let __anodized_output = #output_eval; };
+        }
+
+        let values = captures
+            .iter()
+            .map(|capture| build_capture_eval(&capture.expr));
+        let tuple = quote! { (#(#values,)*) };
+        let captures_eval = if self.are_checks_active() {
+            tuple
+        } else {
+            // Infer the tuple type before the body moves any inputs. Only the unreachable
+            // exit block needs to unwrap the resulting option.
+            quote! {
+                if false {
+                    ::core::option::Option::Some(#tuple)
+                } else {
+                    ::core::option::Option::None
+                }
+            }
+        };
+        parse_quote! {
+            let (__anodized_captures, __anodized_output) = (#captures_eval, #output_eval);
+        }
+    }
+
+    /// Bind capture patterns inside the exit block, which exists only when there are exit checks.
+    fn build_capture_unpacking(&self, captures: &[Capture]) -> Option<Stmt> {
+        if captures.is_empty() {
+            return None;
+        }
+
+        let patterns = captures.iter().map(|capture| &capture.pat);
+        let values = if self.are_checks_active() {
+            // Move the tuple so ignored values drop before the postconditions run.
+            quote! { { __anodized_captures } }
+        } else {
+            quote! { __anodized_captures.unwrap() }
+        };
+        Some(parse_quote! { let (#(#patterns,)*) = #values; })
     }
 
     fn instrument_cond_eval(
@@ -317,14 +368,12 @@ impl CheckSettings {
         msg: &str,
         repr: &Expr,
     ) -> Expr {
+        if !self.are_checks_active() {
+            return cond.clone();
+        }
+
         let span = cond.span();
-
-        let guard: Option<Expr> = if self.are_checks_active() {
-            cfg.as_ref().map(|meta| parse_quote! { !cfg!(#meta) })
-        } else {
-            Some(parse_quote! { true })
-        };
-
+        let guard: Option<Expr> = cfg.as_ref().map(|meta| parse_quote! { !cfg!(#meta) });
         let printer: Option<Expr> = if self.does_print {
             let repr_str = repr.to_token_stream().to_string();
             Some(parse_quote! { eprintln!(#msg, #repr_str) != () })
@@ -352,16 +401,13 @@ impl CheckSettings {
 trait FnInstrumentEval: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr {}
 impl<F: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr> FnInstrumentEval for F {}
 
-fn emit_precondition_checks(
+fn build_precondition_checks(
     input_specs: &[InputSpec],
     requires: &[Condition],
     maintains: &[Condition],
-    statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
-) {
-    statements.push(parse_quote! {
-        let __anodized_pre = true;
-    });
+) -> Vec<Stmt> {
+    let mut statements = vec![];
 
     // Enforce type specs of inputs.
 
@@ -399,63 +445,18 @@ fn emit_precondition_checks(
         let check = build_precond_check(&instrumented_eval);
         statements.push(check);
     }
+
+    statements
 }
 
-/// Bind the return value to `__anodized_output` and any active captures to their patterns.
-///
-/// Inert capture expressions stay in an unreachable branch before the body, where the inputs
-/// they read are still alive. At runtime, `__anodized_captures` is always `None` in this case.
-fn emit_captures_and_output_binding(
-    captures: &[Capture],
-    are_captures_active: bool,
-    output_eval: Expr,
-    statements: &mut Vec<Stmt>,
-) {
-    let mut patterns = vec![];
-    let mut values = vec![];
-
-    for capture in captures {
-        patterns.push(capture.pat.clone());
-        let capture_eval = build_capture_eval(&capture.expr);
-        values.push(capture_eval);
-    }
-
-    let output_ident = Pat::Path(parse_quote! { __anodized_output });
-    let binding = if are_captures_active {
-        patterns.push(output_ident);
-        values.push(output_eval);
-        if patterns.len() > 1 {
-            parse_quote! { let (#(#patterns,)*) = (#(#values,)*); }
-        } else {
-            parse_quote! { let #(#patterns)* = #(#values)*; }
-        }
-    } else {
-        parse_quote! {
-            let (__anodized_captures, #output_ident) = (
-                if false {
-                    ::core::option::Option::Some((#(#values,)*))
-                } else {
-                    ::core::option::Option::None
-                },
-                #output_eval,
-            );
-        }
-    };
-
-    statements.push(binding);
-}
-
-fn emit_postcondition_checks(
+fn build_postcondition_checks(
     input_specs: &[InputSpec],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
     ensures: &[PostCondition],
-    statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
-) {
-    statements.push(parse_quote! {
-        let __anodized_post = true;
-    });
+) -> Vec<Stmt> {
+    let mut statements = vec![];
 
     if output_spec.is_some() {
         let expr = parse_quote! {
@@ -506,6 +507,8 @@ fn emit_postcondition_checks(
         let check = build_postcond_check(&postcondition.pat, &instrumented_eval);
         statements.push(check);
     }
+
+    statements
 }
 
 fn build_cond_eval(expr: &Expr) -> Expr {
