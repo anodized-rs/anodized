@@ -143,18 +143,14 @@ impl Mode {
         requires: &[Condition],
         maintains: &[Condition],
     ) -> Block {
-        let mut stmts: Vec<Stmt> = vec![];
-        emit_precondition_checks(
-            input_specs,
-            requires,
-            maintains,
-            &mut stmts,
-            |eval, _, _, _| eval.clone(),
-        );
+        let pre_checks =
+            build_precondition_checks(input_specs, requires, maintains, |eval, _, _, _| {
+                eval.clone()
+            });
         parse_quote! {
             {
                 let __anodized_pre = true;
-                #(#stmts)*
+                #(#pre_checks)*
                 __anodized_pre
             }
         }
@@ -167,9 +163,7 @@ impl Mode {
         captures: &[Capture],
         ensures: &[PostCondition],
     ) -> Block {
-        let mut stmts: Vec<Stmt> = vec![];
-
-        if !captures.is_empty() {
+        let capture_unpack_stmt: Option<Stmt> = if !captures.is_empty() {
             let mut inputs: Vec<_> = input_specs.iter().map(|input| &input.name).collect();
             let entry_self = Ident::new("__anodized_self", proc_macro2::Span::mixed_site());
 
@@ -187,27 +181,29 @@ impl Mode {
                 }
             });
 
-            stmts.push(parse_quote! {
+            Some(parse_quote! {
                 let (#(#patterns,)*) = {
                     let (#(#inputs,)*) = __anodized_inputs;
                     (#(#values,)*)
                 };
-            });
-        }
+            })
+        } else {
+            None
+        };
 
-        emit_postcondition_checks(
+        let post_checks = build_postcondition_checks(
             input_specs,
             output_spec,
             maintains,
             ensures,
-            &mut stmts,
             |eval, _, _, _| eval.clone(),
         );
 
         parse_quote! {
             {
+                #capture_unpack_stmt
                 let __anodized_post = true;
-                #(#stmts)*
+                #(#post_checks)*
                 __anodized_post
             }
         }
@@ -250,12 +246,10 @@ impl CheckSettings {
         };
 
         // Generate precondition checks.
-        let mut pre_checks = vec![];
-        emit_precondition_checks(
+        let pre_checks = build_precondition_checks(
             &spec.input_specs,
             &spec.requires,
             &spec.maintains,
-            &mut pre_checks,
             instrument_eval,
         );
 
@@ -285,13 +279,11 @@ impl CheckSettings {
         stmts.push(self.build_captures_and_output_binding(&spec.captures, output_eval));
 
         // Generate postcondition checks.
-        let mut post_checks = vec![];
-        emit_postcondition_checks(
+        let post_checks = build_postcondition_checks(
             &spec.input_specs,
             spec.output_spec_flag.then_some(return_type),
             &spec.maintains,
             &spec.ensures,
-            &mut post_checks,
             instrument_eval,
         );
 
@@ -403,13 +395,14 @@ impl CheckSettings {
 trait FnInstrumentEval: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr {}
 impl<F: Fn(&Expr, &Option<Meta>, &str, &Expr) -> Expr> FnInstrumentEval for F {}
 
-fn emit_precondition_checks(
+fn build_precondition_checks(
     input_specs: &[InputSpec],
     requires: &[Condition],
     maintains: &[Condition],
-    statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
-) {
+) -> Vec<Stmt> {
+    let mut statements = vec![];
+
     // Enforce type specs of inputs.
 
     for input in input_specs.iter().filter(|input| input.flags.on_entry()) {
@@ -446,16 +439,19 @@ fn emit_precondition_checks(
         let check = build_precond_check(&instrumented_eval);
         statements.push(check);
     }
+
+    statements
 }
 
-fn emit_postcondition_checks(
+fn build_postcondition_checks(
     input_specs: &[InputSpec],
     output_spec: Option<&ReturnType>,
     maintains: &[Condition],
     ensures: &[PostCondition],
-    statements: &mut Vec<Stmt>,
     instrument_eval: impl FnInstrumentEval,
-) {
+) -> Vec<Stmt> {
+    let mut statements = vec![];
+
     if output_spec.is_some() {
         let expr = parse_quote! {
             ::anodized::__::eval_type_spec(&__anodized_output)
@@ -505,6 +501,8 @@ fn emit_postcondition_checks(
         let check = build_postcond_check(&postcondition.pat, &instrumented_eval);
         statements.push(check);
     }
+
+    statements
 }
 
 fn build_cond_eval(expr: &Expr) -> Expr {
