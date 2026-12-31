@@ -252,11 +252,6 @@ impl CheckSettings {
         });
 
         // Generate the binding for captures and the return value.
-        //
-        // Without a runtime failure action, capture expressions stay inert like the
-        // conditions. They sit in a branch that never runs, ahead of the body where the
-        // inputs they read are still alive, and the exit checks that use them sit in
-        // such a branch after it.
         let runtime_checks_active = self.does_print || self.does_panic.is_some();
         let inert_captures = !runtime_checks_active && !spec.captures.is_empty();
         let return_type = &sig.output;
