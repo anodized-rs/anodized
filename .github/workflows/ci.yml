@@ -137,9 +137,12 @@ jobs:
         run: cargo test -p anodized-fmt --tests --no-fail-fast
 
   test-anodized-logic:
-    name: Lint and test anodized-logic
+    name: Lint and test anodized-logic ${{ matrix.flags }}
     runs-on: ubuntu-latest
     needs: fmt
+    strategy:
+      matrix:
+        flags: ["", "--no-default-features"]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -148,12 +151,16 @@ jobs:
         uses: dtolnay/rust-toolchain@1.93.0
         with:
           components: clippy
+          targets: thumbv7em-none-eabihf
+
+      - name: Check anodized-logic without std
+        run: cargo check -p anodized-logic ${{ matrix.flags }} --target thumbv7em-none-eabihf
 
       - name: Lint anodized-logic
-        run: cargo clippy -p anodized-logic --all-targets -- -D warnings
+        run: cargo clippy -p anodized-logic ${{ matrix.flags }} --all-targets -- -D warnings
 
       - name: Integration test anodized-logic
-        run: cargo test -p anodized-logic --tests --no-fail-fast
+        run: cargo test -p anodized-logic ${{ matrix.flags }} --tests --no-fail-fast
 
   test-test-util:
     name: Lint test-util
