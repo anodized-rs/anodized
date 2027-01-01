@@ -23,7 +23,19 @@ The `test-spec` alias in [`.cargo/config.toml`](.cargo/config.toml) enables Anod
 feature and its `panic` and `try` configurations so the tests can check the specifications of
 `distance` at runtime.
 
-Run the `proptest` and `quickcheck` tests on the host.
+Run the [`proptest` test suite](src/tests/proptest.rs).
+
+```sh
+cargo test-spec proptest
+```
+
+Run the [`quickcheck` test suite](src/tests/quickcheck.rs).
+
+```sh
+cargo test-spec quickcheck
+```
+
+Run both suites and the unit test on the host.
 
 ```sh
 cargo test-spec

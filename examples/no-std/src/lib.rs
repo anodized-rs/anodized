@@ -15,7 +15,10 @@ fn full_range_distance() {
 }
 
 #[cfg(all(test, anodized_try))]
-mod tests;
+mod tests {
+    mod proptest;
+    mod quickcheck;
+}
 
 #[cfg(not(test))]
 #[panic_handler]
