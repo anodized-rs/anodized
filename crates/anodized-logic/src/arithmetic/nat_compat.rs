@@ -1,10 +1,16 @@
-use super::{AsInt, AsNat, NatOperand, OutOfRangeError, ParseError, int, nat};
+use super::{AsNat, NatOperand, OutOfRangeError, ParseError, int, nat};
 use core::cmp::Ordering;
+
+#[cfg(feature = "alloc")]
+use super::AsInt;
+
+#[cfg(feature = "alloc")]
 use num_bigint::BigUint;
 
 impl NatOperand for nat {}
 
 impl AsNat for nat {
+    #[cfg(feature = "alloc")]
     fn as_nat(&self) -> alloc::borrow::Cow<'_, nat> {
         alloc::borrow::Cow::Borrowed(self)
     }
@@ -13,6 +19,7 @@ impl AsNat for nat {
 impl<T: NatOperand + ?Sized> NatOperand for &T {}
 
 impl<T: NatOperand + ?Sized> AsNat for &T {
+    #[cfg(feature = "alloc")]
     fn as_nat(&self) -> alloc::borrow::Cow<'_, nat> {
         T::as_nat(self)
     }
@@ -27,7 +34,7 @@ impl From<&nat> for nat {
 impl From<bool> for nat {
     /// Converts `false` to zero and `true` to one.
     fn from(value: bool) -> Self {
-        Self(BigUint::from(value))
+        eval!(Self(BigUint::from(value)))
     }
 }
 
@@ -36,14 +43,14 @@ macro_rules! to_primitives {
         impl TryFrom<nat> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: nat) -> Result<Self, Self::Error> {
-                value.0.try_into().map_err(|_| OutOfRangeError)
+                eval!(value.0.try_into().map_err(|_| OutOfRangeError))
             }
         }
 
         impl TryFrom<&nat> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: &nat) -> Result<Self, Self::Error> {
-                (&value.0).try_into().map_err(|_| OutOfRangeError)
+                eval!((&value.0).try_into().map_err(|_| OutOfRangeError))
             }
         }
     )+};
@@ -56,7 +63,7 @@ to_primitives!(
 macro_rules! unsigned_conversions {
     ($($ty:ty),+) => {$(
         impl From<$ty> for nat {
-            fn from(value: $ty) -> Self { Self(BigUint::from(value)) }
+            fn from(value: $ty) -> Self { eval!(Self(BigUint::from(value))) }
         }
 
         impl From<&$ty> for nat {
@@ -66,6 +73,7 @@ macro_rules! unsigned_conversions {
         impl NatOperand for $ty {}
 
         impl AsNat for $ty {
+            #[cfg(feature = "alloc")]
             fn as_nat(&self) -> alloc::borrow::Cow<'_, nat> {
                 alloc::borrow::Cow::Owned(nat::from(*self))
             }
@@ -80,7 +88,7 @@ macro_rules! signed_conversions {
         impl TryFrom<$ty> for nat {
             type Error = OutOfRangeError;
             fn try_from(value: $ty) -> Result<Self, Self::Error> {
-                BigUint::try_from(value).map(Self).map_err(|_| OutOfRangeError)
+                eval!(BigUint::try_from(value).map(Self).map_err(|_| OutOfRangeError))
             }
         }
 
@@ -93,6 +101,7 @@ macro_rules! signed_conversions {
 
 signed_conversions!(i8, i16, i32, i64, i128, isize);
 
+#[cfg(feature = "alloc")]
 fn cmp_integer(lhs: &nat, rhs: &int) -> Ordering {
     if rhs.is_negative() {
         Ordering::Greater
@@ -105,13 +114,13 @@ macro_rules! integer_comparisons {
     ($($ty:ty),+) => {$(
         impl PartialEq<$ty> for nat {
             fn eq(&self, rhs: &$ty) -> bool {
-                cmp_integer(self, &rhs.as_int()).is_eq()
+                eval!(cmp_integer(self, &rhs.as_int()).is_eq())
             }
         }
 
         impl PartialOrd<$ty> for nat {
             fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> {
-                Some(cmp_integer(self, &rhs.as_int()))
+                eval!(Some(cmp_integer(self, &rhs.as_int())))
             }
         }
 
@@ -136,18 +145,22 @@ integer_comparisons!(
 impl TryFrom<int> for nat {
     type Error = OutOfRangeError;
     fn try_from(value: int) -> Result<Self, Self::Error> {
-        BigUint::try_from(value.0)
-            .map(Self)
-            .map_err(|_| OutOfRangeError)
+        eval!(
+            BigUint::try_from(value.0)
+                .map(Self)
+                .map_err(|_| OutOfRangeError)
+        )
     }
 }
 
 impl TryFrom<&int> for nat {
     type Error = OutOfRangeError;
     fn try_from(value: &int) -> Result<Self, Self::Error> {
-        BigUint::try_from(&value.0)
-            .map(Self)
-            .map_err(|_| OutOfRangeError)
+        eval!(
+            BigUint::try_from(&value.0)
+                .map(Self)
+                .map_err(|_| OutOfRangeError)
+        )
     }
 }
 

@@ -1,5 +1,8 @@
 //! Exact arithmetic of integers ([`int`]) and natural numbers ([`nat`]) to use in specs.
 //!
+//! Runtime evaluation requires the default `alloc` feature. Without it, [`int`] and [`nat`]
+//! are uninhabited. Arithmetic expressions still type-check, but evaluating them panics.
+//!
 //! Runtime behavior is best-effort: evaluation must panic or abort outside the implementation's
 //! limits.
 //!
@@ -22,7 +25,34 @@
 //! Assignment operators require a result in the domain of the left operand.
 //! For example, `n -= m` is unavailable for `nat` because `n - m` may be negative.
 
+// Without alloc, the operands in the shared signatures go unused.
+#![cfg_attr(not(feature = "alloc"), allow(unused_variables))]
+
 use core::fmt;
+
+#[cfg(feature = "alloc")]
+mod repr {
+    pub type Int = num_bigint::BigInt;
+    pub type Nat = num_bigint::BigUint;
+}
+
+#[cfg(not(feature = "alloc"))]
+mod repr {
+    pub type Int = core::convert::Infallible;
+    pub type Nat = core::convert::Infallible;
+}
+
+// Keep signatures and trait impls shared, compiling only the evaluation code conditionally.
+macro_rules! eval {
+    ($expr:expr) => {{
+        #[cfg(feature = "alloc")]
+        {
+            $expr
+        }
+        #[cfg(not(feature = "alloc"))]
+        panic!("evaluation with `int` or `nat` requires the `alloc` feature")
+    }};
+}
 
 mod int_compat;
 mod int_methods;
@@ -39,19 +69,21 @@ pub trait Primitive: Copy {}
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct int(num_bigint::BigInt);
+pub struct int(repr::Int);
 
 /// An arbitrary-precision nonnegative integer, including zero.
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
-pub struct nat(num_bigint::BigUint);
+pub struct nat(repr::Nat);
 
 // These supertraits are kept private because they depend on the `alloc` feature.
 trait AsInt {
+    #[cfg(feature = "alloc")]
     fn as_int(&self) -> alloc::borrow::Cow<'_, int>;
 }
 trait AsNat {
+    #[cfg(feature = "alloc")]
     fn as_nat(&self) -> alloc::borrow::Cow<'_, nat>;
 }
 
@@ -92,6 +124,7 @@ impl fmt::Display for OutOfRangeError {
 
 impl core::error::Error for OutOfRangeError {}
 
+#[cfg(feature = "alloc")]
 fn parse_integer<T: num_traits::Num>(s: &str, radix: u32) -> Result<T, ParseError> {
     // num-bigint accepts internal underscores. Primitive parsers reject them.
     let input = s.find('_').map_or(s, |index| &s[index..]);
@@ -108,7 +141,7 @@ macro_rules! format_integer {
     ($ty:ident; $($fmt:ident),+) => {$(
         impl core::fmt::$fmt for $ty {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                core::fmt::$fmt::fmt(&self.0, f)
+                eval!(core::fmt::$fmt::fmt(&self.0, f))
             }
         }
     )+}

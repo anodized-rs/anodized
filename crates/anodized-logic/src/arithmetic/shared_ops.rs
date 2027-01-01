@@ -1,4 +1,7 @@
+#[cfg(feature = "alloc")]
 use super::nat;
+
+#[cfg(feature = "alloc")]
 use num_traits::ToPrimitive;
 
 // Promote a primitive left operand before applying an operator to an unbounded right operand.
@@ -21,26 +24,27 @@ macro_rules! binary_op {
         impl<R: $operand> $trait<R> for $ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                $ty(self.0.$method(&rhs.$borrow().0))
+                eval!($ty(self.0.$method(&rhs.$borrow().0)))
             }
         }
 
         impl<R: $operand> $trait<R> for &$ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                $ty((&self.0).$method(&rhs.$borrow().0))
+                eval!($ty((&self.0).$method(&rhs.$borrow().0)))
             }
         }
 
         impl<R: $operand> $assign<R> for $ty {
             fn $assign_method(&mut self, rhs: R) {
-                self.0.$assign_method(&rhs.$borrow().0)
+                eval!(self.0.$assign_method(&rhs.$borrow().0))
             }
         }
     };
 }
 
 // Accept an unbounded count at the API boundary; the backend shifts by primitives.
+#[cfg(feature = "alloc")]
 pub(super) fn left_count(bits: u64, count: &nat) -> u128 {
     if bits == 0 {
         return 0;
@@ -51,6 +55,7 @@ pub(super) fn left_count(bits: u64, count: &nat) -> u128 {
         .expect("left shift result exceeds the supported bit length")
 }
 
+#[cfg(feature = "alloc")]
 pub(super) fn right_count(bits: u64, count: &nat) -> u64 {
     // Once all magnitude bits have shifted out, floor division gives
     // zero for nonnegative values and minus one for negative values.
@@ -62,23 +67,29 @@ macro_rules! shift_op {
         impl<R: NatOperand $(+ $bound)?> $trait<R> for $ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                let count = $count(self.0.bits(), &rhs.as_nat());
-                $ty(self.0.$method(count))
+                eval!({
+                    let count = $count(self.0.bits(), &rhs.as_nat());
+                    $ty(self.0.$method(count))
+                })
             }
         }
 
         impl<R: NatOperand $(+ $bound)?> $trait<R> for &$ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                let count = $count(self.0.bits(), &rhs.as_nat());
-                $ty((&self.0).$method(count))
+                eval!({
+                    let count = $count(self.0.bits(), &rhs.as_nat());
+                    $ty((&self.0).$method(count))
+                })
             }
         }
 
         impl<R: NatOperand $(+ $bound)?> $assign<R> for $ty {
             fn $assign_method(&mut self, rhs: R) {
-                let count = $count(self.0.bits(), &rhs.as_nat());
-                self.0.$assign_method(count)
+                eval!({
+                    let count = $count(self.0.bits(), &rhs.as_nat());
+                    self.0.$assign_method(count)
+                })
             }
         }
     };

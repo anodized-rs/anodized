@@ -72,36 +72,14 @@ note: required by a bound in `NatOperand`
             u128
             usize
 
-error[E0624]: method `as_int` is private
- --> tests/compile_fail/arithmetic.rs:9:15
-  |
-9 |     let _ = i.as_int();
-  |               ^^^^^^ private method
-  |
- ::: src/arithmetic.rs
-  |
-  |     fn as_int(&self) -> alloc::borrow::Cow<'_, int>;
-  |     ------------------------------------------------ private method defined here
-
-error[E0624]: method `as_nat` is private
-  --> tests/compile_fail/arithmetic.rs:10:15
-   |
-10 |     let _ = n.as_nat();
-   |               ^^^^^^ private method
-   |
-  ::: src/arithmetic.rs
-   |
-   |     fn as_nat(&self) -> alloc::borrow::Cow<'_, nat>;
-   |     ------------------------------------------------ private method defined here
-
 error[E0277]: the trait bound `int: Default` is not satisfied
-  --> tests/compile_fail/arithmetic.rs:14:18
-   |
-14 |     let _: int = Default::default();
-   |                  ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `int`
+ --> tests/compile_fail/arithmetic.rs:9:18
+  |
+9 |     let _: int = Default::default();
+  |                  ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `int`
 
 error[E0277]: the trait bound `nat: Default` is not satisfied
-  --> tests/compile_fail/arithmetic.rs:15:18
+  --> tests/compile_fail/arithmetic.rs:10:18
    |
-15 |     let _: nat = Default::default();
+10 |     let _: nat = Default::default();
    |                  ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `nat`

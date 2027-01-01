@@ -1,5 +1,9 @@
-use super::shared_ops::{binary_op, left_count, primitive_lhs, right_count, shift_op};
+use super::shared_ops::{binary_op, primitive_lhs, shift_op};
 use super::{NatOperand, int, nat};
+
+#[cfg(feature = "alloc")]
+use super::shared_ops::{left_count, right_count};
+
 use core::ops::*;
 
 macro_rules! natural_op {
@@ -27,14 +31,14 @@ natural_op!(BitXor, bitxor, BitXorAssign, bitxor_assign);
 impl<R: NatOperand> Sub<R> for nat {
     type Output = int;
     fn sub(self, rhs: R) -> int {
-        int::from(self) - int::from(rhs.as_nat().into_owned())
+        eval!(int::from(self) - int::from(rhs.as_nat().into_owned()))
     }
 }
 
 impl<R: NatOperand> Sub<R> for &nat {
     type Output = int;
     fn sub(self, rhs: R) -> int {
-        int::from(self) - int::from(rhs.as_nat().into_owned())
+        eval!(int::from(self) - int::from(rhs.as_nat().into_owned()))
     }
 }
 
@@ -82,12 +86,12 @@ primitive_natural_ops!(Add, add, nat; Sub, sub, int; Mul, mul, nat; Div, div, na
 
 impl<T: NatOperand> core::iter::Sum<T> for nat {
     fn sum<I: Iterator<Item = T>>(iter: I) -> Self {
-        iter.fold(nat::from(0u8), |sum, item| sum + item)
+        eval!(iter.fold(nat::from(0u8), |sum, item| sum + item))
     }
 }
 
 impl<T: NatOperand> core::iter::Product<T> for nat {
     fn product<I: Iterator<Item = T>>(iter: I) -> Self {
-        iter.fold(nat::from(1u8), |product, item| product * item)
+        eval!(iter.fold(nat::from(1u8), |product, item| product * item))
     }
 }

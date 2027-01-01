@@ -1,6 +1,8 @@
 use anodized_logic::arithmetic::{int, nat};
 
+// Keep the runtime tests type-checked against the same API without alloc.
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn test_basics() {
     assert_eq!(int::from(1) + 1, 2);
     assert_eq!(1 + int::from(1), 2);
@@ -10,6 +12,7 @@ fn test_basics() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn test_collatz() {
     pub fn collatz(mut n: nat) -> nat {
         while n > 1 {
@@ -27,6 +30,7 @@ fn test_collatz() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn exact_arithmetic_beyond_primitive_range() {
     let x = int::from(2).pow(128u32);
     assert_eq!(x, int::from(u128::MAX) + 1);
@@ -47,6 +51,7 @@ fn exact_arithmetic_beyond_primitive_range() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn signed_operations_agree_with_primitives() {
     for a in -12i32..=12 {
         let x = int::from(a);
@@ -76,6 +81,7 @@ fn signed_operations_agree_with_primitives() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn shifts_and_assignments() {
     let mut x = int::from(-3);
     assert_eq!(!&x, -&x - 1);
@@ -94,6 +100,7 @@ fn shifts_and_assignments() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn exact_shifts_beyond_machine_counts() {
     let count = nat::from(2u8).pow(256u32);
     assert_eq!(nat::from(0u8) << &count, 0);
@@ -105,6 +112,7 @@ fn exact_shifts_beyond_machine_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 #[should_panic(expected = "left shift result exceeds the supported bit length")]
 fn oversized_nonzero_left_shift_panics() {
     let mut value = nat::from(1u8);
@@ -112,6 +120,7 @@ fn oversized_nonzero_left_shift_panics() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn roots_logarithms_and_powers_of_two() {
     let square = nat::from(3u8).pow(200u32);
     let before_square = nat::try_from(&square - 1u8).unwrap();
@@ -131,6 +140,7 @@ fn roots_logarithms_and_powers_of_two() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn interop_and_inference() {
     assert_eq!(int::from(false), 0);
     assert_eq!(int::from(true), 1);
@@ -148,6 +158,7 @@ fn interop_and_inference() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn arithmetic_errors() {
     use anodized_logic::arithmetic::{OutOfRangeError, ParseError};
 
@@ -178,6 +189,7 @@ fn arithmetic_errors() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn signed_trailing_bit_counts() {
     for n in i8::MIN..=i8::MAX {
         let x = int::from(n);
@@ -197,6 +209,7 @@ fn signed_trailing_bit_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_bit_counts() {
     let zero = nat::from(0u8);
     assert_eq!(zero.count_ones(), zero);
@@ -215,6 +228,7 @@ fn natural_bit_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_exponents() {
     use anodized_logic::arithmetic::NatOperand;
 
@@ -250,6 +264,7 @@ fn natural_exponents() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_operators_and_comparisons() {
     let large = nat::from(u128::MAX) + 1u8;
     assert!(large > u128::MAX);
@@ -268,6 +283,7 @@ fn natural_operators_and_comparisons() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_division_and_rounding() {
     for a in 0..=12u32 {
         let x = nat::from(a);
@@ -305,6 +321,7 @@ fn natural_division_and_rounding() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_logs_powers_and_parsing() {
     let zero = nat::from(0u8);
     assert!(!zero.is_power_of_two());
@@ -330,6 +347,7 @@ fn natural_logs_powers_and_parsing() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_operator_domains() {
     let n = nat::from(21u8);
     let i = int::from(&n);
@@ -368,6 +386,7 @@ fn natural_operator_domains() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_conversions_formatting_and_folds() {
     let n = nat::from(255u8);
     assert_eq!(nat::from(false), 0);
@@ -384,4 +403,42 @@ fn natural_conversions_formatting_and_folds() {
     assert_eq!(values.into_iter().product::<nat>(), 6);
     assert_eq!(core::iter::empty::<u32>().sum::<nat>(), 0);
     assert_eq!(core::iter::empty::<nat>().product::<nat>(), 1);
+}
+
+#[cfg(not(feature = "alloc"))]
+mod without_alloc {
+    use super::*;
+
+    #[test]
+    fn unevaluated_spec() {
+        // Disabled runtime checks put the specification in an unreachable branch.
+        if false {
+            let n = nat::from(2u32);
+            assert!(int::from(-1).abs_diff(2) <= n.pow(2u8) + &n);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "requires the `alloc` feature")]
+    fn integer_conversion() {
+        let _ = int::from(0);
+    }
+
+    #[test]
+    #[should_panic(expected = "requires the `alloc` feature")]
+    fn fallible_natural_conversion() {
+        let _ = nat::try_from(-1);
+    }
+
+    #[test]
+    #[should_panic(expected = "requires the `alloc` feature")]
+    fn invalid_input() {
+        let _ = "invalid".parse::<int>();
+    }
+
+    #[test]
+    #[should_panic(expected = "requires the `alloc` feature")]
+    fn empty_sum() {
+        let _ = core::iter::empty::<u8>().sum::<nat>();
+    }
 }
