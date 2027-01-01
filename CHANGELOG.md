@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[anodized-logic] Support for `no_std`** - The default `alloc` feature enables runtime arithmetic
   and `Spec` implementations for `Box` and `Vec`. Without `alloc`, `int` and `nat` expressions
   retain their abstract semantics for static analysis but panic when evaluated at runtime (#276).
+- **[anodized-logic] Underscores in integer strings** - When parsing `int` and `nat` values,
+  `str::parse` and `from_str_radix` now ignore underscores after the first digit (#276).
 
 ## 0.12.0 (2026 Dec 31)
 
