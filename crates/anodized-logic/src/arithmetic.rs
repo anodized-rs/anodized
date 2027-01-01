@@ -33,6 +33,68 @@
 
 use core::fmt;
 
+/// Marker implemented for the built-in signed and unsigned integer types.
+pub trait Primitive: Copy {}
+
+/// An arbitrary-precision signed integer.
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(transparent)]
+pub struct int(repr::Int);
+
+/// An arbitrary-precision nonnegative integer, including zero.
+#[allow(non_camel_case_types)]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(transparent)]
+pub struct nat(repr::Nat);
+
+/// An operand for signed integer arithmetic.
+///
+/// This sealed trait is implemented for `int`, all primitive integers, and references to them.
+#[allow(private_bounds)]
+pub trait IntOperand: AsInt {}
+
+/// An operand that can always be represented as a natural number.
+///
+/// This sealed trait is implemented for `nat`, all unsigned primitive integers, and references to them.
+#[allow(private_bounds)]
+pub trait NatOperand: AsNat {}
+
+/// An error parsing an [`int`] or [`nat`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseError(&'static str);
+
+/// An integer conversion failed because the value is outside the target type's range.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct OutOfRangeError;
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl core::error::Error for ParseError {}
+
+impl fmt::Display for OutOfRangeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("integer out of range for target type")
+    }
+}
+
+impl core::error::Error for OutOfRangeError {}
+
+// These supertraits are kept private because they depend on the `alloc` feature.
+trait AsInt {
+    #[cfg(feature = "alloc")]
+    fn as_int(&self) -> alloc::borrow::Cow<'_, int>;
+}
+trait AsNat {
+    #[cfg(feature = "alloc")]
+    fn as_nat(&self) -> alloc::borrow::Cow<'_, nat>;
+}
+
 #[cfg(feature = "alloc")]
 mod repr {
     pub type Int = num_bigint::BigInt;
@@ -64,68 +126,6 @@ mod nat_compat;
 mod nat_methods;
 mod nat_ops;
 mod shared_ops;
-
-/// Marker implemented for the built-in signed and unsigned integer types.
-pub trait Primitive: Copy {}
-
-/// An arbitrary-precision signed integer.
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[repr(transparent)]
-pub struct int(repr::Int);
-
-/// An arbitrary-precision nonnegative integer, including zero.
-#[allow(non_camel_case_types)]
-#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[repr(transparent)]
-pub struct nat(repr::Nat);
-
-// These supertraits are kept private because they depend on the `alloc` feature.
-trait AsInt {
-    #[cfg(feature = "alloc")]
-    fn as_int(&self) -> alloc::borrow::Cow<'_, int>;
-}
-trait AsNat {
-    #[cfg(feature = "alloc")]
-    fn as_nat(&self) -> alloc::borrow::Cow<'_, nat>;
-}
-
-/// An operand for signed integer arithmetic.
-///
-/// This sealed trait is implemented for `int`, all primitive integers, and references to them.
-#[allow(private_bounds)]
-pub trait IntOperand: AsInt {}
-
-/// An operand that can always be represented as a natural number.
-///
-/// This sealed trait is implemented for `nat`, all unsigned primitive integers, and references to them.
-#[allow(private_bounds)]
-pub trait NatOperand: AsNat {}
-
-/// An error parsing an [`int`] or [`nat`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParseError(&'static str);
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.0)
-    }
-}
-
-impl core::error::Error for ParseError {}
-
-/// An integer conversion failed because the value is outside the target type's range.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct OutOfRangeError;
-
-impl fmt::Display for OutOfRangeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("integer out of range for target type")
-    }
-}
-
-impl core::error::Error for OutOfRangeError {}
 
 #[cfg(feature = "alloc")]
 fn parse_integer<T: num_traits::Num>(s: &str, radix: u32) -> Result<T, ParseError> {
