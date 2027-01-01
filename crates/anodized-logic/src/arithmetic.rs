@@ -3,8 +3,8 @@
 //! You can use [`int`] and [`nat`] in specifications for static analysis with or without `alloc`.
 //! Arithmetic expressions have the same abstract semantics, independently of the `alloc` feature.
 //!
-//! The `alloc` feature is enabled by default. Without it, attempting to evaluate [`int`]
-//! or [`nat`] expressions at runtime panics.
+//! The `alloc` feature is enabled by default. Without it, evaluating [`int`] or [`nat`]
+//! expressions panics at runtime.
 //!
 //! Runtime behavior is best-effort: evaluation must panic or abort outside the implementation's
 //! limits.
