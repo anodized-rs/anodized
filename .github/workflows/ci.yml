@@ -203,6 +203,37 @@ jobs:
       - name: Smoke test fuzz target (fmt_ws_invariant)
         run: cargo +nightly fuzz build
 
+  test-example-no-std:
+    name: Build the `no-std` example
+    runs-on: ubuntu-latest
+    needs: fmt
+    defaults:
+      run:
+        working-directory: ./examples/no-std
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@1.93.0
+        with:
+          components: clippy rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint lib and tests
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Build without std or an allocator
+        run: cargo build
+
+      - name: Test the example on the host
+        run: cargo test --lib
+
+      - name: Check the postcondition with Proptest and QuickCheck
+        run: cargo test-spec
+
   test-example-bin-search:
     name: Lint and smoke-test the `bin-search` example
     runs-on: ubuntu-latest
