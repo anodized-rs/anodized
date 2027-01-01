@@ -1,5 +1,9 @@
-use super::shared_ops::{binary_op, left_count, primitive_lhs, right_count, shift_op};
+use super::shared_ops::{binary_op, primitive_lhs, shift_op};
 use super::{IntOperand, NatOperand, int};
+
+#[cfg(feature = "alloc")]
+use super::shared_ops::{left_count, right_count};
+
 use core::ops::*;
 
 macro_rules! integer_op {
@@ -30,14 +34,14 @@ macro_rules! unary_op {
         impl $trait for int {
             type Output = int;
             fn $method(self) -> int {
-                int(self.0.$method())
+                eval! { int(self.0.$method()) }
             }
         }
 
         impl $trait for &int {
             type Output = int;
             fn $method(self) -> int {
-                int((&self.0).$method())
+                eval! { int((&self.0).$method()) }
             }
         }
     };
@@ -71,12 +75,12 @@ primitive_integer_ops!(Add, add; Sub, sub; Mul, mul; Div, div; Rem, rem;
 
 impl<T: IntOperand> core::iter::Sum<T> for int {
     fn sum<I: Iterator<Item = T>>(iter: I) -> Self {
-        iter.fold(int::from(0), |sum, item| sum + item)
+        eval! { iter.fold(int::from(0), |sum, item| sum + item) }
     }
 }
 
 impl<T: IntOperand> core::iter::Product<T> for int {
     fn product<I: Iterator<Item = T>>(iter: I) -> Self {
-        iter.fold(int::from(1), |product, item| product * item)
+        eval! { iter.fold(int::from(1), |product, item| product * item) }
     }
 }

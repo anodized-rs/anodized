@@ -1,3 +1,8 @@
+#![no_std]
+
+#[cfg(feature = "alloc")]
+extern crate alloc;
+
 pub mod arithmetic;
 pub mod operators;
 pub mod quantifiers;

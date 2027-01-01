@@ -11,11 +11,15 @@ categories.workspace = true
 keywords.workspace = true
 license.workspace = true
 
+[features]
+default = ["alloc"]
+alloc = ["dep:num-bigint", "dep:num-integer", "dep:num-traits"]
+
 [dependencies]
 anodized-macros.workspace = true
-num-bigint.workspace = true
-num-integer.workspace = true
-num-traits.workspace = true
+num-bigint = { workspace = true, optional = true }
+num-integer = { workspace = true, optional = true }
+num-traits = { workspace = true, optional = true }
 
 [dev-dependencies]
 trybuild = "1.0"

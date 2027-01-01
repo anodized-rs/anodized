@@ -1,16 +1,24 @@
-use super::{IntOperand, Primitive, int, nat};
-use core::cmp::Ordering;
-use num_bigint::{BigInt, TryFromBigIntError};
-use std::borrow::Cow;
+use super::{AsInt, IntOperand, OutOfRangeError, ParseError, Primitive, int, nat};
 
-impl IntOperand for int {
-    fn as_int(&self) -> Cow<'_, int> {
-        Cow::Borrowed(self)
+use core::cmp::Ordering;
+
+#[cfg(feature = "alloc")]
+use num_bigint::BigInt;
+
+impl IntOperand for int {}
+
+impl AsInt for int {
+    #[cfg(feature = "alloc")]
+    fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
+        alloc::borrow::Cow::Borrowed(self)
     }
 }
 
-impl<T: IntOperand + ?Sized> IntOperand for &T {
-    fn as_int(&self) -> Cow<'_, int> {
+impl<T: IntOperand + ?Sized> IntOperand for &T {}
+
+impl<T: IntOperand + ?Sized> AsInt for &T {
+    #[cfg(feature = "alloc")]
+    fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
         T::as_int(self)
     }
 }
@@ -24,7 +32,7 @@ impl From<&int> for int {
 impl From<bool> for int {
     /// Converts `false` to zero and `true` to one.
     fn from(value: bool) -> Self {
-        Self(BigInt::from(value))
+        eval! { Self(BigInt::from(value)) }
     }
 }
 
@@ -32,12 +40,17 @@ macro_rules! primitives {
     ($($ty:ty),+) => {$(
         impl Primitive for $ty {}
 
-        impl IntOperand for $ty {
-            fn as_int(&self) -> Cow<'_, int> { Cow::Owned(int::from(*self)) }
+        impl IntOperand for $ty {}
+
+        impl AsInt for $ty {
+            #[cfg(feature = "alloc")]
+            fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
+                alloc::borrow::Cow::Owned(int::from(*self))
+            }
         }
 
         impl From<$ty> for int {
-            fn from(value: $ty) -> Self { int(BigInt::from(value)) }
+            fn from(value: $ty) -> Self { eval! { int(BigInt::from(value)) } }
         }
 
         impl From<&$ty> for int {
@@ -45,17 +58,21 @@ macro_rules! primitives {
         }
 
         impl TryFrom<int> for $ty {
-            type Error = TryFromBigIntError<BigInt>;
-            fn try_from(value: int) -> Result<Self, Self::Error> { value.0.try_into() }
+            type Error = OutOfRangeError;
+            fn try_from(value: int) -> Result<Self, Self::Error> {
+                eval! { value.0.try_into().map_err(|_| OutOfRangeError) }
+            }
         }
 
         impl TryFrom<&int> for $ty {
-            type Error = TryFromBigIntError<()>;
-            fn try_from(value: &int) -> Result<Self, Self::Error> { (&value.0).try_into() }
+            type Error = OutOfRangeError;
+            fn try_from(value: &int) -> Result<Self, Self::Error> {
+                eval! { (&value.0).try_into().map_err(|_| OutOfRangeError) }
+            }
         }
 
         impl PartialEq<$ty> for int {
-            fn eq(&self, rhs: &$ty) -> bool { self.0 == BigInt::from(*rhs) }
+            fn eq(&self, rhs: &$ty) -> bool { eval! { self.0 == BigInt::from(*rhs) } }
         }
 
         impl PartialEq<int> for $ty {
@@ -63,7 +80,9 @@ macro_rules! primitives {
         }
 
         impl PartialOrd<$ty> for int {
-            fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> { Some(self.0.cmp(&BigInt::from(*rhs))) }
+            fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> {
+                eval! { Some(self.0.cmp(&BigInt::from(*rhs))) }
+            }
         }
 
         impl PartialOrd<int> for $ty {
@@ -78,18 +97,18 @@ primitives!(
 
 impl From<nat> for int {
     fn from(value: nat) -> Self {
-        Self(value.0.into())
+        eval! { Self(value.0.into()) }
     }
 }
 
 impl From<&nat> for int {
     fn from(value: &nat) -> Self {
-        Self(value.0.clone().into())
+        eval! { Self(value.0.clone().into()) }
     }
 }
 
 impl core::str::FromStr for int {
-    type Err = num_bigint::ParseBigIntError;
+    type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::from_str_radix(s, 10)
     }

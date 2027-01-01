@@ -61,13 +61,15 @@ impl<T: Spec, E: Spec> Spec for Result<T, E> {
     }
 }
 
-impl<T: Spec + ?Sized> Spec for Box<T> {
+#[cfg(feature = "alloc")]
+impl<T: Spec + ?Sized> Spec for alloc::boxed::Box<T> {
     fn predicate(&self) -> bool {
         self.as_ref().predicate()
     }
 }
 
-impl<T: Spec> Spec for Vec<T> {
+#[cfg(feature = "alloc")]
+impl<T: Spec> Spec for alloc::vec::Vec<T> {
     fn predicate(&self) -> bool {
         <[T] as Spec>::predicate(self.as_slice())
     }

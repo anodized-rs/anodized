@@ -1,6 +1,8 @@
 use anodized_logic::arithmetic::{int, nat};
 
+// Keep the runtime tests type-checked against the same API without alloc.
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn test_basics() {
     assert_eq!(int::from(1) + 1, 2);
     assert_eq!(1 + int::from(1), 2);
@@ -10,6 +12,7 @@ fn test_basics() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn test_collatz() {
     pub fn collatz(mut n: nat) -> nat {
         while n > 1 {
@@ -27,6 +30,7 @@ fn test_collatz() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn exact_arithmetic_beyond_primitive_range() {
     let x = int::from(2).pow(128u32);
     assert_eq!(x, int::from(u128::MAX) + 1);
@@ -47,6 +51,7 @@ fn exact_arithmetic_beyond_primitive_range() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn signed_operations_agree_with_primitives() {
     for a in -12i32..=12 {
         let x = int::from(a);
@@ -76,6 +81,7 @@ fn signed_operations_agree_with_primitives() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn shifts_and_assignments() {
     let mut x = int::from(-3);
     assert_eq!(!&x, -&x - 1);
@@ -94,9 +100,10 @@ fn shifts_and_assignments() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn exact_shifts_beyond_machine_counts() {
     let count = nat::from(2u8).pow(256u32);
-    assert_eq!(nat::default() << &count, 0);
+    assert_eq!(nat::from(0u8) << &count, 0);
     assert_eq!(int::from(-17) >> u128::MAX, -1);
     assert_eq!(nat::from(17u8) >> &count, 0);
     let mut negative = int::from(-8);
@@ -105,6 +112,7 @@ fn exact_shifts_beyond_machine_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 #[should_panic(expected = "left shift result exceeds the supported bit length")]
 fn oversized_nonzero_left_shift_panics() {
     let mut value = nat::from(1u8);
@@ -112,17 +120,18 @@ fn oversized_nonzero_left_shift_panics() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn roots_logarithms_and_powers_of_two() {
     let square = nat::from(3u8).pow(200u32);
     let before_square = nat::try_from(&square - 1u8).unwrap();
     assert_eq!(square.ilog(3u8), nat::from(200u8));
     assert_eq!(int::from(3).pow(square.ilog(3u8)), square);
-    assert_eq!(nat::from(1u8).checked_ilog2(), Some(nat::default()));
+    assert_eq!(nat::from(1u8).checked_ilog2(), Some(nat::from(0u8)));
     assert_eq!(before_square.ilog(3u8), nat::from(199u8));
     let root = square.isqrt();
     assert_eq!(root.pow(2u32), square);
     assert_eq!(before_square.isqrt(), root - 1u8);
-    assert_eq!(nat::default().isqrt(), 0);
+    assert_eq!(nat::from(0u8).isqrt(), 0);
     let power = int::from(&square).next_power_of_two();
     assert!(power.is_power_of_two());
     assert_eq!(power.next_power_of_two(), power);
@@ -131,13 +140,16 @@ fn roots_logarithms_and_powers_of_two() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn interop_and_inference() {
     assert_eq!(int::from(false), 0);
     assert_eq!(int::from(true), 1);
     let x = int::from(1);
     assert_eq!((&x + 2).pow(2u32), 9);
     assert_eq!(int::from_str_radix("-ff", 16).unwrap(), -255);
-    assert!("1_2".parse::<int>().is_err());
+    let large = "-340_282_366_920_938_463_463_374_607_431_768_211_456";
+    assert_eq!(large.parse::<int>().unwrap(), -int::from(2).pow(128u32));
+    assert!("-_1".parse::<int>().is_err());
     assert_eq!(format!("{:#x}", int::from(-255)), "-0xff");
     assert!(u128::try_from(&x - 2).is_err());
     assert!(u128::try_from(&x << 128u8).is_err());
@@ -148,6 +160,7 @@ fn interop_and_inference() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn signed_trailing_bit_counts() {
     for n in i8::MIN..=i8::MAX {
         let x = int::from(n);
@@ -167,6 +180,7 @@ fn signed_trailing_bit_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_bit_counts() {
     let zero = nat::from(0u8);
     assert_eq!(zero.count_ones(), zero);
@@ -185,6 +199,7 @@ fn natural_bit_counts() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_exponents() {
     use anodized_logic::arithmetic::NatOperand;
 
@@ -209,7 +224,7 @@ fn natural_exponents() {
     assert_eq!(int::from(-1).pow(&even), 1);
     assert_eq!(nat::from(0u8).pow(&odd), nat::from(0u8));
     assert_eq!(nat::from(1u8).pow(&odd), nat::from(1u8));
-    assert_eq!(nat::default().pow(nat::default()), nat::from(1u8));
+    assert_eq!(nat::from(0u8).pow(nat::from(0u8)), nat::from(1u8));
     assert_eq!(int::from(2).pow(nat::from(16u8).ilog2()), 16);
     assert_eq!(&even - &odd, -1);
     assert_eq!(&odd * nat::from(2u8), &odd + &odd);
@@ -220,10 +235,11 @@ fn natural_exponents() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_operators_and_comparisons() {
     let large = nat::from(u128::MAX) + 1u8;
     assert!(large > u128::MAX);
-    assert!(-1 < nat::default());
+    assert!(-1 < nat::from(0u8));
     assert!(nat::from(1u8) != -1);
     let signed = int::from(1) << 128u8;
     assert_eq!(large, signed);
@@ -238,6 +254,7 @@ fn natural_operators_and_comparisons() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_division_and_rounding() {
     for a in 0..=12u32 {
         let x = nat::from(a);
@@ -275,8 +292,9 @@ fn natural_division_and_rounding() {
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_logs_powers_and_parsing() {
-    let zero = nat::default();
+    let zero = nat::from(0u8);
     assert!(!zero.is_power_of_two());
     assert_eq!(zero.next_power_of_two(), nat::from(1u8));
     assert_eq!(zero.checked_ilog(2u8), None);
@@ -296,10 +314,16 @@ fn natural_logs_powers_and_parsing() {
     assert_eq!(nat::from_str_radix("+ff", 16).unwrap(), nat::from(255u8));
     assert_eq!("42".parse::<nat>().unwrap(), nat::from(42u8));
     assert!("-1".parse::<nat>().is_err());
-    assert!("1_0".parse::<nat>().is_err());
+    let large = "1_0000_0000_0000_0000_0000_0000_0000_0000";
+    assert_eq!(
+        nat::from_str_radix(large, 16).unwrap(),
+        nat::from(2u8).pow(128u32)
+    );
+    assert!("_1".parse::<nat>().is_err());
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_operator_domains() {
     let n = nat::from(21u8);
     let i = int::from(&n);
@@ -334,10 +358,11 @@ fn natural_operator_domains() {
     assert_eq!(bits, nat::from(2u8).pow(179u8));
     let huge = &bits * &bits;
     assert_eq!(&n >> &huge, 0);
-    assert_eq!(nat::default() << &huge, 0);
+    assert_eq!(nat::from(0u8) << &huge, 0);
 }
 
 #[test]
+#[cfg_attr(not(feature = "alloc"), ignore)]
 fn natural_conversions_formatting_and_folds() {
     let n = nat::from(255u8);
     assert_eq!(nat::from(false), 0);
