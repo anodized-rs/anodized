@@ -10,15 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking Changes
 
 - **[anodized-logic] Arithmetic API** - Use `int::from(0)` and `nat::from(0u8)` in place of
-  `Default`. Parsing and fallible integer conversions now return `arithmetic::ParseError`
-  and `arithmetic::OutOfRangeError`, respectively. The `IntOperand` and `NatOperand` traits
-  are sealed, and their `as_int` and `as_nat` methods are now private (#276).
+  `Default`. Parsing and fallible integer conversions now return `arithmetic::ParseError` and
+  `arithmetic::OutOfRangeError`, respectively. The `IntOperand` and `NatOperand` traits are sealed,
+  and their `as_int` and `as_nat` methods are now private (#276).
 
 ### Added
 
-- **[anodized-logic] Support for `no_std`** - The default `alloc` feature enables runtime
-  arithmetic and `Spec` implementations for `Box` and `Vec`. With default features disabled,
-  `int` and `nat` expressions still type-check and panic if evaluated (#276).
+- **[anodized-logic] Support for `no_std`** - The default `alloc` feature enables runtime arithmetic
+  and `Spec` implementations for `Box` and `Vec`. With default features disabled, `int` and `nat`
+  expressions still type-check and build but panic when evaluated (#276).
 
 ## 0.12.0 (2026 Dec 31)
 
