@@ -96,7 +96,7 @@ fn shifts_and_assignments() {
 #[test]
 fn exact_shifts_beyond_machine_counts() {
     let count = nat::from(2u8).pow(256u32);
-    assert_eq!(nat::default() << &count, 0);
+    assert_eq!(nat::from(0u8) << &count, 0);
     assert_eq!(int::from(-17) >> u128::MAX, -1);
     assert_eq!(nat::from(17u8) >> &count, 0);
     let mut negative = int::from(-8);
@@ -117,12 +117,12 @@ fn roots_logarithms_and_powers_of_two() {
     let before_square = nat::try_from(&square - 1u8).unwrap();
     assert_eq!(square.ilog(3u8), nat::from(200u8));
     assert_eq!(int::from(3).pow(square.ilog(3u8)), square);
-    assert_eq!(nat::from(1u8).checked_ilog2(), Some(nat::default()));
+    assert_eq!(nat::from(1u8).checked_ilog2(), Some(nat::from(0u8)));
     assert_eq!(before_square.ilog(3u8), nat::from(199u8));
     let root = square.isqrt();
     assert_eq!(root.pow(2u32), square);
     assert_eq!(before_square.isqrt(), root - 1u8);
-    assert_eq!(nat::default().isqrt(), 0);
+    assert_eq!(nat::from(0u8).isqrt(), 0);
     let power = int::from(&square).next_power_of_two();
     assert!(power.is_power_of_two());
     assert_eq!(power.next_power_of_two(), power);
@@ -145,6 +145,36 @@ fn interop_and_inference() {
     let values = [int::from(2), int::from(-3)];
     assert_eq!(values.iter().sum::<int>(), -1);
     assert_eq!(values.into_iter().product::<int>(), -6);
+}
+
+#[test]
+fn arithmetic_errors() {
+    use anodized_logic::arithmetic::{OutOfRangeError, ParseError};
+
+    let parse_errors: [ParseError; 4] = [
+        "".parse::<int>().unwrap_err(),
+        "-1".parse::<nat>().unwrap_err(),
+        int::from_str_radix("1_2", 10).unwrap_err(),
+        nat::from_str_radix("2", 2).unwrap_err(),
+    ];
+    let negative = int::from(-1);
+    let large = nat::from(256u16);
+    let conversion_errors: [OutOfRangeError; 8] = [
+        u8::try_from(&negative).unwrap_err(),
+        u8::try_from(negative.clone()).unwrap_err(),
+        u8::try_from(&large).unwrap_err(),
+        u8::try_from(large).unwrap_err(),
+        nat::try_from(&negative).unwrap_err(),
+        nat::try_from(negative).unwrap_err(),
+        nat::try_from(&-1).unwrap_err(),
+        nat::try_from(-1).unwrap_err(),
+    ];
+
+    fn check_error(error: impl core::error::Error) {
+        assert!(!error.to_string().is_empty());
+    }
+    parse_errors.into_iter().for_each(check_error);
+    conversion_errors.into_iter().for_each(check_error);
 }
 
 #[test]
@@ -209,7 +239,7 @@ fn natural_exponents() {
     assert_eq!(int::from(-1).pow(&even), 1);
     assert_eq!(nat::from(0u8).pow(&odd), nat::from(0u8));
     assert_eq!(nat::from(1u8).pow(&odd), nat::from(1u8));
-    assert_eq!(nat::default().pow(nat::default()), nat::from(1u8));
+    assert_eq!(nat::from(0u8).pow(nat::from(0u8)), nat::from(1u8));
     assert_eq!(int::from(2).pow(nat::from(16u8).ilog2()), 16);
     assert_eq!(&even - &odd, -1);
     assert_eq!(&odd * nat::from(2u8), &odd + &odd);
@@ -223,7 +253,7 @@ fn natural_exponents() {
 fn natural_operators_and_comparisons() {
     let large = nat::from(u128::MAX) + 1u8;
     assert!(large > u128::MAX);
-    assert!(-1 < nat::default());
+    assert!(-1 < nat::from(0u8));
     assert!(nat::from(1u8) != -1);
     let signed = int::from(1) << 128u8;
     assert_eq!(large, signed);
@@ -276,7 +306,7 @@ fn natural_division_and_rounding() {
 
 #[test]
 fn natural_logs_powers_and_parsing() {
-    let zero = nat::default();
+    let zero = nat::from(0u8);
     assert!(!zero.is_power_of_two());
     assert_eq!(zero.next_power_of_two(), nat::from(1u8));
     assert_eq!(zero.checked_ilog(2u8), None);
@@ -334,7 +364,7 @@ fn natural_operator_domains() {
     assert_eq!(bits, nat::from(2u8).pow(179u8));
     let huge = &bits * &bits;
     assert_eq!(&n >> &huge, 0);
-    assert_eq!(nat::default() << &huge, 0);
+    assert_eq!(nat::from(0u8) << &huge, 0);
 }
 
 #[test]

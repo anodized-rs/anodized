@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Breaking Changes
+
+- **[anodized-logic] Arithmetic API** - Use `int::from(0)` and `nat::from(0u8)` in place of
+  `Default`. Parsing and fallible integer conversions now return `arithmetic::ParseError`
+  and `arithmetic::OutOfRangeError`, respectively. The `IntOperand` and `NatOperand` traits
+  are sealed, and their `as_int` and `as_nat` methods are now private (#276).
+
 ## 0.12.0 (2026 Dec 31)
 
 ### Changed

@@ -1,16 +1,19 @@
-use super::{IntOperand, Primitive, int, nat};
+use super::{AsInt, IntOperand, OutOfRangeError, ParseError, Primitive, int, nat};
 use core::cmp::Ordering;
-use num_bigint::{BigInt, TryFromBigIntError};
-use std::borrow::Cow;
+use num_bigint::BigInt;
 
-impl IntOperand for int {
-    fn as_int(&self) -> Cow<'_, int> {
-        Cow::Borrowed(self)
+impl IntOperand for int {}
+
+impl AsInt for int {
+    fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
+        alloc::borrow::Cow::Borrowed(self)
     }
 }
 
-impl<T: IntOperand + ?Sized> IntOperand for &T {
-    fn as_int(&self) -> Cow<'_, int> {
+impl<T: IntOperand + ?Sized> IntOperand for &T {}
+
+impl<T: IntOperand + ?Sized> AsInt for &T {
+    fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
         T::as_int(self)
     }
 }
@@ -32,8 +35,12 @@ macro_rules! primitives {
     ($($ty:ty),+) => {$(
         impl Primitive for $ty {}
 
-        impl IntOperand for $ty {
-            fn as_int(&self) -> Cow<'_, int> { Cow::Owned(int::from(*self)) }
+        impl IntOperand for $ty {}
+
+        impl AsInt for $ty {
+            fn as_int(&self) -> alloc::borrow::Cow<'_, int> {
+                alloc::borrow::Cow::Owned(int::from(*self))
+            }
         }
 
         impl From<$ty> for int {
@@ -45,13 +52,17 @@ macro_rules! primitives {
         }
 
         impl TryFrom<int> for $ty {
-            type Error = TryFromBigIntError<BigInt>;
-            fn try_from(value: int) -> Result<Self, Self::Error> { value.0.try_into() }
+            type Error = OutOfRangeError;
+            fn try_from(value: int) -> Result<Self, Self::Error> {
+                value.0.try_into().map_err(|_| OutOfRangeError)
+            }
         }
 
         impl TryFrom<&int> for $ty {
-            type Error = TryFromBigIntError<()>;
-            fn try_from(value: &int) -> Result<Self, Self::Error> { (&value.0).try_into() }
+            type Error = OutOfRangeError;
+            fn try_from(value: &int) -> Result<Self, Self::Error> {
+                (&value.0).try_into().map_err(|_| OutOfRangeError)
+            }
         }
 
         impl PartialEq<$ty> for int {
@@ -89,7 +100,7 @@ impl From<&nat> for int {
 }
 
 impl core::str::FromStr for int {
-    type Err = num_bigint::ParseBigIntError;
+    type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::from_str_radix(s, 10)
     }

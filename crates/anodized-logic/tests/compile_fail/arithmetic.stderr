@@ -1,0 +1,107 @@
+error[E0277]: the trait bound `Custom: arithmetic::AsInt` is not satisfied
+ --> tests/compile_fail/arithmetic.rs:5:21
+  |
+5 | impl IntOperand for Custom {}
+  |                     ^^^^^^ unsatisfied trait bound
+  |
+help: the trait `arithmetic::AsInt` is not implemented for `Custom`
+ --> tests/compile_fail/arithmetic.rs:3:1
+  |
+3 | struct Custom;
+  | ^^^^^^^^^^^^^
+  = help: the following other types implement trait `arithmetic::AsInt`:
+            &T
+            i128
+            i16
+            i32
+            i64
+            i8
+            int
+            isize
+          and $N others
+note: required by a bound in `IntOperand`
+ --> src/arithmetic.rs
+  |
+  | pub trait IntOperand: AsInt {}
+  |                       ^^^^^ required by this bound in `IntOperand`
+  = note: `IntOperand` is a "sealed trait", because to implement it you also need to implement `anodized_logic::arithmetic::AsInt`, which is not accessible; this is usually done to force you to use one of the provided types that already implement it
+  = help: the following types implement the trait:
+            anodized_logic::arithmetic::int
+            &T
+            i8
+            i16
+            i32
+            i64
+            i128
+            isize
+          and $N others
+
+error[E0277]: the trait bound `Custom: arithmetic::AsNat` is not satisfied
+ --> tests/compile_fail/arithmetic.rs:6:21
+  |
+6 | impl NatOperand for Custom {}
+  |                     ^^^^^^ unsatisfied trait bound
+  |
+help: the trait `arithmetic::AsNat` is not implemented for `Custom`
+ --> tests/compile_fail/arithmetic.rs:3:1
+  |
+3 | struct Custom;
+  | ^^^^^^^^^^^^^
+  = help: the following other types implement trait `arithmetic::AsNat`:
+            &T
+            nat
+            u128
+            u16
+            u32
+            u64
+            u8
+            usize
+note: required by a bound in `NatOperand`
+ --> src/arithmetic.rs
+  |
+  | pub trait NatOperand: AsNat {}
+  |                       ^^^^^ required by this bound in `NatOperand`
+  = note: `NatOperand` is a "sealed trait", because to implement it you also need to implement `anodized_logic::arithmetic::AsNat`, which is not accessible; this is usually done to force you to use one of the provided types that already implement it
+  = help: the following types implement the trait:
+            anodized_logic::arithmetic::nat
+            &T
+            u8
+            u16
+            u32
+            u64
+            u128
+            usize
+
+error[E0624]: method `as_int` is private
+ --> tests/compile_fail/arithmetic.rs:9:15
+  |
+9 |     let _ = i.as_int();
+  |               ^^^^^^ private method
+  |
+ ::: src/arithmetic.rs
+  |
+  |     fn as_int(&self) -> alloc::borrow::Cow<'_, int>;
+  |     ------------------------------------------------ private method defined here
+
+error[E0624]: method `as_nat` is private
+  --> tests/compile_fail/arithmetic.rs:10:15
+   |
+10 |     let _ = n.as_nat();
+   |               ^^^^^^ private method
+   |
+  ::: src/arithmetic.rs
+   |
+   |     fn as_nat(&self) -> alloc::borrow::Cow<'_, nat>;
+   |     ------------------------------------------------ private method defined here
+
+error[E0277]: the trait bound `int: Default` is not satisfied
+  --> tests/compile_fail/arithmetic.rs:14:18
+   |
+14 |     let _: int = Default::default();
+   |                  ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `int`
+
+error[E0277]: the trait bound `nat: Default` is not satisfied
+  --> tests/compile_fail/arithmetic.rs:15:18
+   |
+15 |     let _: nat = Default::default();
+   |                  ^^^^^^^^^^^^^^^^^^ the trait `Default` is not implemented for `nat`

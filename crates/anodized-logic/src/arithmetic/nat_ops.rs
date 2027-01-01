@@ -82,7 +82,7 @@ primitive_natural_ops!(Add, add, nat; Sub, sub, int; Mul, mul, nat; Div, div, na
 
 impl<T: NatOperand> core::iter::Sum<T> for nat {
     fn sum<I: Iterator<Item = T>>(iter: I) -> Self {
-        iter.fold(nat::default(), |sum, item| sum + item)
+        iter.fold(nat::from(0u8), |sum, item| sum + item)
     }
 }
 
