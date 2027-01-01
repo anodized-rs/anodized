@@ -11,6 +11,7 @@ use num_traits::{CheckedDiv, One, Zero};
 
 impl nat {
     /// Parses an optional plus sign and one or more ASCII digits in the given base.
+    /// Underscores after the first digit are ignored.
     ///
     /// Invalid digits or syntax return an error. Panics for radices outside 2 through 36.
     pub fn from_str_radix(s: &str, radix: u32) -> Result<Self, ParseError> {

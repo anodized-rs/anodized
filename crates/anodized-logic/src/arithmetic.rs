@@ -129,9 +129,7 @@ mod shared_ops;
 
 #[cfg(feature = "alloc")]
 fn parse_integer<T: num_traits::Num>(s: &str, radix: u32) -> Result<T, ParseError> {
-    // num-bigint accepts internal underscores. Primitive parsers reject them.
-    let input = s.find('_').map_or(s, |index| &s[index..]);
-    T::from_str_radix(input, radix).map_err(|_| {
+    T::from_str_radix(s, radix).map_err(|_| {
         if s.is_empty() {
             ParseError("cannot parse integer from empty string")
         } else {

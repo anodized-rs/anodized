@@ -147,7 +147,9 @@ fn interop_and_inference() {
     let x = int::from(1);
     assert_eq!((&x + 2).pow(2u32), 9);
     assert_eq!(int::from_str_radix("-ff", 16).unwrap(), -255);
-    assert!("1_2".parse::<int>().is_err());
+    let large = "-340_282_366_920_938_463_463_374_607_431_768_211_456";
+    assert_eq!(large.parse::<int>().unwrap(), -int::from(2).pow(128u32));
+    assert!("-_1".parse::<int>().is_err());
     assert_eq!(format!("{:#x}", int::from(-255)), "-0xff");
     assert!(u128::try_from(&x - 2).is_err());
     assert!(u128::try_from(&x << 128u8).is_err());
@@ -312,7 +314,12 @@ fn natural_logs_powers_and_parsing() {
     assert_eq!(nat::from_str_radix("+ff", 16).unwrap(), nat::from(255u8));
     assert_eq!("42".parse::<nat>().unwrap(), nat::from(42u8));
     assert!("-1".parse::<nat>().is_err());
-    assert!("1_0".parse::<nat>().is_err());
+    let large = "1_0000_0000_0000_0000_0000_0000_0000_0000";
+    assert_eq!(
+        nat::from_str_radix(large, 16).unwrap(),
+        nat::from(2u8).pow(128u32)
+    );
+    assert!("_1".parse::<nat>().is_err());
 }
 
 #[test]
