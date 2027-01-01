@@ -1,0 +1,6 @@
+[alias]
+# Enable runtime checks and allocation only for the host property tests.
+test-spec = [
+    "test", "--lib", "--features", "anodized/alloc",
+    "--config", 'build.rustflags=["--cfg", "anodized_panic", "--cfg", "anodized_try"]',
+]

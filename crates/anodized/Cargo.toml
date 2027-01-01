@@ -23,6 +23,10 @@ check-cfg = [
     "cfg(anodized_try)",
 ]
 
+[features]
+default = ["alloc"]
+alloc = ["anodized-logic/alloc"]
+
 [dependencies]
 anodized-logic.workspace = true
 anodized-macros.workspace = true

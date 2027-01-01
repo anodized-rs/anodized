@@ -1,0 +1,26 @@
+[package]
+publish = false
+name = "no-std"
+description = "Anodized example: specs with #[no_std]"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+crate-type = ["staticlib"]
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ["cfg(anodized_try)"]
+
+[dependencies]
+anodized = { path = "../../crates/anodized", default-features = false }
+
+[dev-dependencies]
+proptest = "1.11.0"
+quickcheck = "1.1.0"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
