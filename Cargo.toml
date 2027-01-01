@@ -9,7 +9,7 @@ members = [
     "crates/test-util",
     "fuzz",
 ]
-exclude = ["examples/bin-search"]
+exclude = ["examples/bin-search", "examples/no-std"]
 resolver = "2"
 
 [workspace.package]
