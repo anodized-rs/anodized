@@ -1,4 +1,4 @@
-use anodized::result::{PostError, PreError, try_call};
+use anodized::result::{try_call, PostError, PreError};
 
 use proptest::prelude::*;
 
@@ -7,11 +7,18 @@ proptest! {
 
     #[test]
     fn test_spec(x: i32, y: i32) {
-        match try_call! { crate::distance(x, y) } {
-            Ok(_) => {}
+        // Use Anodized's `try_call!` macro to defer acting on spec violations.
+        let result = try_call! {
+            crate::distance(x, y)
+        };
+        match result {
+            // Successful call.
+            Ok(_) => {},
+            // When preconditions are violated, reject the input.
             Err(PreError) => prop_assume!(false),
+            // When postconditions are violated, panic to signal a counter-example.
             Err(PostError(output)) => {
-                prop_assert!(false, "postcondition failed for output {}", output);
+                panic!("postcondition failed on (x: {x}, y: {y}) -> {output}");
             }
         }
     }

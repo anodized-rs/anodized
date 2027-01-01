@@ -1,6 +1,6 @@
 extern crate std;
 
-use anodized::result::{PostError, PreError, try_call};
+use anodized::result::{try_call, PostError, PreError};
 
 use quickcheck::{QuickCheck, TestResult};
 
@@ -12,11 +12,16 @@ fn test_spec() {
 }
 
 fn test_spec_property(x: i32, y: i32) -> TestResult {
-    match try_call! { crate::distance(x, y) } {
+    // Use Anodized's `try_call!` macro to defer acting on spec violations.
+    let result = try_call! {
+        crate::distance(x, y)
+    };
+    match result {
+        // Successful call.
         Ok(_) => TestResult::passed(),
+        // When preconditions are violated, reject the input.
         Err(PreError) => TestResult::discard(),
-        Err(PostError(output)) => {
-            TestResult::error(std::format!("postcondition failed for output {output}"))
-        }
+        // When postconditions are violated, fail to signal a counter-example.
+        Err(PostError(_)) => TestResult::error("postcondition failed"),
     }
 }
