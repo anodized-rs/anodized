@@ -1,7 +1,7 @@
 [package]
 publish = false
 name = "no-std"
-description = "Anodized example: specifications without an allocator"
+description = "Anodized example: specs with #[no_std]"
 version = "0.0.0"
 edition = "2024"
 
