@@ -1,7 +1,10 @@
 //! Exact arithmetic of integers ([`int`]) and natural numbers ([`nat`]) to use in specs.
 //!
-//! Runtime evaluation requires the default `alloc` feature. Without it, [`int`] and [`nat`]
-//! are uninhabited. Arithmetic expressions still type-check, but evaluating them panics.
+//! You can use [`int`] and [`nat`] in specifications for static analysis with or without `alloc`.
+//! Arithmetic expressions have the same abstract semantics, independently of the `alloc` feature.
+//!
+//! The `alloc` feature is enabled by default. Without it, attempting to evaluate [`int`]
+//! or [`nat`] expressions at runtime panics.
 //!
 //! Runtime behavior is best-effort: evaluation must panic or abort outside the implementation's
 //! limits.
