@@ -1,4 +1,4 @@
-# Anodized Example: Specs With `#![no_std]`
+# Anodized Example: Specs with `#![no_std]`
 
 This example disables Anodized's default `alloc` feature in [`Cargo.toml`](Cargo.toml). Rust type
 checks the `int` expression in the postcondition of [`distance`](src/lib.rs) without evaluating it.
