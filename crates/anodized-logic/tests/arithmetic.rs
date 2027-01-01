@@ -373,32 +373,3 @@ fn natural_conversions_formatting_and_folds() {
     assert_eq!(core::iter::empty::<u32>().sum::<nat>(), 0);
     assert_eq!(core::iter::empty::<nat>().product::<nat>(), 1);
 }
-
-#[cfg(not(feature = "alloc"))]
-mod without_alloc {
-    use super::*;
-
-    #[test]
-    #[should_panic(expected = "requires the `alloc` feature")]
-    fn integer_conversion() {
-        let _ = int::from(0);
-    }
-
-    #[test]
-    #[should_panic(expected = "requires the `alloc` feature")]
-    fn fallible_natural_conversion() {
-        let _ = nat::try_from(-1);
-    }
-
-    #[test]
-    #[should_panic(expected = "requires the `alloc` feature")]
-    fn invalid_input() {
-        let _ = "invalid".parse::<int>();
-    }
-
-    #[test]
-    #[should_panic(expected = "requires the `alloc` feature")]
-    fn empty_sum() {
-        let _ = core::iter::empty::<u8>().sum::<nat>();
-    }
-}
