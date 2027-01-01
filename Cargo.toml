@@ -34,7 +34,7 @@ keywords = [
 [workspace.dependencies]
 anodized-core = { version = "0.12.0", path = "crates/anodized-core" }
 anodized-fmt = { version = "0.12.0", path = "crates/anodized-fmt" }
-anodized-logic = { version = "0.12.0", path = "crates/anodized-logic" }
+anodized-logic = { version = "0.12.0", path = "crates/anodized-logic", default-features = false }
 anodized-macros = { version = "0.12.0", path = "crates/anodized-macros" }
 test-util = { path = "crates/test-util" }
 

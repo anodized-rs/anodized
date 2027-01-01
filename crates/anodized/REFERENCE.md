@@ -9,6 +9,15 @@
 | [`for` and `while`](#loop-specs)                 | Loop invariants and variant (bound). |
 | [`struct` and `enum`](#type-specs)               | Type refinements to constrain data.  |
 
+## Cargo Features
+
+Anodized supports `no_std`. The default `alloc` feature enables `anodized-logic/alloc`,
+which provides runtime arithmetic for `int` and `nat` and `Spec` implementations for `Box` and `Vec`.
+
+For targets without an allocator, set `default-features = false` on the `anodized` dependency.
+Without `alloc`, `int` and `nat` expressions retain their abstract semantics for static analysis
+but panic when evaluated at runtime.
+
 ## Build Configurations
 
 Anodized uses `cfg` options to control how each `#[spec]` changes the Rust code.
