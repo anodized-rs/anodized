@@ -32,7 +32,7 @@ impl From<&int> for int {
 impl From<bool> for int {
     /// Converts `false` to zero and `true` to one.
     fn from(value: bool) -> Self {
-        eval!(Self(BigInt::from(value)))
+        eval! { Self(BigInt::from(value)) }
     }
 }
 
@@ -50,7 +50,7 @@ macro_rules! primitives {
         }
 
         impl From<$ty> for int {
-            fn from(value: $ty) -> Self { eval!(int(BigInt::from(value))) }
+            fn from(value: $ty) -> Self { eval! { int(BigInt::from(value)) } }
         }
 
         impl From<&$ty> for int {
@@ -60,19 +60,19 @@ macro_rules! primitives {
         impl TryFrom<int> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: int) -> Result<Self, Self::Error> {
-                eval!(value.0.try_into().map_err(|_| OutOfRangeError))
+                eval! { value.0.try_into().map_err(|_| OutOfRangeError) }
             }
         }
 
         impl TryFrom<&int> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: &int) -> Result<Self, Self::Error> {
-                eval!((&value.0).try_into().map_err(|_| OutOfRangeError))
+                eval! { (&value.0).try_into().map_err(|_| OutOfRangeError) }
             }
         }
 
         impl PartialEq<$ty> for int {
-            fn eq(&self, rhs: &$ty) -> bool { eval!(self.0 == BigInt::from(*rhs)) }
+            fn eq(&self, rhs: &$ty) -> bool { eval! { self.0 == BigInt::from(*rhs) } }
         }
 
         impl PartialEq<int> for $ty {
@@ -81,7 +81,7 @@ macro_rules! primitives {
 
         impl PartialOrd<$ty> for int {
             fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> {
-                eval!(Some(self.0.cmp(&BigInt::from(*rhs))))
+                eval! { Some(self.0.cmp(&BigInt::from(*rhs))) }
             }
         }
 
@@ -97,13 +97,13 @@ primitives!(
 
 impl From<nat> for int {
     fn from(value: nat) -> Self {
-        eval!(Self(value.0.into()))
+        eval! { Self(value.0.into()) }
     }
 }
 
 impl From<&nat> for int {
     fn from(value: &nat) -> Self {
-        eval!(Self(value.0.clone().into()))
+        eval! { Self(value.0.clone().into()) }
     }
 }
 

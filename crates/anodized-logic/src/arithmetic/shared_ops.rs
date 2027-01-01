@@ -24,20 +24,20 @@ macro_rules! binary_op {
         impl<R: $operand> $trait<R> for $ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                eval!($ty(self.0.$method(&rhs.$borrow().0)))
+                eval! { $ty(self.0.$method(&rhs.$borrow().0)) }
             }
         }
 
         impl<R: $operand> $trait<R> for &$ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                eval!($ty((&self.0).$method(&rhs.$borrow().0)))
+                eval! { $ty((&self.0).$method(&rhs.$borrow().0)) }
             }
         }
 
         impl<R: $operand> $assign<R> for $ty {
             fn $assign_method(&mut self, rhs: R) {
-                eval!(self.0.$assign_method(&rhs.$borrow().0))
+                eval! { self.0.$assign_method(&rhs.$borrow().0) }
             }
         }
     };
@@ -67,29 +67,29 @@ macro_rules! shift_op {
         impl<R: NatOperand $(+ $bound)?> $trait<R> for $ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                eval!({
+                eval! {
                     let count = $count(self.0.bits(), &rhs.as_nat());
                     $ty(self.0.$method(count))
-                })
+                }
             }
         }
 
         impl<R: NatOperand $(+ $bound)?> $trait<R> for &$ty {
             type Output = $ty;
             fn $method(self, rhs: R) -> $ty {
-                eval!({
+                eval! {
                     let count = $count(self.0.bits(), &rhs.as_nat());
                     $ty((&self.0).$method(count))
-                })
+                }
             }
         }
 
         impl<R: NatOperand $(+ $bound)?> $assign<R> for $ty {
             fn $assign_method(&mut self, rhs: R) {
-                eval!({
+                eval! {
                     let count = $count(self.0.bits(), &rhs.as_nat());
                     self.0.$assign_method(count)
-                })
+                }
             }
         }
     };

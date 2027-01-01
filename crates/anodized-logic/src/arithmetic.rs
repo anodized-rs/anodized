@@ -109,10 +109,10 @@ mod repr {
 
 // Keep signatures and trait impls shared, compiling only the evaluation code conditionally.
 macro_rules! eval {
-    ($expr:expr) => {{
+    ($($body:tt)*) => {{
         #[cfg(feature = "alloc")]
         {
-            $expr
+            $($body)*
         }
         #[cfg(not(feature = "alloc"))]
         panic!("evaluation with `int` or `nat` requires the `alloc` feature")
@@ -144,7 +144,7 @@ macro_rules! format_integer {
     ($ty:ident; $($fmt:ident),+) => {$(
         impl core::fmt::$fmt for $ty {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                eval!(core::fmt::$fmt::fmt(&self.0, f))
+                eval! { core::fmt::$fmt::fmt(&self.0, f) }
             }
         }
     )+}

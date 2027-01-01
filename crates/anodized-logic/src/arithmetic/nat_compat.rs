@@ -34,7 +34,7 @@ impl From<&nat> for nat {
 impl From<bool> for nat {
     /// Converts `false` to zero and `true` to one.
     fn from(value: bool) -> Self {
-        eval!(Self(BigUint::from(value)))
+        eval! { Self(BigUint::from(value)) }
     }
 }
 
@@ -43,14 +43,14 @@ macro_rules! to_primitives {
         impl TryFrom<nat> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: nat) -> Result<Self, Self::Error> {
-                eval!(value.0.try_into().map_err(|_| OutOfRangeError))
+                eval! { value.0.try_into().map_err(|_| OutOfRangeError) }
             }
         }
 
         impl TryFrom<&nat> for $ty {
             type Error = OutOfRangeError;
             fn try_from(value: &nat) -> Result<Self, Self::Error> {
-                eval!((&value.0).try_into().map_err(|_| OutOfRangeError))
+                eval! { (&value.0).try_into().map_err(|_| OutOfRangeError) }
             }
         }
     )+};
@@ -63,7 +63,7 @@ to_primitives!(
 macro_rules! unsigned_conversions {
     ($($ty:ty),+) => {$(
         impl From<$ty> for nat {
-            fn from(value: $ty) -> Self { eval!(Self(BigUint::from(value))) }
+            fn from(value: $ty) -> Self { eval! { Self(BigUint::from(value)) } }
         }
 
         impl From<&$ty> for nat {
@@ -88,7 +88,7 @@ macro_rules! signed_conversions {
         impl TryFrom<$ty> for nat {
             type Error = OutOfRangeError;
             fn try_from(value: $ty) -> Result<Self, Self::Error> {
-                eval!(BigUint::try_from(value).map(Self).map_err(|_| OutOfRangeError))
+                eval! { BigUint::try_from(value).map(Self).map_err(|_| OutOfRangeError) }
             }
         }
 
@@ -114,13 +114,13 @@ macro_rules! integer_comparisons {
     ($($ty:ty),+) => {$(
         impl PartialEq<$ty> for nat {
             fn eq(&self, rhs: &$ty) -> bool {
-                eval!(cmp_integer(self, &rhs.as_int()).is_eq())
+                eval! { cmp_integer(self, &rhs.as_int()).is_eq() }
             }
         }
 
         impl PartialOrd<$ty> for nat {
             fn partial_cmp(&self, rhs: &$ty) -> Option<Ordering> {
-                eval!(Some(cmp_integer(self, &rhs.as_int())))
+                eval! { Some(cmp_integer(self, &rhs.as_int())) }
             }
         }
 
@@ -145,22 +145,22 @@ integer_comparisons!(
 impl TryFrom<int> for nat {
     type Error = OutOfRangeError;
     fn try_from(value: int) -> Result<Self, Self::Error> {
-        eval!(
+        eval! {
             BigUint::try_from(value.0)
                 .map(Self)
                 .map_err(|_| OutOfRangeError)
-        )
+        }
     }
 }
 
 impl TryFrom<&int> for nat {
     type Error = OutOfRangeError;
     fn try_from(value: &int) -> Result<Self, Self::Error> {
-        eval!(
+        eval! {
             BigUint::try_from(&value.0)
                 .map(Self)
                 .map_err(|_| OutOfRangeError)
-        )
+        }
     }
 }
 

@@ -34,14 +34,14 @@ macro_rules! unary_op {
         impl $trait for int {
             type Output = int;
             fn $method(self) -> int {
-                eval!(int(self.0.$method()))
+                eval! { int(self.0.$method()) }
             }
         }
 
         impl $trait for &int {
             type Output = int;
             fn $method(self) -> int {
-                eval!(int((&self.0).$method()))
+                eval! { int((&self.0).$method()) }
             }
         }
     };
@@ -75,12 +75,12 @@ primitive_integer_ops!(Add, add; Sub, sub; Mul, mul; Div, div; Rem, rem;
 
 impl<T: IntOperand> core::iter::Sum<T> for int {
     fn sum<I: Iterator<Item = T>>(iter: I) -> Self {
-        eval!(iter.fold(int::from(0), |sum, item| sum + item))
+        eval! { iter.fold(int::from(0), |sum, item| sum + item) }
     }
 }
 
 impl<T: IntOperand> core::iter::Product<T> for int {
     fn product<I: Iterator<Item = T>>(iter: I) -> Self {
-        eval!(iter.fold(int::from(1), |product, item| product * item))
+        eval! { iter.fold(int::from(1), |product, item| product * item) }
     }
 }
