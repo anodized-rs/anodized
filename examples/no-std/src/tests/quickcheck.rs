@@ -1,6 +1,6 @@
 extern crate std;
 
-use anodized::result::{try_call, PostError, PreError};
+use anodized::result::{PostError, PreError, try_call};
 
 use quickcheck::{QuickCheck, TestResult};
 
