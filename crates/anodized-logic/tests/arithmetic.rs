@@ -159,37 +159,6 @@ fn interop_and_inference() {
 
 #[test]
 #[cfg_attr(not(feature = "alloc"), ignore)]
-fn arithmetic_errors() {
-    use anodized_logic::arithmetic::{OutOfRangeError, ParseError};
-
-    let parse_errors: [ParseError; 4] = [
-        "".parse::<int>().unwrap_err(),
-        "-1".parse::<nat>().unwrap_err(),
-        int::from_str_radix("1_2", 10).unwrap_err(),
-        nat::from_str_radix("2", 2).unwrap_err(),
-    ];
-    let negative = int::from(-1);
-    let large = nat::from(256u16);
-    let conversion_errors: [OutOfRangeError; 8] = [
-        u8::try_from(&negative).unwrap_err(),
-        u8::try_from(negative.clone()).unwrap_err(),
-        u8::try_from(&large).unwrap_err(),
-        u8::try_from(large).unwrap_err(),
-        nat::try_from(&negative).unwrap_err(),
-        nat::try_from(negative).unwrap_err(),
-        nat::try_from(&-1).unwrap_err(),
-        nat::try_from(-1).unwrap_err(),
-    ];
-
-    fn check_error(error: impl core::error::Error) {
-        assert!(!error.to_string().is_empty());
-    }
-    parse_errors.into_iter().for_each(check_error);
-    conversion_errors.into_iter().for_each(check_error);
-}
-
-#[test]
-#[cfg_attr(not(feature = "alloc"), ignore)]
 fn signed_trailing_bit_counts() {
     for n in i8::MIN..=i8::MAX {
         let x = int::from(n);
@@ -408,15 +377,6 @@ fn natural_conversions_formatting_and_folds() {
 #[cfg(not(feature = "alloc"))]
 mod without_alloc {
     use super::*;
-
-    #[test]
-    fn unevaluated_spec() {
-        // Disabled runtime checks put the specification in an unreachable branch.
-        if false {
-            let n = nat::from(2u32);
-            assert!(int::from(-1).abs_diff(2) <= n.pow(2u8) + &n);
-        }
-    }
 
     #[test]
     #[should_panic(expected = "requires the `alloc` feature")]

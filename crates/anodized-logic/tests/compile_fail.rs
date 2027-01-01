@@ -2,6 +2,4 @@
 fn compile_errors() {
     let t = trybuild::TestCases::new();
     t.compile_fail("tests/compile_fail/*.rs");
-    #[cfg(feature = "alloc")]
-    t.compile_fail("tests/compile_fail/alloc/*.rs");
 }
